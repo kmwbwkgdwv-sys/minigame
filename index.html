@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>てんやわんやパーティー</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="最大4人で遊ぶ、動物たちの縁日ミニゲーム。個人戦でも2対2でも。">
+<meta name="theme-color" content="#2b2250">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="てんやわんや">
+<meta property="og:title" content="てんやわんやパーティー">
+<meta property="og:description" content="最大4人で遊ぶ、動物たちの縁日ミニゲーム。">
+<meta property="og:image" content="img/ogp.jpg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Potta+One&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<link rel="stylesheet" href="css/style.css?v=2.0.0">
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="labels"></div>
+  <div id="touch"></div>
+  <div id="gameui"></div>
+
+  <div id="hud" style="display:none">
+    <div id="chips"></div>
+    <div id="timer"></div>
+    <div id="teamsc"></div>
+    <button id="menuBtn" aria-label="メニュー">≡</button>
+    <div id="mission"></div>
+    <div id="log"></div>
+    <div id="banner"></div>
+  </div>
+  <div id="pad" class="pad-none" style="display:none">
+    <div id="stick"><i></i></div>
+    <div id="aim"><i></i></div>
+    <button id="btnB"><b></b><i></i></button>
+    <button id="btnA"><b></b><i></i></button>
+  </div>
+  <div id="bigcount"></div>
+
+  <section id="title" class="scr" hidden>
+    <h1 class="logo" aria-label="てんやわんやパーティー">
+      <span class="lan">て</span><span class="lan">ん</span><span class="lan">や</span><span class="lan">わ</span><span class="lan">ん</span><span class="lan">や</span>
+      <em>パーティー</em>
+    </h1>
+    <div class="who">
+      <button id="spL" class="arr" aria-label="前のキャラ">‹</button>
+      <label class="nm"><span id="spN">ねこ</span><input id="nm" maxlength="8" autocomplete="off" spellcheck="false" placeholder="なまえ"></label>
+      <button id="spR" class="arr" aria-label="次のキャラ">›</button>
+    </div>
+    <div class="go">
+      <button id="bMake" class="btn red">パーティーを作る</button>
+      <button id="bJoin" class="btn">コードで参加</button>
+      <button id="bSolo" class="btn tea">ひとりで遊ぶ</button>
+    </div>
+    <button id="bSetT" class="round" aria-label="設定">⚙</button>
+  </section>
+
+  <section id="lobby" class="scr" hidden>
+    <div class="lhead">
+      <div id="codeBox"></div>
+      <button id="bLeave" class="mini">タイトルへ</button>
+    </div>
+    <div class="lside">
+      <div id="stamps"></div>
+    </div>
+    <div class="lmain">
+      <div class="ltop"><h2 id="lobbyMsg"></h2><button id="bSetL" class="round" aria-label="設定">⚙</button></div>
+      <div id="stalls"></div>
+    </div>
+  </section>
+
+  <section id="result" class="scr" hidden></section>
+  <div id="card" hidden></div>
+  <div id="modal" hidden></div>
+  <div id="toast"></div>
+  <div id="boot"><p>屋台の準備中…</p></div>
+</div>
+<script src="js/config.js?v=2.0.0"></script>
+<script src="js/util.js?v=2.0.0"></script>
+<script src="js/engine.js?v=2.0.0"></script>
+<script src="js/models.js?v=2.0.0"></script>
+<script src="js/fx.js?v=2.0.0"></script>
+<script src="js/audio.js?v=2.0.0"></script>
+<script src="js/input.js?v=2.0.0"></script>
+<script src="js/hud.js?v=2.0.0"></script>
+<script src="js/net.js?v=2.0.0"></script>
+<script src="js/game.js?v=2.0.0"></script>
+<script src="js/kit.js?v=2.0.0"></script>
+<script src="js/games/nise.js?v=2.0.0"></script>
+<script src="js/games/ice.js?v=2.0.0"></script>
+<script src="js/games/bomb.js?v=2.0.0"></script>
+<script src="js/games/egg.js?v=2.0.0"></script>
+<script src="js/games/grav.js?v=2.0.0"></script>
+<script src="js/games/robo.js?v=2.0.0"></script>
+<script src="js/games/daru.js?v=2.0.0"></script>
+<script src="js/games/ball.js?v=2.0.0"></script>
+<script src="js/games/choux.js?v=2.0.0"></script>
+<script src="js/games/flag.js?v=2.0.0"></script>
+<script src="js/games/race.js?v=2.0.0"></script>
+<script src="js/games/paint.js?v=2.0.0"></script>
+<script src="js/games/pillow.js?v=2.0.0"></script>
+<script src="js/games/spin.js?v=2.0.0"></script>
+<script src="js/games/river.js?v=2.0.0"></script>
+<script src="js/games/cook.js?v=2.0.0"></script>
+<script src="js/games/ghost.js?v=2.0.0"></script>
+<script src="js/games/quiz.js?v=2.0.0"></script>
+<script src="js/games/taiko.js?v=2.0.0"></script>
+<script src="js/games/golf-course.js?v=2.0.0"></script>
+<script src="js/games/golf.js?v=2.0.0"></script>
+<script src="js/games/golf-edit.js?v=2.0.0"></script>
+<script src="js/scene.js?v=2.0.0"></script>
+<script src="js/main.js?v=2.0.0"></script>
+</body>
+</html>

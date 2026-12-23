@@ -1,0 +1,70 @@
+/* util.js — 計算の小道具と画面レイアウト */
+(function () {
+'use strict';
+const TW = window.TW = window.TW || {};
+TW.VERSION = '2.0.0';
+const U = TW.U = {};
+U.TAU = Math.PI * 2;
+U.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+U.lerp = (a, b, t) => a + (b - a) * t;
+U.damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
+U.smooth = (a, b, x) => { x = U.clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+U.wrap = a => { a = (a + Math.PI) % U.TAU; if (a < 0) a += U.TAU; return a - Math.PI; };
+U.angDamp = (a, b, k, dt) => a + U.wrap(b - a) * (1 - Math.exp(-k * dt));
+U.q = v => Math.round(v * 100) / 100;
+U.q3 = v => Math.round(v * 1000) / 1000;
+U.easeOut = t => 1 - (1 - t) * (1 - t);
+U.backOut = t => { const c = 1.70158; t -= 1; return 1 + (c + 1) * t * t * t + c * t * t; };
+/* シード付き乱数。全員の端末で同じ並びになる */
+U.rng = seed => {
+  let s = seed >>> 0;
+  const f = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  f.int = n => Math.floor(f() * n);
+  f.range = (a, b) => a + (b - a) * f();
+  f.pick = a => a[f.int(a.length)];
+  f.shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = f.int(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  return f;
+};
+U.hash = (a, b) => { let h = Math.imul((a | 0) + 374761393, 668265263) ^ Math.imul((b | 0) + 1274126177, 461845907); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+U.r = Math.random;
+U.rr = (a, b) => a + (b - a) * Math.random();
+U.pick = a => a[Math.floor(Math.random() * a.length)];
+U.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+U.store = {
+  get(k, d) { try { const v = localStorage.getItem('tw_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('tw_' + k, JSON.stringify(v)); } catch (e) { /* 保存できない環境でも遊べる */ } }
+};
+U.sess = {
+  get(k) { try { return sessionStorage.getItem('tw_' + k); } catch (e) { return null; } },
+  set(k, v) { try { sessionStorage.setItem('tw_' + k, v); } catch (e) { /* なくても動く */ } }
+};
+
+/* ------------------------------------------------------------------ *
+ * 画面レイアウト
+ * 横画面の種目は、スマホが縦向き(回転ロック中)でも画面ごと90度回して描く。
+ * 1rem をスマホ基準で約10pxにして、PCでは同じ比率のまま拡大する。
+ * ------------------------------------------------------------------ */
+const L = TW.Layout = { w: 844, h: 390, rot: false, want: 'any', touch: false, rem: 10, port: false, cbs: [] };
+L.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+L.on = f => L.cbs.push(f);
+L.setWant = w => { if (L.want !== w) { L.want = w; L.apply(); } };
+L.apply = () => {
+  const vw = window.innerWidth, vh = window.innerHeight, de = document.documentElement, st = de.style;
+  const rot = L.touch && L.want === 'land' && vh > vw * 1.05;
+  L.rot = rot; L.w = rot ? vh : vw; L.h = rot ? vw : vh;
+  L.port = L.h > L.w * 1.05;
+  const rem = L.port ? Math.min(L.w / 39, L.h / 66) : Math.min(L.w / 80, L.h / 36);
+  L.rem = U.clamp(rem, 7.4, 30);
+  st.fontSize = L.rem.toFixed(3) + 'px';
+  const app = document.getElementById('app');
+  if (app) {
+    app.style.width = L.w + 'px'; app.style.height = L.h + 'px';
+    app.style.transform = rot ? 'translateX(' + vw + 'px) rotate(90deg)' : '';
+    app.classList.toggle('port', L.port); app.classList.toggle('land', !L.port); app.classList.toggle('rot', rot);
+    app.classList.toggle('touch', L.touch); app.classList.toggle('mouse', !L.touch);
+  }
+  L.cbs.forEach(f => f());
+};
+/* 画面座標 → ゲーム内座標(回転中は変換する) */
+L.pt = e => L.rot ? { x: e.clientY, y: window.innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
+})();

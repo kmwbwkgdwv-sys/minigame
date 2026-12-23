@@ -1,0 +1,150 @@
+/* net.js — パーティー(5桁コード)と通信。Firebase Realtime Database + 端末間の直接通信
+ *
+ * tenyawanya/rooms/{コード}/
+ *   m/{0-3}  メンバー(名前・キャラ・投票など)   h  ホストの番号
+ *   g        いまの画面・種目・結果              p/{0-3}  各端末のキャラの位置(中継用)
+ *   w        場の状態(中継用)                    s/{組}   直接通信の準備     ed  コース工作
+ */
+(function () {
+'use strict';
+const TW = window.TW, U = TW.U;
+const BASE = 'tenyawanya/rooms/', SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const N = TW.Net = { online: false, conn: false, code: '', slot: 0, sid: Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4), uid: '', mem: [null, null, null, null], h: '0', g: null, off: 0, cb: {}, rd: false, rdy: [0, 0, 0, 0] };
+const noop = () => {}, pn = () => performance.now(), call = (k, ...a) => { if (N.cb[k]) N.cb[k](...a); };
+N.now = () => Date.now() + N.off;
+class NetErr extends Error { constructor(code, msg) { super(msg || code); this.code = code; } }
+const to = (p, ms = 12000) => Promise.race([p, new Promise((_, j) => setTimeout(() => j(new NetErr('timeout')), ms))]);
+N.explain = e => {
+  const c = String((e && (e.code || e.message)) || e);
+  if (c === 'config') return 'Firebaseの設定がまだです。js/config.js に firebaseConfig を貼り付けてください。';
+  if (c === 'nodburl') return 'js/config.js に databaseURL がありません。Realtime Database を作ってから、設定をコピーし直してください。';
+  if (c === 'none') return 'そのコードのパーティーが見つかりません。番号をたしかめてください。';
+  if (c === 'full') return 'パーティーが満員です(4人まで)。';
+  if (c === 'sdk') return 'Firebaseを読みこめませんでした。通信状態をたしかめてください。';
+  if (/operation-not-allowed|admin-restricted|configuration-not-found/.test(c)) return 'Firebaseの Authentication →「ログイン方法」で「匿名」を有効にしてください。';
+  if (/api-key|invalid-api|app-not-authorized/.test(c)) return 'js/config.js の apiKey が正しくないようです。貼り付け直してください。';
+  if (/permission/i.test(c)) return 'Firebaseのルールで止められました。database.rules.json の中身を「ルール」に貼り付けて「公開」してください。';
+  if (/timeout|network|disconnected/i.test(c)) return 'つながりませんでした。電波と databaseURL をたしかめて、もう一度ためしてください。';
+  return 'うまくいきませんでした(' + c.slice(0, 60) + ')';
+};
+N.configured = () => { const c = window.FIREBASE_CONFIG; return !!(c && c.apiKey); };
+
+/* ---------- 接続 ---------- */
+const script = src => new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ng(new NetErr('sdk')); }; document.head.appendChild(s); });
+let loading = null;
+N.load = () => loading || (loading = (async () => {
+  if (!N.configured()) throw new NetErr('config'); if (!window.FIREBASE_CONFIG.databaseURL) throw new NetErr('nodburl');
+  if (!window.firebase) { await script(SDK + 'firebase-app-compat.js'); } if (!firebase.auth) await script(SDK + 'firebase-auth-compat.js'); if (!firebase.database) await script(SDK + 'firebase-database-compat.js');
+  if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG); N.db = firebase.database();
+})().catch(e => { loading = null; throw e; }));
+let was = false;
+N.login = async () => {
+  await to(N.load(), 20000); if (N.uid) return; const r = await to(firebase.auth().signInAnonymously()); N.uid = r.user.uid;
+  N.db.ref('.info/serverTimeOffset').on('value', s => { N.off = s.val() || 0; });
+  N.db.ref('.info/connected').on('value', s => { const c = !!s.val(); if (c === N.conn) return; N.conn = c; if (N.online) { call('conn', c); if (c && was) rejoin(); } if (!c) was = true; });
+};
+const meNode = () => ({ uid: N.uid, sid: N.sid, nm: N.prof.nm, sp: N.prof.sp, j: Math.round(N.now()), v: -1, a: false, em: 0 });
+async function claim(pref) {
+  const v = (await to(N.rf.child('m').once('value'))).val() || {}; const ord = [0, 1, 2, 3]; if (pref !== undefined) { ord.splice(ord.indexOf(pref), 1); ord.unshift(pref); }
+  for (const k of ord) { if (v[k] && v[k].sid !== N.sid) continue; const r = await to(N.rf.child('m/' + k).transaction(c => (c === null || c.sid === N.sid) ? meNode() : undefined, undefined, false)); if (r.committed) { N.rf.child('m/' + k).onDisconnect().remove().catch(noop); N.rf.child('p/' + k).onDisconnect().remove().catch(noop); return k; } }
+  return -1;
+}
+async function enter(code, prof, fresh) {
+  N.code = code; N.prof = prof; N.rf = N.db.ref(BASE + code); const k = await claim(); if (k < 0) throw new NetErr('full'); N.slot = k;
+  if (fresh) { await to(N.rf.child('h').set(String(k))); await to(N.rf.child('g').set(JSON.stringify(TW.App.newG()))); }
+  N.mem = [null, null, null, null]; N.last = [0, 0, 0, 0]; N.lastP = [0, 0, 0, 0]; N.their = [0, 0, 0, 0]; N.lt = [0, 0, 0, 0]; N.jit = 60; N.g = null; N.h = String(k); N.peers = [null, null, null, null]; N.hostT = pn(); N.online = true; was = false; first = true; listen(); U.sess.set('last', code);
+}
+N.create = async prof => {
+  await N.login();
+  for (let i = 0; i < 14; i++) { const code = String(10000 + Math.floor(Math.random() * 90000)), rf = N.db.ref(BASE + code); if ((await to(rf.child('m').once('value'))).exists()) continue; await to(rf.remove()); await enter(code, prof, true); return code; }
+  throw new NetErr('timeout');
+};
+N.join = async (code, prof) => { await N.login(); if (!(await to(N.db.ref(BASE + code + '/m').once('value'))).exists()) throw new NetErr('none'); await enter(code, prof, false); return code; };
+let busy = false;
+async function rejoin() {
+  if (!N.online || busy) return; busy = true; alone = null;
+  try { const k = await claim(N.slot); if (k < 0) { lost('full'); return; } if (k !== N.slot) { N.slot = k; } const h = await to(N.rf.child('h').once('value')); if (!h.exists()) { await N.rf.child('h').set(String(k)); if (N.g) await N.rf.child('g').set(JSON.stringify(N.g)); } syncPeers(); }
+  catch (e) { /* 次の再接続でやり直す */ } finally { busy = false; }
+}
+function lost(why) { N.leave(true); call('lost', why); }
+
+/* ---------- 部屋の変化を受け取る ---------- */
+let offs = [], first = true;
+function on(path, f) { const r = N.rf.child(path), g = s => { try { f(s); } catch (e) { console.error(e); } }; r.on('value', g, () => {}); offs.push(() => r.off('value', g)); }
+function listen() {
+  on('m', s => {
+    const v = s.val() || {}, o = N.mem, m = [0, 1, 2, 3].map(k => v[k] && v[k].uid ? v[k] : null); const mine = m[N.slot];
+    if (!mine || mine.sid !== N.sid) { if (N.conn && !busy && !first) { lost('kick'); return; } if (busy || !N.conn) return; }
+    first = false; N.mem = m; m.forEach((x, k) => { const p = o[k]; if (x && (!p || p.sid !== x.sid)) { N.last[k] = pn(); N.lt[k] = 0; N.their[k] = 0; N.lastP[k] = 0; if (k !== N.slot && o.some(Boolean)) call('come', k, x); } if (p && (!x || x.sid !== p.sid) && k !== N.slot) call('gone', k, p); if (x && p && x.sid === p.sid && x.em !== p.em && x.em) call('emote', k, Math.floor(x.em / 1000)); });
+    syncPeers(); solo(); call('mem');
+  });
+  on('h', s => { const v = s.val(); if (v === null) return; if (v !== N.h) { N.h = v; N.hostT = pn(); call('host'); } });
+  on('g', s => { const v = s.val(); if (!v) return; let g; try { g = JSON.parse(v); } catch (e) { return; } N.g = g; call('g', g); });
+  for (let k = 0; k < 4; k++) on('p/' + k, s => { const v = s.val(); if (v && k !== N.slot) recvP(k, v, false); });
+  on('w', s => { const v = s.val(); if (v && !N.isHost()) recvW(v); });
+}
+/* ひとりだけのときは、切断したら部屋ごと消えるようにしておく(ゴミを残さない) */
+let alone = null;
+function solo() {
+  const a = N.mem.filter(Boolean).length === 1; if (a === alone) return; alone = a;
+  if (a) N.rf.onDisconnect().remove().catch(noop);
+  else N.rf.onDisconnect().cancel().then(() => { N.rf.child('m/' + N.slot).onDisconnect().remove().catch(noop); N.rf.child('p/' + N.slot).onDisconnect().remove().catch(noop); }).catch(noop);
+}
+N.leave = quiet => {
+  if (!N.online) return; const only = N.mem.filter(Boolean).length <= 1, rf = N.rf; offs.forEach(f => f()); offs = []; N.peers.forEach(p => p && p.close()); N.peers = [null, null, null, null]; N.online = false; alone = null; U.sess.set('last', '');
+  if (!quiet) { rf.onDisconnect().cancel().catch(noop); if (only) rf.remove().catch(noop); else { rf.child('p/' + N.slot).remove().catch(noop); rf.child('m/' + N.slot).remove().catch(noop); } }
+  N.slot = 0; N.h = '0'; N.mem = [null, null, null, null]; N.g = null; N.code = '';
+};
+N.isHost = () => !N.online || +N.h === N.slot;
+N.hostSlot = () => N.online ? +N.h : 0;
+N.human = (s, early) => { const m = N.mem[s]; if (!m) return false; if (s === N.slot) return true; if (m.a) return false; return early || pn() - N.last[s] < 3600; };
+N.setG = g => { N.g = g; if (N.online) N.rf.child('g').set(JSON.stringify(g)).catch(e => call('err', e)); };
+N.setMine = o => { if (N.online && N.conn) N.rf.child('m/' + N.slot).update(o).catch(noop); };
+N.kick = k => { if (N.online && N.isHost() && k !== N.slot) N.rf.child('m/' + k).remove().catch(noop); };
+let emN = 0; N.emote = i => { emN = (emN + 1) % 999 + 1; N.setMine({ em: i * 1000 + emN }); };
+document.addEventListener('visibilitychange', () => { if (!N.online) return; N.setMine({ a: document.hidden }); if (!document.hidden) { const t = pn(); N.hostT = t; N.last = N.last.map(() => t); } });
+window.addEventListener('pagehide', () => N.setMine({ a: true })); window.addEventListener('pageshow', () => { if (N.online && !document.hidden) N.setMine({ a: false }); });
+
+/* ホストが抜けた/反応しないときは、いちばん古くからいる人が引き継ぐ */
+let goneT = 0;
+function hostCheck(t, playing) {
+  const h = +N.h, m = N.mem[h]; if (h === N.slot || !N.conn || busy) { goneT = 0; return; }
+  const stale = playing && t - Math.max(N.last[h], N.hostT) > 4800; const dead = !m || m.a || stale; if (!dead) { goneT = 0; return; } if (!goneT) { goneT = t; return; } if (t - goneT < 700) return;
+  let c = -1; N.mem.forEach((x, k) => { if (!x || k === h || x.a) return; if (k !== N.slot && playing && t - N.last[k] > 4800) return; if (c < 0 || x.j < N.mem[c].j || (x.j === N.mem[c].j && k < c)) c = k; });
+  if (c === N.slot) { goneT = 0; N.rf.child('h').set(String(N.slot)).catch(noop); N.h = String(N.slot); call('host'); }
+}
+
+/* ---------- 位置と状態のやりとり ---------- */
+let tP = 0, tPr = 0, tW = 0, tWr = 0, tC = 0, lw = '', lwT = 0, wd = false, wasR = false;
+const mask = t => { let h = 0; for (let k = 0; k < 4; k++) if (t - N.lastP[k] < 1300 && N.lastP[k]) h |= 1 << k; return h; };
+const needRelay = t => { for (let k = 0; k < 4; k++) { const m = N.mem[k]; if (!m || k === N.slot || m.a) continue; if (!(N.their[k] && t - N.last[k] < 2500)) return true; } return false; };
+function send(s) { for (const p of N.peers) if (p && p.open && p.dc.bufferedAmount < 24000) { try { p.dc.send(s); } catch (e) { /* 中継側で届く */ } } }
+N.tick = g => {
+  if (!N.online) return; const t = pn(); if (t - tC > 300) { tC = t; hostCheck(t, !!g); } const rl = needRelay(t); if (rl && !wasR) wd = true; wasR = rl;
+  if (!g) { if (t - tP > 450) { tP = t; send('P' + JSON.stringify({ n: -1, t: Math.round(N.now()), h: mask(t), r: 0 })); } return; }
+  if (t - tP >= 40) { tP = t; const p = g.packP(); p.n = g.cfg.n; p.t = Math.round(N.now()); p.h = mask(t); p.r = N.rd ? 1 : 0; const s = JSON.stringify(p); send('P' + s); if (rl && N.conn && !busy && t - tPr >= 95) { tPr = t; N.rf.child('p/' + N.slot).set(s).catch(noop); } }
+  if (N.isHost() && t - tW >= 50) { const s = JSON.stringify(g.W); if (s !== lw || t - lwT > 500) { if (s !== lw) wd = true; lw = s; tW = lwT = t; send('W' + JSON.stringify({ n: g.cfg.n, t: Math.round(N.now()), w: 0 }).replace('"w":0', () => '"w":' + s)); } if (rl && wd && N.conn && !busy && t - tWr >= 115) { wd = false; tWr = t; N.rf.child('w').set(JSON.stringify({ n: g.cfg.n, t: Math.round(N.now()), w: 0 }).replace('"w":0', () => '"w":' + s)).catch(noop); } }
+};
+function recvP(k, str, direct) {
+  let p; try { p = JSON.parse(str); } catch (e) { return; } const t = pn(), age = N.now() - p.t; if (!direct && age > 6000) return; N.last[k] = t; if (direct) N.lastP[k] = t; N.their[k] = p.h >> N.slot & 1; N.rdy[k] = p.r;
+  if (p.t <= N.lt[k] && p.t > N.lt[k] - 4000) return; N.lt[k] = p.t; const d = U.clamp(age, 0, 500); N.jit = Math.max(d, U.lerp(N.jit, d, .02)); const g = TW.Match.cur; if (g && g.cfg.n === p.n) g.recvP(k, p);
+}
+let lwt = 0;
+function recvW(str) { let p; try { p = JSON.parse(str); } catch (e) { return; } const g = TW.Match.cur; if (!g || g.cfg.n !== p.n || N.isHost()) return; if (p.t < lwt && p.t > lwt - 4000) return; lwt = p.t; N.hostT = pn(); g.recvW(p.w); }
+N.delay = () => U.clamp(N.jit + (wasR ? 125 : 60), 110, 480);
+N.ping = () => Math.round(N.jit);
+N.link = () => { let a = 0, d = 0; N.mem.forEach((m, k) => { if (m && k !== N.slot) { a++; if (N.peers[k] && N.peers[k].open) d++; } }); return { a, d }; };
+
+/* ---------- 端末どうしの直接通信(WebRTC) ---------- */
+class Peer {
+  constructor(k, sid) { this.k = k; this.sid = sid; this.my = N.slot; this.lead = N.slot < k; this.gen = 0; this.seen = 0; this.open = false; this.dead = false; this.tries = 0; const a = Math.min(k, N.slot), b = Math.max(k, N.slot); this.rf = N.rf.child('s/' + a + '_' + b); this.h = s => { const v = s.val(); if (!v || this.dead) return; let d; try { d = JSON.parse(v); } catch (e) { return; } if (d.t !== N.sid || d.f !== this.sid) return; (this.lead ? this.gotAns(d) : this.gotOff(d)).catch(noop); }; this.node = this.rf.child(this.lead ? 'n' : 'o'); this.node.on('value', this.h, () => {}); if (this.lead) this.offer().catch(noop); }
+  mk() { if (this.pc) { try { this.pc.close(); } catch (e) { /* */ } } this.open = false; const pc = this.pc = new RTCPeerConnection({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }] }); const dc = this.dc = pc.createDataChannel('g', { negotiated: true, id: 0, ordered: false, maxRetransmits: 0 }); dc.onopen = () => { if (this.dc === dc) { this.open = true; this.tries = 0; } }; dc.onclose = () => { if (this.dc === dc) { this.open = false; this.again(); } }; dc.onmessage = e => { const s = e.data; if (typeof s !== 'string') return; if (s[0] === 'P') recvP(this.k, s.slice(1), true); else if (s[0] === 'W' && this.k === +N.h) recvW(s.slice(1)); }; pc.oniceconnectionstatechange = () => { if (this.pc === pc && pc.iceConnectionState === 'failed') this.again(); }; }
+  gather() { const pc = this.pc; return new Promise(r => { if (pc.iceGatheringState === 'complete') return r(); const t = setTimeout(r, 1600); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); r(); } }); }); }
+  async offer() { this.gen++; const g = this.gen; this.mk(); await this.pc.setLocalDescription(await this.pc.createOffer()); await this.gather(); if (this.dead || g !== this.gen) return; await this.rf.child('o').set(JSON.stringify({ g, f: N.sid, t: this.sid, d: this.pc.localDescription.sdp })); clearTimeout(this.tm); this.tm = setTimeout(() => { if (!this.open) this.again(); }, 9000); }
+  async gotOff(d) { if (d.g === this.seen) return; this.seen = d.g; this.mk(); await this.pc.setRemoteDescription({ type: 'offer', sdp: d.d }); await this.pc.setLocalDescription(await this.pc.createAnswer()); await this.gather(); if (this.dead || this.seen !== d.g) return; await this.rf.child('n').set(JSON.stringify({ g: d.g, f: N.sid, t: this.sid, d: this.pc.localDescription.sdp })); }
+  async gotAns(d) { if (d.g !== this.gen || this.seen === d.g) return; this.seen = d.g; await this.pc.setRemoteDescription({ type: 'answer', sdp: d.d }); }
+  again() { if (this.dead || !this.lead || this.wait || this.tries >= 4) return; this.tries++; this.wait = setTimeout(() => { this.wait = null; if (!this.dead && !this.open) this.offer().catch(noop); }, [1500, 5000, 12000, 30000][this.tries - 1]); }
+  close() { this.dead = true; clearTimeout(this.tm); clearTimeout(this.wait); this.node.off('value', this.h); if (this.pc) { try { this.pc.close(); } catch (e) { /* */ } } this.open = false; }
+}
+function syncPeers() { if (!window.USE_P2P || !window.RTCPeerConnection) return; for (let k = 0; k < 4; k++) { if (k === N.slot) { if (N.peers[k]) { N.peers[k].close(); N.peers[k] = null; } continue; } const m = N.mem[k], p = N.peers[k]; if (p && (!m || p.sid !== m.sid || p.my !== N.slot)) { p.close(); N.peers[k] = null; } if (m && !N.peers[k]) { try { N.peers[k] = new Peer(k, m.sid); } catch (e) { N.peers[k] = null; } } } }
+})();
