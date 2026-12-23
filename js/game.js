@@ -15,7 +15,7 @@ TW.TEAMN = ['あかチーム', 'あおチーム'];
 TW.GAMES = [];
 TW.def = d => { if (d.mapd) d.maps = d.mapd.map(m => m.n); /* マップの名前 */ TW.GAMES.push(d); TW.GAMES[d.id] = d; };
 TW.CPUN = ['ポチ丸', 'タマ吉', 'ハナ子', 'ゴン太', 'モチ助', 'ピヨ美', 'コロ蔵', 'マメ太'];
-const NOIN = { x: 0, y: 0, ax: 0, ay: 0, fire: false, a: false, b: false, ap: false, bp: false };
+const NOIN = { x: 0, y: 0, ax: 0, ay: 0, fire: false, a: false, b: false, c: false, ap: false, bp: false, cp: false };
 const OFF = [0, .4, -.4, .85, -.85, 1.35, -1.35, 1.9, -1.9];
 
 class Game {
@@ -54,7 +54,7 @@ class Game {
   owners() { const N = TW.Net; let o = ''; for (let s = 0; s < 4; s++) { if (!this.cfg.pl[s]) o += '-'; else if (!N.online) o += s === 0 ? 'h' : 'b'; else o += N.human(s, this.t < 5) ? 'h' : 'b'; } this.W.o = o; }
   fixed(h) {
     const live = this.live();
-    for (const a of this.A) { if (!a || !a.mine) continue; let inp = NOIN; if (live) inp = this.isMe(a.s) ? I.read() : Object.assign({}, NOIN, this.bot(a, this.brain[a.s], h)); a.inp = inp; this.step(a, inp, h, live); }
+    for (const a of this.A) { if (!a || !a.mine) continue; let inp = NOIN; if (live) inp = this.isMe(a.s) ? I.read() : Object.assign({}, NOIN, this.bot(a, this.brain[a.s], h)); a.inp = inp; if (this.demo && a.s === 0) TW.Demo.see(inp); this.step(a, inp, h, live); }
     if (this.host && live) { this.hostStep(h); if (!this.W.ov && this.simT >= this.dur) this.timeUp(); }
     this.local(h, live);
   }
@@ -159,7 +159,7 @@ M.start = cfg => {
   R.lod = !/^(choux|flag|golf|quiz|taiko)$/.test(cfg.id); /* 遠くから見る種目では、小さい丸を軽い形にする */ const g = new d.cls(cfg); M.cur = g; g.init(); A.music(null); return g;
 };
 M.stop = () => { R.lod = false; if (M.cur) { M.cur.dispose(); if (M.cur.st) R.freeStatic(M.cur.st); M.cur = null; } H.show(false); I.onKey = I.onTap = I.onPtr = null; I.set('none'); };
-M.pads = g => { const p = g.def.pad ? g.def.pad(g) : ['stick', null, null]; I.set(p[0], p[1], p[2]); };
+M.pads = g => { const p = g.def.pad ? g.def.pad(g) : ['stick', null, null]; I.set(p[0], p[1], p[2], p[3]); };
 M.tick = dt => {
   const g = M.cur; if (!g) return; const t = (TW.Net.now() - g.cfg.t0) / 1000; I.poll();
   if (t >= -3.4 && g.cdn > 3) { g.cdn = 3.5; TW.App.hideCard(); M.pads(g); }

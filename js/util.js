@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const TW = window.TW = window.TW || {};
-TW.VERSION = '2.0.0';
+TW.VERSION = '2.1.0';
 const U = TW.U = {};
 U.TAU = Math.PI * 2;
 U.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -51,16 +51,17 @@ L.setWant = w => { if (L.want !== w) { L.want = w; L.apply(); } };
 L.apply = () => {
   const vw = window.innerWidth, vh = window.innerHeight, de = document.documentElement, st = de.style;
   const rot = L.touch && L.want === 'land' && vh > vw * 1.05;
-  L.rot = rot; L.w = rot ? vh : vw; L.h = rot ? vw : vh;
-  L.port = L.h > L.w * 1.05;
-  const rem = L.port ? Math.min(L.w / 39, L.h / 66) : Math.min(L.w / 80, L.h / 36);
+  const W = rot ? vh : vw, HH = rot ? vw : vh, P = HH > W * 1.05; L.rot = rot; L.rport = P;
+  const rem = P ? Math.min(W / 39, HH / 66) : Math.min(W / 80, HH / 36);
   L.rem = U.clamp(rem, 7.4, 30);
+  /* ルール説明の映像を流しているあいだは、種目には「横長の小さな画面」に見せる */
+  if (L.demo) { L.w = Math.round(L.demo.w * L.rem); L.h = Math.round(L.demo.h * L.rem); L.port = false; } else { L.w = W; L.h = HH; L.port = P; }
   st.fontSize = L.rem.toFixed(3) + 'px';
   const app = document.getElementById('app');
   if (app) {
-    app.style.width = L.w + 'px'; app.style.height = L.h + 'px';
+    app.style.width = W + 'px'; app.style.height = HH + 'px';
     app.style.transform = rot ? 'translateX(' + vw + 'px) rotate(90deg)' : '';
-    app.classList.toggle('port', L.port); app.classList.toggle('land', !L.port); app.classList.toggle('rot', rot);
+    app.classList.toggle('port', L.port); app.classList.toggle('land', !L.port); app.classList.toggle('rport', P); app.classList.toggle('rland', !P); app.classList.toggle('rot', rot);
     app.classList.toggle('touch', L.touch); app.classList.toggle('mouse', !L.touch);
   }
   L.cbs.forEach(f => f());

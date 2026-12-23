@@ -469,7 +469,7 @@ R.end = () => {
 };
 R.resize = () => {
   const L = TW.Layout; R.w = Math.max(1, L.w); R.h = Math.max(1, L.h);
-  const w = Math.round(R.w * R.scale), h = Math.round(R.h * R.scale);
+  const q = R.scale * (L.demo ? R.dk || 1 : 1), w = Math.round(R.w * q), h = Math.round(R.h * q);
   if (cv && (cv.width !== w || cv.height !== h)) { cv.width = w; cv.height = h; }
 };
 /* 重い端末では解像度を自動で下げる */

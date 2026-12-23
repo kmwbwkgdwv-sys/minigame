@@ -139,7 +139,7 @@ class Golf extends TW.Game {
     const w = this.sw, a = this.A[this.me], o = w.s; if (!w.on) return; w.s = U.clamp(w.s - dy * w.k, -1.7, .55);
     if (w.s < o) { w.h = [[ts, w.s]]; return; } /* 引いているあいだは測らない。速さは「前へ振った分」だけで決める */
     const l = w.h[w.h.length - 1]; if (l && ts - l[0] > 50) w.h = [[ts - 25, l[1]]]; w.h.push([ts, w.s]); while (w.h.length > 2 && ts - w.h[0][0] > 60) w.h.shift(); const f = w.h[0], dt = Math.max(8, ts - f[0]) / 1000, v = (w.s - f[1]) / dt;
-    if (o < -.24 && w.s >= -.24) { if (a && this.isMe(this.me) && this.can(a) && v > .55) { this.shoot(a, U.clamp(Math.pow(v * .5 * (TW.GS || 1), .97), .5, VMAX), a.aim); H.vib(25); w.done = this.simT; } else if (!(a && this.can(a))) { /* 素振り */ } else w.s = -.245; }
+    if (o < -.24 && w.s >= -.24) { if (a && this.isMe(this.me) && this.can(a) && v > .55) { this.shoot(a, U.clamp(Math.pow(v * .5, .97), .5, VMAX), a.aim); H.vib(25); w.done = this.simT; } else if (!(a && this.can(a))) { /* 素振り */ } else w.s = -.245; }
   }
   /* ---- カメラ ---- */
   camera(dt) {
@@ -173,11 +173,10 @@ class Golf extends TW.Game {
   }
 }
 const CSN = { r: 'くじ引き', a: 'はらっぱ', b: 'ゆき', c: 'よいのもり', d: 'さばく', e: 'なつの海', f: 'おかし', g: '宇宙', q: '毎回ちがう自動コース', x: '自作' }, HN = ['3', '6', '9', '18'];
-TW.def({ id: 'golf', n: 'てんやわんやゴルフ', sub: '振った速さで飛ぶ、いっせいパターゴルフ', cols: ['#57b85a', '#ffffff'], orient: 'any', dur: 1e6, bgm: 'golf', long: true, cls: Golf, score: v => -v + '打', tscore: v => -v + '打',
+TW.def({ id: 'golf', cupNote: '3ホール', n: 'てんやわんやゴルフ', sub: 'いっせいに打つ パターゴルフ', cols: ['#57b85a', '#ffffff'], orient: 'any', dur: 1e6, bgm: 'golf', long: true, cls: Golf, score: v => -v + '打', tscore: v => -v + '打',
   rule: t => ['全員がいっせいに打つミニゴルフ。<b>振った速さがそのまま打つ強さ</b> になる', '玉どうしはぶつかる。じゃまな玉ははじき飛ばそう。水に落ちたら打った場所から', t ? '2対2は、2人のうち <b>少ない方の打数</b> がチームのスコア' : '合計の打数がいちばん少ない人の勝ち。1ホール10打まで、時間切れは+2打'],
   ctl: (t, m) => m ? [['左側をなぞる', '向きを変える'], ['右下(縦画面は下)', '引いてから、上へはじく', 'A']] : [['マウス', '向きを変える'], ['左ボタン', '押したまま引いて、前へ振る', 'A'], ['ホイール', '近づく / はなれる']], pad: () => ['golf', null, null],
   opts: o => { if (!CSN[o.cs]) o.cs = 'r'; if (!HN.includes(o.hn)) o.hn = '3'; return '<span>ホール</span><div class="seg" data-o="hn">' + HN.map(k => '<button data-v="' + k + '" class="' + (o.hn === k ? 'on' : '') + '">' + k + '</button>').join('') + '</div><span>コース</span><div class="seg wrap" data-o="cs">' + Object.keys(CSN).map(k => '<button data-v="' + k + '" class="' + (o.cs === k ? 'on' : '') + '">' + CSN[k] + '</button>').join('') + '</div>'; },
   pack: o => { if (o.cs === 'x') { const cd = TW.Edit ? TW.Edit.code() : ''; const c = cd && GO.decode(cd); if (c && new GO.Course(c.m, c.th).ok()) return { cs: 'x', cd, ed: o.ed ? 1 : 0 }; TW.App.toast('自作コースがまだ無いので、はらっぱで遊びます'); return { cs: 'a', hn: 3 }; } const cs = CSN[o.cs] ? o.cs : 'r', hn = U.clamp(+o.hn || 3, 1, 18); return { cs, hn: 'abcdefg'.includes(cs) ? Math.min(6, hn) : hn }; },
   resHtml: g => { const e = g.res.ex; if (!e || !e.st) return ''; return Golf.prototype.table(e.st, e.par, [0, 1, 2, 3].filter(s => g.pl[s]).map(s => [s, Mo.SP[g.pl[s].sp].e])).replace('<table>', '<table class="tcard">'); } });
-TW.GS = U.store.get('gs', 1);
 })();

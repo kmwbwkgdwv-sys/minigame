@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const TW = window.TW, { U, R, Mo, FX, HUD: H, Audio: A, Input: I, Layout: L, Kit: K } = TW, N = TW.Net;
-const S0 = 2.4, DF = ['かんたん', 'ふつう', 'むずかしい'], WIN = [[.085, .17], [.065, .14], [.055, .12]], APP = [2.3, 1.95, 1.65];
+const S0 = 2.4, DF = ['かんたん', 'ふつう', 'むずかしい'], WIN = [[.095, .19], [.075, .16], [.062, .135]], APP = [2.3, 1.95, 1.65];
 const OND = 'd.ddk.kd d.dkD... d.ddk.dd d.dkK... d.ddk.kd d.dkD... d.ddkddk D..kD...', CAN = 'D...ddkk d.d.ddkd k.k.ddkk dkdkddkk D...ddkk d.d.ddkd k.k.ddkk dkddD...';
 const MAPS = [
   { n: 'てんやわんや音頭', by: 'オリジナル', tr: 'matsuri', rep: 2, th: 'matsuri', c: [OND, 'd.dwk.kd d.dkDkk. d.dwk.dd d.dkKdd. dwddk.kd dwdkDkk. d.ddkwdk D.ekD...', 'ddkdddkd ddkdD.k. ddkdddkd ddkdK.d. dkddkddk dkddD.k. dkwkdkwk D.dkD...', 'dwkddwkd wkwkD.k. dwkddwkd wkwkK.d. qdkdqdkd wewkD.k. wkwkwewe D.dkD...'] },
@@ -39,7 +39,7 @@ class Taiko extends TW.Game {
   /* ---- たたく ---- */
   press(k) {
     const a = this.A[this.me]; if (!a || !this.isMe(this.me) || this.W.ov || this.t < -3) return; const e = this.pd[k]; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 90); A.play(k ? 'ka' : 'don'); a.n++; a.lt = k; this.swing(a, k); a.lj = 3; if (!this.live()) return;
-    const t = this.now() - A.lag / 1000, W = this.win[1]; for (let i = this.p; i < this.nt.length; i++) { const q = this.nt[i]; if (q.t > t + W) break; if (this.hit[i] || q.k !== k || q.t < t - W) continue; const d = t - q.t, g = Math.abs(d) <= this.win[0] ? 2 : 1; this.hit[i] = g; this.judge(a, g, q); this.fly.push({ x: this.jx, k, b: q.b, t: 0 }); this.say(g === 2 ? '良' : '可', g === 2 ? '#ffd23f' : '#ffffff', g === 2 ? '' : d < 0 ? 'はやい' : 'おそい'); if (q.b) { H.vib(25); FX.ring(this.jx, this.ly, .2, 1.2, '#ffe14a', .3); } return; }
+    const t = this.now(), W = this.win[1]; for (let i = this.p; i < this.nt.length; i++) { const q = this.nt[i]; if (q.t > t + W) break; if (this.hit[i] || q.k !== k || q.t < t - W) continue; const d = t - q.t, g = Math.abs(d) <= this.win[0] ? 2 : 1; this.hit[i] = g; this.judge(a, g, q); this.fly.push({ x: this.jx, k, b: q.b, t: 0 }); this.say(g === 2 ? '良' : '可', g === 2 ? '#ffd23f' : '#ffffff', g === 2 ? '' : d < 0 ? 'はやい' : 'おそい'); if (q.b) { H.vib(25); FX.ring(this.jx, this.ly, .2, 1.2, '#ffe14a', .3); } return; }
   }
   judge(a, g, q) { if (g) { a.cb++; a.mx = Math.max(a.mx, a.cb); a.pts += (g === 2 ? 10 : 5) * (q.b ? 2 : 1) + Math.min(5, Math.floor(a.cb / 10)); if (g === 2) a.gd++; else a.ok++; a.lj = g; if (a.cb >= a.no) { a.no += 25; const k = Math.floor(Math.random() * 3); this.emit(a.s, 'oj', k); } } else { a.cb = 0; a.ms++; a.no = Math.max(15, Math.min(a.no, 15)); a.lj = 0; } }
   say(t, c, s) { const e = this.ej; e.className = 'tj'; void e.offsetWidth; e.innerHTML = t + (s ? '<small>' + s + '</small>' : ''); e.style.color = c; const p = R.project(this.jx, this.ly + 1.25, 0); e.style.transform = 'translate(' + p.x.toFixed(0) + 'px,' + p.y.toFixed(0) + 'px) translate(-50%,-60%)'; e.className = 'tj go'; }
@@ -53,7 +53,7 @@ class Taiko extends TW.Game {
     const lv = this.lv, t = this.simT; for (const s of this.slots) { const a = this.A[s]; if (!a.mine || this.isMe(s)) continue; const b = this.brain[s]; if (b.i === undefined) { b.i = 0; while (b.i < this.nt.length && this.nt[b.i].t < t) b.i++; b.r = null; b.ca = [.5, .68, .86][lv] + U.rr(-.06, .06); } while (b.i < this.nt.length) { const q = this.nt[b.i]; if (b.r === null || b.r === undefined) { const p = b.ca - (this.bad(s) >= 0 ? .16 : 0) - (this.df === 2 ? .06 : 0), x = Math.random(); b.r = x < p ? 2 : x < p + (1 - p) * .62 ? 1 : 0; b.d = b.r === 2 ? U.rr(-.03, .03) : b.r === 1 ? U.rr(.05, .11) : .14; } if (t < q.t + b.d) break; if (b.r) { a.n++; a.lt = q.k; this.swing(a, q.k); } this.judge(a, b.r, q); b.i++; b.r = null; } }
   }
   local(h, live) {
-    const a = this.A[this.me], t = this.simT; if (live) this.bots(h); if (live && a && this.isMe(this.me)) { const T = t - A.lag / 1000; while (this.p < this.nt.length && (this.hit[this.p] || this.nt[this.p].t < T - this.win[1])) { if (!this.hit[this.p]) { this.hit[this.p] = 3; this.judge(a, 0, this.nt[this.p]); this.say('不可', '#8fa0c8'); } this.p++; } } else while (this.p < this.nt.length && this.nt[this.p].t < t - .02) { if (!this.hit[this.p]) { this.hit[this.p] = 1; this.fly.push({ x: this.jx, k: this.nt[this.p].k, b: this.nt[this.p].b, t: 0 }); } this.p++; }
+    const a = this.A[this.me], t = this.simT; if (live) this.bots(h); if (live && a && this.isMe(this.me)) { const T = t; while (this.p < this.nt.length && (this.hit[this.p] || this.nt[this.p].t < T - this.win[1])) { if (!this.hit[this.p]) { this.hit[this.p] = 3; this.judge(a, 0, this.nt[this.p]); this.say('不可', '#8fa0c8'); } this.p++; } } else while (this.p < this.nt.length && this.nt[this.p].t < t - .02) { if (!this.hit[this.p]) { this.hit[this.p] = 1; this.fly.push({ x: this.jx, k: this.nt[this.p].k, b: this.nt[this.p].b, t: 0 }); } this.p++; }
     if (t > -2.9 && t < this.dur - 1) { this.sg -= h; if (this.sg <= 0) { this.sg = .5; const d = S0 - this.now(); if (!this.sn) { this.sn = 1; A.song(this.map.tr, this.map.rep, d); } else A.songSync(d); } }
   }
   adopt(a) { const b = this.brain[a.s]; if (b) b.i = undefined; }

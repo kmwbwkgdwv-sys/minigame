@@ -30,5 +30,5 @@ H.tag = (i, x, y, z, nm, col, me) => {
 };
 H.tagsEnd = () => { tags.forEach(t => { if (!t) return; if (!t.live && t.on) { t.on = false; t.el.style.display = 'none'; } t.live = false; }); };
 H.ui = (html, cls) => { const e = $('gameui'); e.innerHTML = html; e.className = cls || ''; return e; };
-H.vib = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* */ } };
+H.vib = p => { try { if (!TW.Audio.mute && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* */ } };
 })();

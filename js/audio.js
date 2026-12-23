@@ -48,7 +48,7 @@ const S = {
   hen() { [0, .14, .3].forEach((d, i) => tone(i === 2 ? 620 : 480, i === 2 ? 900 : 420, i === 2 ? .22 : .08, 'sawtooth', .11, d)); }, cheer() { noise(1.3, 'bandpass', 900, 1300, .3, 0, .6); noise(1.1, 'bandpass', 1900, 1500, .16, .1, .7); },
   win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, i === 5 ? .7 : .15, 'triangle', .32, [0, .13, .26, .39, .56, .69][i])); [262, 392, 523].forEach(f => tone(f, f, .8, 'triangle', .13, .69)); }, lose() { [440, 415, 392, 349].forEach((f, i) => tone(f, f * .98, i === 3 ? .6 : .2, 'triangle', .28, i * .2)); }, end() { S.whistle(); tone(150, 55, .7, 'sine', .8, .1); }
 };
-A.play = (n, v) => { if (!ctx || ctx.state !== 'running' || A.se <= 0 || !S[n]) return; try { S[n](v); } catch (e) { /* 音が出なくても続行 */ } };
+A.play = (n, v) => { if (A.mute || !ctx || ctx.state !== 'running' || A.se <= 0 || !S[n]) return; try { S[n](v); } catch (e) { /* 音が出なくても続行 */ } };
 
 /* ---------- BGM(簡単な楽譜を順に鳴らす) ---------- */
 const NOTE = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
@@ -93,7 +93,6 @@ Object.assign(TR, {
   joy: { bpm: 138, p: [['flute', .3, 'l4o5 eefg gfed ccde e.d8d2 eefg gfed ccde d.c8c2 ddec de8f8ec de8f8ed cd<g2> eefg gfed ccde d.c8c2'], ['sq', .06, 'l4o5 ccde edc<b> <gg>c4c <b.b8b2> ccde edc<b> <gg>c4c <b.>c8c2 <bb>c4<g b>c8d8c4<g b>c8d8c4<b g>c<b2> ccde edc<b> <gg>c4c <b.>c8c2'], ...back('C G C G C G C C G G G G C G C C', 4), ['drum', .27, 'l8 khshkhsh khshkkss']] },
   jingle: { bpm: 160, p: [['sq', .12, 'l4o5 eee2 eee2 egc.d8 e1 fff.f8 feee8e8 edde d2g2 eee2 eee2 egc.d8 e1 fff.f8 feee8e8 ggfd c1'], ['bell', .12, 'l4o6 eee2 eee2 egc.d8 e1 fff.f8 feee8e8 edde d2g2 eee2 eee2 egc.d8 e1 fff.f8 feee8e8 ggfd c1'], ...back('C C C C F C G G C C C C F C G C', 4), ['drum', .27, 'l8 khshkhsh khshkhss'], ['drum', .22, 'l8 nnnnnnnn']] }
 });
-A.lag = U.store.get('lag', 0); A.setLag = v => { A.lag = v; U.store.set('lag', v); };
 const load = n => { const T = TR[n]; if (!T.c) T.c = T.p.map(q => Object.assign({ i: q[0], v: q[1] }, parse(q[2], T.bpm))); return T; };
 A.songInfo = n => { const T = load(n); return { len: Math.max(...T.c.map(c => c.len)), bar: 240 / T.bpm }; };
 /* 曲を「あと d 秒で頭が来る」位置から、rep 回だけ流す。ずれたら sync で直す */
@@ -101,7 +100,7 @@ A.song = (n, rep, d) => { const T = load(n); A.cur = 'song'; st = { T, t0: 0, id
 A.songSync = d => { if (!st || !st.once || !ctx || ctx.state !== 'running') return; const w = ctx.currentTime + d - Math.min(.25, ctx.outputLatency || ctx.baseLatency || 0); if (st.t0 && Math.abs(w - st.t0) < .03) return; st.t0 = w; const el = ctx.currentTime - w; st.T.c.forEach((c, k) => { if (el <= 0) { st.idx[k] = 0; st.lp[k] = 0; return; } st.lp[k] = Math.floor(el / c.len); const q = el - st.lp[k] * c.len; let i = c.ev.findIndex(e => e.t >= q); if (i < 0) { i = 0; st.lp[k]++; } st.idx[k] = i; }); };
 let st = null;
 A.music = n => {
-  if (A.cur === n) return; A.cur = n; st = null; if (!n || !TR[n]) return; const T = load(n);
+  if (A.mute || A.cur === n) return; A.cur = n; st = null; if (!n || !TR[n]) return; const T = load(n);
   st = { T, t0: 0, idx: T.c.map(() => 0), lp: T.c.map(() => 0) };
 };
 A.trackInfo = () => Object.keys(TR).map(k => [k, TR[k].p.map(q => { const c = parse(q[2], TR[k].bpm); return +(c.len / (240 / TR[k].bpm)).toFixed(4); })]);
@@ -112,5 +111,5 @@ function sched() {
 }
 /* よみあげ(旗あげ用)。日本語の声がある端末だけ */
 let jv;
-A.say = (txt, rate = 1.3) => { if (!A.voice || A.se <= 0 || !window.speechSynthesis) return; try { if (jv === undefined || jv === null) { const vs = speechSynthesis.getVoices(); jv = vs.find(v => /^ja/i.test(v.lang)) || null; } if (!jv) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'ja-JP'; u.voice = jv; u.rate = rate; u.volume = Math.min(1, A.se); speechSynthesis.speak(u); } catch (e) { /* 読み上げなしで続行 */ } };
+A.say = (txt, rate = 1.3) => { if (A.mute || !A.voice || A.se <= 0 || !window.speechSynthesis) return; try { if (jv === undefined || jv === null) { const vs = speechSynthesis.getVoices(); jv = vs.find(v => /^ja/i.test(v.lang)) || null; } if (!jv) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(txt); u.lang = 'ja-JP'; u.voice = jv; u.rate = rate; u.volume = Math.min(1, A.se); speechSynthesis.speak(u); } catch (e) { /* 読み上げなしで続行 */ } };
 })();
