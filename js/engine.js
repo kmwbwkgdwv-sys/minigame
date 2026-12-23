@@ -112,13 +112,13 @@ G.wedge = () => { /* 手前(-z)が低く奥(+z)が高い坂 */
   q(A, B, E, F); q(A, B, Cc, D); q(Cc, D, F, E); q(A, D, F); q(B, Cc, E); return g;
 };
 function mesh(name, geo) { MESH[name] = meshes.length; meshes.push({ g: finalize(geo), vao: null, gen: -1, name }); return MESH[name]; }
-R.defMesh = mesh;
+R.defMesh = mesh; R.triOf = id => meshes[id].g.count / 3;
 const star = (n, r) => { const p = []; for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * U.TAU - Math.PI / 2, q = i % 2 ? r : 1; p.push([Math.cos(a) * q, Math.sin(a) * q]); } return p; };
 const arcProf = (r, y0, h, a0, a1, n, o = []) => { for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([Math.max(0, r * Math.cos(a)), y0 + h * Math.sin(a)]); } return o; };
 mesh('sph', G.sphere(22, 14)); mesh('sphl', G.sphere(12, 8)); mesh('sphs', G.sphere(8, 6)); mesh('box', G.box()); mesh('rbox', G.rbox(.12)); mesh('rboxs', G.rbox(.3, true));
 mesh('cyl', G.lathe([[0, 0], [1, 0], [1, 1], [0, 1]], 28)); mesh('cyll', G.lathe([[0, 0], [1, 0], [1, 1], [0, 1]], 12));
 mesh('rcyl', G.lathe([[0, 0], [.86, 0], [.96, .04], [1, .14], [1, .86], [.96, .96], [.86, 1], [0, 1]], 28, 60));
-mesh('cone', G.lathe([[0, 0], [1, 0], [0, 1]], 20)); mesh('rcone', G.lathe([[0, 0], [.9, 0], [1, .08], [.9, .22], [.18, .92], [.08, .99], [0, 1]], 16, 70)); mesh('pyr', G.prism(4, 1, .001, .5));
+mesh('rcyls', G.lathe([[0, 0], [1, 0], [1, .78], [.93, 1], [0, 1]], 22, 60)); mesh('cone', G.lathe([[0, 0], [1, 0], [0, 1]], 20)); mesh('rcone', G.lathe([[0, 0], [.9, 0], [1, .08], [.9, .22], [.18, .92], [.08, .99], [0, 1]], 16, 70)); mesh('pyr', G.prism(4, 1, .001, .5));
 mesh('cap', G.lathe([[0, 0], [.55, .03], [.88, .1], [1, .2], [1, .8], [.88, .9], [.55, .97], [0, 1]], 14, 80));
 mesh('dome', G.lathe([[0, 0], ...arcProf(1, 0, 1, 0, Math.PI / 2, 8)], 24, 50)); mesh('hex', G.prism(6, 1, 1)); mesh('oct', G.prism(8, 1, 1, .5)); mesh('frus', G.lathe([[0, 0], [1, 0], [.7, 1], [0, 1]], 24)); mesh('frus4', G.prism(4, 1, .72, .5));
 mesh('torus', G.torus(.3, 26, 10)); mesh('torust', G.torus(.1, 30, 8)); mesh('torush', G.torus(.12, 18, 8, .5)); mesh('disc', G.lathe([[1, 0], [0, 0]], 32)); mesh('ring', G.ring(.84, 40)); mesh('ringt', G.ring(.94, 48)); mesh('plane', G.plane()); mesh('wedge', G.wedge());
@@ -128,6 +128,7 @@ mesh('koban', G.lathe([[0, -.09], [.9, -.09], [1, -.03], [1, .03], [.9, .09], [0
 mesh('egg', G.lathe((() => { const o = []; for (let i = 0; i <= 14; i++) { const a = -Math.PI / 2 + Math.PI * i / 14, y = Math.sin(a), r = Math.cos(a) * (1 - .16 * y); o.push([Math.max(0, r), y * (y > 0 ? 1.28 : 1.02)]); } return o; })(), 20, 60));
 mesh('drop', G.lathe([[0, -1], [.5, -.86], [.86, -.5], [1, 0], [.88, .4], [.55, .95], [.22, 1.5], [0, 2]], 16, 70));
 mesh('lantern', G.lathe((() => { const o = [[.42, -1]]; for (let i = 0; i <= 18; i++) { const y = -1 + 2 * i / 18, r = .42 + .58 * Math.pow(Math.max(0, 1 - y * y * .98), .5); o.push([r * (i % 2 ? 1.0 : .945), y]); } o.push([.42, 1]); return o; })(), 22, 75));
+mesh('lantl', G.lathe([[.42, -1], [.74, -.74], [.97, -.3], [.97, .3], [.74, .74], [.42, 1]], 11, 80));
 mesh('puff', G.lathe([[0, 0], [.72, .01], [.94, .12], [1, .3], [.9, .5], [.96, .62], [.84, .82], [.55, .98], [.25, 1.05], [0, 1.06]], 22, 60));
 mesh('daruma', G.lathe([[0, 0], [.62, .0], [.86, .1], [.98, .34], [1, .6], [.94, .95], [.86, 1.25], [.72, 1.55], [.46, 1.76], [.2, 1.84], [0, 1.86]], 30, 70));
 mesh('body', G.lathe([[0, 0], [.6, .01], [.86, .1], [1, .3], [.98, .52], [.86, .74], [.68, .92], [.5, 1], [0, 1.02]], 20, 70));
@@ -181,6 +182,10 @@ vec3 pat(int k,vec3 a,vec3 b,float s,vec3 n,inout float em,inout float gl){
   if(k==17){ vec2 c=q*s; float r=mod(floor(c.x)+floor(c.y),2.0); vec2 f=fract(c); float w=r>0.5?q.x:q.y; float e=r>0.5?min(f.x,1.0-f.x):min(f.y,1.0-f.y); vec3 z=a*(0.92+0.1*step(0.5,fract(w*16.0))); return mix(b,z,smoothstep(0.03,0.045,e)); }
   if(k==18){ return mix(a,b,step(0.5,fract((vL.y+0.5)*s))); }
   if(k==19){ vec2 p=q*s; p.y*=2.0; float row=floor(p.y); float best=0.0; for(int j=0;j<2;j++){ float ry=row-float(j); vec2 c=vec2(floor(p.x-0.5*mod(ry,2.0)+0.5)+0.5*mod(ry,2.0),ry); vec2 d=vec2(p.x-c.x,(p.y-c.y)*0.5); float l=length(d)*2.0; if(l<1.0){ best=step(0.5,fract(l*2.5)); break; } } return mix(a,b,best); }
+  /* 建物の窓。20=夜(ところどころ明かりがつく) 21=昼(白いわくの窓) */
+  if(k==20||k==21){ if(an.y>0.55) return a*0.9; vec2 c=q*s*vec2(1.0,0.82), f=fract(c); float r=h21(floor(c)+floor(vC.rg*37.0)); vec2 d=abs(f-0.5);
+    if(k==20){ float w=step(d.x,0.27)*step(d.y,0.31), lit=step(0.4,r); em=max(em,w*lit*(0.55+0.45*r)); return mix(a,mix(a*0.4,b*(0.75+0.35*r),lit),w); }
+    float o=step(d.x,0.31)*step(d.y,0.35), w=step(d.x,0.23)*step(d.y,0.27); return mix(mix(a,vec3(1.0),o*0.8),b*(0.8+0.4*r),w); }
   return a;
 }
 float shd(){

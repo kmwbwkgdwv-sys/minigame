@@ -13,7 +13,7 @@ const inn = f => {
   const o = [N.online, N.slot, N.now, A.mute]; N.online = false; N.slot = 0; N.now = () => vt; A.mute = !(D.g && D.g.snd);
   try { return f(); } finally { N.online = o[0]; N.slot = o[1]; N.now = o[2]; A.mute = o[3]; }
 };
-const veil = (v, id) => { const e = $('veil'); if (id) { const s = 'img/' + id + '.jpg', i = e.firstElementChild; if (i.getAttribute('src') !== s) i.setAttribute('src', s); } e.classList.toggle('on', !!v); };
+const pic = o => { const d = TW.GAMES[o.id]; return d.pic ? d.pic(o.mp) : o.id; }, veil = (v, id) => { const e = $('veil'); if (id) { const s = 'img/' + id + '.jpg', i = e.firstElementChild; if (i.getAttribute('src') !== s) i.setAttribute('src', s); } e.classList.toggle('on', !!v); };
 
 /* 映像を置く場所(#vid)に合わせて #stage を縮める */
 D.place = () => {
@@ -21,13 +21,13 @@ D.place = () => {
   e.style.width = L.w + 'px'; e.style.height = L.h + 'px'; e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + k.toFixed(4) + ')'; e.style.setProperty('--k', k.toFixed(4)); R.dk = U.clamp(k * 1.35, .42, 1); R.resize();
 };
 /* o: {id, mode, mp(-1=おまかせ), opt, pl, tm} */
-D.open = (slot, o) => { D.slot = slot; D.o = o; D.loop = 0; mp = o.mp >= 0 ? o.mp : Math.floor(Math.random() * 97); bad = 0; I.demo = true; if (!D.on) { D.on = true; $('stage').classList.add('demo'); L.demo = { w: 80, h: 38 }; L.apply(); } D.place(); veil(1, o.id); ph = 'wait'; ft = .16; };
+D.open = (slot, o) => { D.slot = slot; D.o = o; D.loop = 0; mp = o.mp >= 0 ? o.mp : Math.floor(Math.random() * 97); bad = 0; I.demo = true; if (!D.on) { D.on = true; $('stage').classList.add('demo'); L.demo = { w: 80, h: 38 }; L.apply(); } D.place(); veil(1, pic(o)); ph = 'wait'; ft = .16; };
 D.close = () => { if (!D.on) return; stop(); D.on = false; ph = 'off'; I.demo = false; veil(0); const e = $('stage'); e.classList.remove('demo'); e.removeAttribute('style'); L.demo = null; R.dk = 1; L.apply(); };
 function stop() { if (!D.g) return; const g = D.g; inn(() => { try { g.dispose(); } catch (e) { /* */ } if (g.st) R.freeStatic(g.st); }); D.g = null; if (kill) { kill(); kill = null; } finger(null); R.lod = false; H.reset(); H.show(false); I.onKey = I.onTap = I.onPtr = null; I.set('none'); }
 function start() {
   stop(); const o = D.o, d = TW.GAMES[o.id], h = TW.HOW[o.id] || {}, dm = h.dm || {}, n = d.maps ? d.maps.length : 1; const op = Object.assign({}, d.pack ? d.pack(o.opt || {}) : {}, dm.opt || {}); if (d.maps) op.mp = o.mp >= 0 ? o.mp : mp % n; mp++;
   const cfg = { id: o.id, mode: o.mode, lv: 2, seed: Math.floor(Math.random() * 1e9), n: -7, opt: op, tm: o.tm.slice(), pl: JSON.parse(JSON.stringify(o.pl)), t0: vt + 20, cup: null };
-  R.lod = !/^(choux|flag|golf|quiz|taiko)$/.test(o.id); H.reset(); H.show(true); Object.assign(st, { x: 0, y: 0, ax: 0, ay: 0, a: 0, b: 0, c: 0 });
+  R.lod = !/^(choux|flag|golf|quiz|taiko|sugo)$/.test(o.id); H.reset(); H.show(true); Object.assign(st, { x: 0, y: 0, ax: 0, ay: 0, a: 0, b: 0, c: 0 });
   inn(() => { const g = new d.cls(cfg); D.g = g; g.demo = true; g.snd = dm.snd; g.isMe = s => D.dr && s === 0; g.init(); I.onKey = I.onTap = I.onPtr = null; M.pads(g); kill = HK[o.id] ? HK[o.id](g) || null : null; }); D.t1 = (dm.t || 2) + (dm.len || 20); D.t0 = dm.t || 0; $('vtag').innerHTML = 'こんなふうに あそぶよ' + (d.maps ? '<small>' + d.maps[op.mp] + '</small>' : '');
 }
 /* 見せたい場面まで、描かずに一気に進める(1フレームに少しずつ) */
@@ -41,7 +41,7 @@ D.step = (dt, draw) => {
       inn(() => { const g = D.g; vt += dt * 1000; g.tick(dt); if (kill && kill.step) kill.step(dt); if (draw) { R.begin(dt); D.dr = true; try { g.view(dt); } finally { D.dr = false; } R.end(); } }); show(dt);
       if (ph === 'play' && (D.g.simT > D.t1 || D.g.over)) { ph = 'out'; ft = .3; veil(1); } else if (ph === 'out' && ft <= 0) { ph = 'wait'; ft = 0; }
     }
-  } catch (e) { console.error('demo', D.o && D.o.id, e); D.dr = false; D.err = e; if (++bad > 2) { ph = 'off'; stop(); veil(1, D.o.id); } else { ph = 'wait'; ft = .2; veil(1, D.o.id); } }
+  } catch (e) { console.error('demo', D.o && D.o.id, e); D.dr = false; D.err = e; if (++bad > 2) { ph = 'off'; stop(); veil(1, pic(D.o)); } else { ph = 'wait'; ft = .2; veil(1, pic(D.o)); } }
 };
 /* ---- 「あなた」の操作を、画面のボタンに映す ---- */
 D.see = i => { st.x = i.x || 0; st.y = i.y || 0; st.ax = i.fire || i.ax || i.ay ? i.ax || 0 : 0; st.ay = i.ay || 0; for (const k of ['a', 'b', 'c']) { if (i[k + 'p']) st[k] = Math.max(st[k], .24); else if (i[k]) st[k] = Math.max(st[k], .07); } };
@@ -54,6 +54,7 @@ function show(dt) {
 function finger(x, y, dn = true, hold = 0) { const f = $('finger'); if (x === null) { f.className = ''; tapT = 0; return; } f.style.transform = 'translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px)'; f.className = 'on' + (dn ? ' dn' : ''); if (hold) tapT = hold; }
 const mid = e => { let x = e.offsetWidth / 2, y = e.offsetHeight / 2, p = e; while (p && p.id !== 'stage') { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } return [x, y]; };
 const press = (e, hold = .34) => { if (!e) return; const [x, y] = mid(e); finger(x, y, true, hold); e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 150); };
+D.press = press;
 const spy = (g, f) => { const em = g.emit; g.emit = function (s, t, ...a) { em.call(this, s, t, ...a); if (s === 0) f(t, a); }; };
 
 /* 画面を直接さわる種目は、さわる所を指で見せる */

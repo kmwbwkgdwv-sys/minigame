@@ -51,8 +51,8 @@ async function claim(pref) {
 }
 async function enter(code, prof, fresh) {
   N.code = code; N.prof = prof; N.rf = N.db.ref(BASE + code); const k = await claim(); if (k < 0) throw new NetErr('full'); N.slot = k;
-  if (fresh) { await to(N.rf.child('h').set(String(k))); await to(N.rf.child('g').set(JSON.stringify(TW.App.newG()))); }
-  N.mem = [null, null, null, null]; N.last = [0, 0, 0, 0]; N.lastP = [0, 0, 0, 0]; N.their = [0, 0, 0, 0]; N.lt = [0, 0, 0, 0]; N.jit = 60; N.g = null; N.h = String(k); N.peers = [null, null, null, null]; N.hostT = pn(); N.online = true; was = false; first = true; listen(); U.sess.set('last', code);
+  let h0 = null; if (fresh) { await to(N.rf.child('h').set(String(k))); await to(N.rf.child('g').set(JSON.stringify(TW.App.newG()))); } else h0 = (await to(N.rf.child('h').once('value'))).val(); /* 先にリーダーの席を知っておく */
+  N.mem = [null, null, null, null]; N.last = [0, 0, 0, 0]; N.lastP = [0, 0, 0, 0]; N.their = [0, 0, 0, 0]; N.lt = [0, 0, 0, 0]; N.jit = 60; N.g = null; N.h = h0 === null ? String(k) : h0; N.peers = [null, null, null, null]; N.hostT = pn(); N.online = true; was = false; first = true; listen(); U.sess.set('last', code);
 }
 N.create = async prof => {
   await N.login();

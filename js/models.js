@@ -29,7 +29,7 @@ function eyes(kind, y, z, dx, s, seed) {
 }
 /* 顔と耳。頭の中心が原点、+z が正面。k=大きさ(1で半径およそ0.46) */
 Mo.head = o => {
-  const S = SP[o.sp] || SP[0], f = S.fur, seed = o.seed || 0, ey = o.eye || 'n', tilt = o.ear || 0;
+  const S = o.S || SP[o.sp] || SP[0], f = S.fur, seed = o.seed || 0, ey = o.eye || 'n', tilt = o.ear || 0;
   at('sph', 0, 0, 0, .47, .42, .44, o.tint ? R.mix(f, o.tint, o.tk || .5) : f, SOFT);
   let zy = .02, zz = .405, dx = .175, es = 1;
   switch (o.sp) {
@@ -65,7 +65,7 @@ Mo.head = o => {
 };
 /* 全身。腕は [横に開く角, 前に振る角] で指定できる */
 Mo.animal = o => {
-  const S = SP[o.sp] || SP[0], s = o.s || 1, t = R.t, seed = o.seed || 0, mv = o.mv || 0, ph = o.run || 0, col = o.col || '#ff5148';
+  const S = o.S || SP[o.sp] || SP[0], s = o.s || 1, t = R.t, seed = o.seed || 0, mv = o.mv || 0, ph = o.run || 0, col = o.col || '#ff5148';
   R.save(); R.move(o.x, o.y || 0, o.z); if (o.ry) R.ry(o.ry);
   if (o.roll) { R.move(0, .68 * s, 0); R.rz(o.roll); R.move(0, -.68 * s, 0); }
   if (o.pitch) { R.move(0, .5 * s, 0); R.rx(o.pitch); R.move(0, -.5 * s, 0); }
@@ -98,7 +98,7 @@ Mo.animal = o => {
   else if (o.sp === 1 || o.sp === 2 || o.sp === 7) at('sphl', 0, .3, -.32, .09, .09, .08, o.sp === 7 ? S.in : S.f2, SOFT);
   else if (o.sp === 8) { R.save(); R.move(0, .32, -.32); R.rx(1.2); at('torust', 0, 0, 0, .06, .16, .06, S.in, NOR); R.restore(); }
   R.move(0, 1.05 + br * 1.4, .01); if (o.nod) R.rx(o.nod); if (o.look) R.ry(o.look); if (o.htilt) R.rz(o.htilt);
-  Mo.head({ sp: o.sp, eye: o.stun ? 'x' : o.eye, seed, band: o.band === undefined ? col : o.band, crown: o.crown, mouth: o.mouth, ear: o.air ? .25 : mv * .06, tint: o.tint, tk: o.tk, hot: o.hot });
+  Mo.head({ S: o.S, sp: o.sp, eye: o.stun ? 'x' : o.eye, seed, band: o.band === undefined ? col : o.band, crown: o.crown, mouth: o.mouth, ear: o.air ? .25 : mv * .06, tint: o.tint, tk: o.tk, hot: o.hot });
   if (o.stun) { for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; const p = R.tp(Math.cos(a) * .46, .5, Math.sin(a) * .46); R.sprite(p[0], p[1], p[2], .15 * s, '#ffe14a', 1, 3, t * 4, 0); } }
   R.restore();
 };
@@ -119,7 +119,7 @@ Mo.sheep = o => {
 };
 
 /* ---------- 縁日の小物 ---------- */
-Mo.lantern = (x, y, z, s, col, e = .95) => { at('lantern', x, y, z, .3 * s, .36 * s, .3 * s, col, { e, r: .2 }); at('cyll', x, y + .34 * s, z, .15 * s, .07 * s, .15 * s, '#2d2233'); at('cyll', x, y - .41 * s, z, .15 * s, .07 * s, .15 * s, '#2d2233'); };
+Mo.lantern = (x, y, z, s, col, e = .95) => { at(R.lite ? 'lantl' : 'lantern', x, y, z, .3 * s, .36 * s, .3 * s, col, { e, r: .2 }); at('cyll', x, y + .34 * s, z, .15 * s, .07 * s, .15 * s, '#2d2233'); at('cyll', x, y - .41 * s, z, .15 * s, .07 * s, .15 * s, '#2d2233'); };
 Mo.lanternLine = (a, b, n, cols, sag = .7, s = .8) => { let p = null; for (let i = 0; i <= n * 2; i++) { const t = i / (n * 2), x = U.lerp(a[0], b[0], t), y = U.lerp(a[1], b[1], t) - Math.sin(t * Math.PI) * sag, z = U.lerp(a[2], b[2], t); if (p) R.limb(p[0], p[1], p[2], x, y, z, .025, '#3a2f3f', NOR, 'cyll'); p = [x, y, z]; if (i % 2) Mo.lantern(x, y - .42 * s, z, s, cols[(i >> 1) % cols.length]); } };
 Mo.stall = (x, z, ry, c1, c2, o = {}) => {
   R.save(); R.move(x, 0, z); R.ry(ry); const w = o.w || 3.2, W = '#a8693e', W2 = '#7c4a2c';

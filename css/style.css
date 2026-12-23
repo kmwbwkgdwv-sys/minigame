@@ -365,6 +365,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 .gscore td:first-child{text-align:left;white-space:nowrap}
 .gscore .u{color:#b3171b;font-weight:900}
 .gbtns{position:absolute;right:calc(var(--sr) + 1rem);top:calc(var(--st) + 5.4rem);display:grid;gap:.7rem}
+.port .gbtns{top:calc(var(--st) + 9.4rem)}
 .gbtns button{background:rgba(43,34,80,.72);color:#fff;border-radius:1rem;padding:.6rem 1.1rem;font-size:1.2rem}
 
 /* コース工作 */
