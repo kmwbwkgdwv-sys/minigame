@@ -335,12 +335,14 @@ let lists = newLists(), cur = lists, statics = [], decals = [], noSh = 0;
 let spr = new Float32Array(12 * 256), sprN = 0; const lights = [];
 const OD = {};
 R.noShadow = v => { noSh = v ? 1 : 0; };
+/* これから描く物を まとめて すきとおらせる(1で もとどおり) */
+let ga = 1; R.fade = v => { ga = v; };
 /* mesh名, 位置, 大きさ, 色, {e発光 g光沢 p模様 c2模様色 s模様の細かさ a透明度 r縁の光} */
 /* 数の多い動かない絵(すごろくの町)で、小さい物の形を 軽いものに かえる */
 const liteName = (n, x, y, z) => n === 'sphl' && x < .8 && y < .8 && z < .8 ? 'sphs' : n === 'rbox' && (x < .32 || y < .32 || z < .32) ? 'box' : n === 'cap' && x < .2 ? 'cyll' : n === 'puff' && x < 1 ? 'sphl' : n;
 R.at = (name, x, y, z, sx, sy, sz, col, o) => {
   if (R.lite) name = liteName(name, sx, sy, sz);
-  o = o || OD; const id = R.lod && name === 'sphl' && sx < .16 && sy < .16 && sz < .16 ? MESH.sphs : MESH[name], c = C(col), al = o.a === undefined ? 1 : o.a, L = cur[al < 1 ? 2 : (noSh || o.ns ? 1 : 0)];
+  o = o || OD; const id = R.lod && name === 'sphl' && sx < .16 && sy < .16 && sz < .16 ? MESH.sphs : MESH[name], c = C(col), al = (o.a === undefined ? 1 : o.a) * ga, L = cur[al < 1 ? 2 : (noSh || o.ns ? 1 : 0)];
   let b = L[id]; if (!b) b = L[id] = new Buck(); b.room();
   const a = b.a; let k = b.n++ * 24;
   if (sx === 0) sx = 1e-4; if (sy === 0) sy = 1e-4; if (sz === 0) sz = 1e-4;
@@ -370,7 +372,8 @@ R.light = (x, y, z, rad, col, k) => { if (lights.length < 4) { const c = C(col);
 R.makeStatic = fn => { const keep = cur, ks = m.slice(), kp = sp, nsv = noSh, ns = newLists(); cur = ns; noSh = 0; ident(m); fn(); cur = keep; m.set(ks); sp = kp; noSh = nsv; const parts = []; ns.forEach((L, pass) => L.forEach((b, id) => { if (b && b.n) parts.push({ pass, id, n: b.n, a: b.a.slice(0, b.n * 24), vbo: null, vao: null, gen: -1 }); })); return { parts }; };
 R.freeStatic = s => { if (s && gl) s.parts.forEach(p => { if (p.gen === gen) { gl.deleteBuffer(p.vbo); gl.deleteVertexArray(p.vao); } p.gen = -1; }); };
 /* ns=1: 影をおとす範囲の外なので、影の計算からは はぶく */
-R.drawStatic = (s, ns) => { if (s) { s.ns = ns; statics.push(s); } };
+/* far=1: 遠いので 小さい物(部品の後ろのほうに ならべてある nl 個めから)を はぶく */
+R.drawStatic = (s, ns, far) => { if (s) { s.ns = ns; s.far = far; statics.push(s); } };
 
 /* ---------- 文字や絵のテクスチャ ---------- */
 const texs = new Map();
@@ -428,13 +431,13 @@ R.ground = (px, py, y = 0) => { const r = R.ray(px, py); if (Math.abs(r.d[1]) < 
 R.fit = o => {
   const fov = o.fov || 34, p = (o.pitch || 55) * Math.PI / 180, yw = (o.yaw || 0) * Math.PI / 180, dir = [Math.sin(yw) * Math.cos(p), Math.sin(p), Math.cos(yw) * Math.cos(p)];
   const T = Math.tan(fov * Math.PI / 360), asp = R.w / R.h, x0 = -1 + (o.ml || .03) * 2, x1 = 1 - (o.mr || .03) * 2, y0 = -1 + (o.mb || .03) * 2, y1 = 1 - (o.mt || .1) * 2;
-  let at = (o.c || [0, 0, 0]).slice(), d = 20;
+  let at = (o.c || [0, 0, 0]).slice(), d = o.d0 || 20; /* 広いものを写すときは d0(はじめの距離)を渡す。近すぎると 後ろの点で 計算がくるう */
   for (let it = 0; it < 26; it++) {
     const e = [at[0] + dir[0] * d, at[1] + dir[1] * d, at[2] + dir[2] * d], b = look(e, at, [0, 1, 0]); let ax = 9, bx = -9, ay = 9, by = -9;
     for (const q of o.pts) { const v = [q[0] - e[0], q[1] - e[1], q[2] - e[2]], z = Math.max(.5, v[0] * b.f[0] + v[1] * b.f[1] + v[2] * b.f[2]), X = (v[0] * b.r[0] + v[1] * b.r[1] + v[2] * b.r[2]) / (z * T * asp), Y = (v[0] * b.u[0] + v[1] * b.u[1] + v[2] * b.u[2]) / (z * T); if (X < ax) ax = X; if (X > bx) bx = X; if (Y < ay) ay = Y; if (Y > by) by = Y; }
     const s = Math.max((bx - ax) / (x1 - x0), (by - ay) / (y1 - y0)), mx = ((ax + bx) - (x0 + x1)) / 2 * d * T * asp, my = ((ay + by) - (y0 + y1)) / 2 * d * T;
     for (let k = 0; k < 3; k++) at[k] += (b.r[k] * mx + b.u[k] * my) * .9;
-    d *= Math.pow(s, .85); d = U.clamp(d, 3, 140);
+    d *= Math.pow(s, .85); d = U.clamp(d, 3, o.d0 ? 260 : 140);
   }
   return { eye: [at[0] + dir[0] * d, at[1] + dir[1] * d, at[2] + dir[2] * d], at, fov, far: Math.max(120, d * 3.2), near: Math.max(.3, d * .03) };
 };
@@ -444,7 +447,7 @@ R.env = null;
 const ENV0 = { sun: [.45, .8, .4], sunC: '#fff2d8', sunK: 1.0, sky: '#9fb8e8', skyK: .55, gnd: '#8a7a70', gndK: .35, fog: [60, 160], fogC: '#bcd6f5', top: '#4b8fe0', mid: '#cfe8ff', bot: '#8fb7d8', stars: 0, clouds: 0, aurora: 0, disc: 0, sh: [0, 0, 0, 14] };
 R.setEnv = e => { R.env = Object.assign({}, ENV0, e || {}); };
 R.setEnv();
-R.begin = dt => { R.t += dt; sweepTex(); R.reset(); for (const L of lists) for (const b of L) if (b) b.n = 0; cur = lists; noSh = 0; sprN = 0; statics.length = 0; decals.length = 0; lights.length = 0; shake = shake > .002 ? shake * Math.exp(-dt * 7) : 0; };
+R.begin = dt => { R.t += dt; ga = 1; sweepTex(); R.reset(); for (const L of lists) for (const b of L) if (b) b.n = 0; cur = lists; noSh = 0; sprN = 0; statics.length = 0; decals.length = 0; lights.length = 0; shake = shake > .002 ? shake * Math.exp(-dt * 7) : 0; };
 const ptr = off => { for (let i = 0; i < 6; i++) gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 96, off + i * 16); };
 function meshVao(me, vbo) {
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -462,9 +465,9 @@ R.end = () => {
   let off = 0; const batch = [[], [], []];
   lists.forEach((L, ps) => L.forEach((b, id) => { if (b && b.n) { big.set(b.a.subarray(0, b.n * 24), off); batch[ps].push({ id, n: b.n, off: off * 4 }); off += b.n * 24; } }));
   gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); if (tot) gl.bufferData(gl.ARRAY_BUFFER, big.subarray(0, tot), gl.DYNAMIC_DRAW);
-  const sb = [[], [], []], ss = []; statics.forEach(s => s.parts.forEach(p => { sb[p.pass].push(p); if (!p.pass && !s.ns) ss.push(p); }));
+  const sb = [[], [], []], ss = []; statics.forEach(s => s.parts.forEach(p => { p.m = s.far && p.nl !== undefined ? p.nl : p.n; if (!p.m) return; sb[p.pass].push(p); if (!p.pass && !s.ns) ss.push(p); }));
   const run = (ps, L) => {
-    for (const p of L || sb[ps]) { const me = meshes[p.id]; if (p.gen !== gen) { p.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.vbo); gl.bufferData(gl.ARRAY_BUFFER, p.a, gl.STATIC_DRAW); p.vao = meshVao(me, p.vbo); p.gen = gen; } gl.bindVertexArray(p.vao); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, p.n); drawn.inst += p.n; drawn.tri += p.n * me.g.count / 3; drawn.calls++; }
+    for (const p of L || sb[ps]) { const me = meshes[p.id]; if (p.gen !== gen) { p.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.vbo); gl.bufferData(gl.ARRAY_BUFFER, p.a, gl.STATIC_DRAW); p.vao = meshVao(me, p.vbo); p.gen = gen; } gl.bindVertexArray(p.vao); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, p.m); drawn.inst += p.m; drawn.tri += p.m * me.g.count / 3; drawn.calls++; }
     for (const b of batch[ps]) { const me = meshes[b.id]; if (me.gen !== gen || !me.vao) me.vao = meshVao(me, dyn); gl.bindVertexArray(me.vao); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); ptr(b.off); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, b.n); drawn.inst += b.n; drawn.tri += b.n * me.g.count / 3; drawn.calls++; }
   };
   const E = R.env, sl = Math.hypot(...E.sun), sun = E.sun.map(v => v / sl);

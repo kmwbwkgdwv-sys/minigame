@@ -62,9 +62,19 @@ const S = {
   tile() { noise(.028, 'bandpass', 3100, 2100, .55, 0, 1.6); tone(1750, 1200, .035, 'triangle', .22); noise(.02, 'lowpass', 900, 500, .4, .012); }, tiles() { for (let i = 0; i < 15; i++) { noise(.025, 'bandpass', 2300 + Math.random() * 1500, 1800, .26, i * .05 + Math.random() * .03, 1.6); } }, stick() { tone(1320, 1300, .5, 'sine', .3); tone(1980, 1960, .6, 'sine', .22, .09); noise(.03, 'highpass', 3000, 2500, .2); }, yaku() { tone(660, 670, .09, 'triangle', .35); tone(990, 1000, .16, 'triangle', .28, .06); noise(.03, 'highpass', 2600, 2000, .2); },
   dodon() { for (const d of [0, .16]) { tone(118, 44, .5, 'sine', 1.1, d); noise(.07, 'lowpass', 900, 200, .7, d); } }, kira() { for (let i = 0; i < 9; i++) tone(1568 + i * 170, 1568 + i * 170, .3, 'sine', .12, i * .05); },
   buzz() { tone(150, 142, .3, 'square', .16); tone(101, 97, .32, 'sawtooth', .16); }, gong() { tone(196, 188, 1.5, 'sine', .55); tone(311, 303, 1.2, 'triangle', .3); tone(523, 510, .9, 'sine', .22); noise(.09, 'bandpass', 1600, 700, .6); },
-  belt() { for (let i = 0; i < 6; i++) { noise(.08, 'bandpass', 420, 300, .32, i * .2, 2); tone(130, 118, .1, 'square', .07, i * .2); } }, ufo() { for (let i = 0; i < 7; i++) tone(500 + (i % 2) * 260, 760 - (i % 2) * 260, .13, 'sine', .2, i * .13); }, wave() { noise(1.5, 'lowpass', 300, 1500, .5, 0, .5); noise(1.3, 'bandpass', 1500, 400, .24, .8, .5); }
+  belt() { for (let i = 0; i < 6; i++) { noise(.08, 'bandpass', 420, 300, .32, i * .2, 2); tone(130, 118, .1, 'square', .07, i * .2); } }, ufo() { for (let i = 0; i < 7; i++) tone(500 + (i % 2) * 260, 760 - (i % 2) * 260, .13, 'sine', .2, i * .13); }, wave() { noise(1.5, 'lowpass', 300, 1500, .5, 0, .5); noise(1.3, 'bandpass', 1500, 400, .24, .8, .5); },
+  /* FPS */
+  cork() { noise(.045, 'highpass', 2600, 1100, .34); tone(640, 150, .075, 'triangle', .34); noise(.09, 'lowpass', 1300, 240, .2, .01); },
+  corks() { noise(.16, 'lowpass', 3600, 260, .62); tone(230, 62, .2, 'sine', .6); for (let i = 0; i < 4; i++) tone(700 + Math.random() * 500, 260, .05, 'triangle', .1, .02 + i * .022); },
+  corkz() { noise(.07, 'highpass', 3800, 1500, .5); tone(880, 70, .24, 'sawtooth', .17); tone(160, 46, .3, 'sine', .7); noise(.5, 'lowpass', 1100, 90, .3, .04); },
+  mame() { tone(1020, 330, .045, 'triangle', .24); noise(.03, 'bandpass', 2700, 1400, .24, 0, 1.2); },
+  rel0() { noise(.03, 'bandpass', 2100, 1300, .5, 0, 2); tone(420, 300, .05, 'square', .07); noise(.05, 'lowpass', 1500, 500, .3, .11); }, rel1() { noise(.03, 'bandpass', 2700, 1800, .5, 0, 2); tone(620, 930, .06, 'triangle', .24, .03); noise(.03, 'highpass', 3200, 2400, .24, .07); },
+  ouch() { tone(250, 120, .1, 'triangle', .42); noise(.05, 'lowpass', 1800, 500, .36); }, hitm() { tone(1500, 1250, .035, 'triangle', .3); }, hith() { tone(1960, 1960, .05, 'triangle', .32); tone(2620, 2620, .1, 'triangle', .24, .035); }, kil() { [1047, 1568, 2093].forEach((f, i) => tone(f, f, .12, 'triangle', .3, i * .055)); }
 };
 A.play = (n, v) => { if (A.mute || !ctx || ctx.state !== 'running' || A.se <= 0 || !S[n]) return; try { S[n](v); } catch (e) { /* 音が出なくても続行 */ } };
+
+/* 大きさ v(0〜1)と 左右 pan(-1〜1)を つけて鳴らす。S の中の tone/noise は 呼ばれたときの gS へ流れるので、その間だけ 差しかえる */
+A.at = (n, v = 1, pan = 0) => { if (A.mute || !ctx || ctx.state !== 'running' || A.se <= 0 || !S[n] || v < .02) return; const keep = gS; try { const g = ctx.createGain(); g.gain.value = Math.min(1, v); if (ctx.createStereoPanner && pan) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); p.connect(keep); } else g.connect(keep); gS = g; S[n](); } catch (e) { /* 音が出なくても続行 */ } finally { gS = keep; } };
 
 /* ---------- BGM(簡単な楽譜を順に鳴らす) ---------- */
 const NOTE = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };

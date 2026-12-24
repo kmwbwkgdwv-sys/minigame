@@ -1,7 +1,7 @@
 /* sugo.js — すごろくの進行
  *
  *  1ターン(全員が1回ずつ動く)が 1つの「試合」。終わるとミニゲームへ行き、またここへ もどってくる。
- *  W.B … すごろくの状態(コイン・場所・道具・宝箱など)。ミニゲームの間は g.sg に入れて持っておく
+ *  W.B … すごろくの状態(コイン・場所・アイテム・宝箱など)。ミニゲームの間は g.sg に入れて持っておく
  *  W.ph/pt/s/d … いまの場面・始まった時刻・だれの番か・中身。進めるのは リーダーの端末だけ。
  *  絵と文字は、どの端末も W と時刻だけから作る。だから リーダーが抜けても 途中から来ても 続きが見える */
 (function () {
@@ -12,8 +12,8 @@ const wpick = (L, w) => { let T = 0; L.forEach(q => { T += w(q); }); let r = rnd
 const BET = [5, 10, 15, 20], PAY = [10, 5, 3, 1], ST = { mw: 0, mv: 1, hp: 2, bad: 3, sh: 4, it: 5, tr: 6, mx: 7 };
 SG.PAY = PAY; SG.PAIRS = [[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]];
 /* 決闘に使うミニゲーム(2人でも すぐ勝負がつくもの)と、2対2に向いているもの */
-SG.DUEL = ['spin', 'ice', 'boom', 'snake', 'shot', 'gold', 'taiko', 'flag', 'tower', 'sky', 'paint', 'grav', 'ball', 'quiz', 'egg', 'race'];
-SG.TEAMW = { robo: 1.6, ball: 1.5, river: 1.5, cook: 1.3, tower: 1.2, flag: 1.2, pillow: 1, egg: 1, paint: 1, taiko: .9, snake: .9, gold: .8, shot: .8, boom: .9, ice: .8, spin: .8, bomb: .8, race: .7, grav: .8, sky: .6, quiz: .7, nise: .5, ghost: .7, daru: .7, choux: .6, golf: .7 };
+SG.DUEL = ['fps', 'asure', 'spin', 'ice', 'boom', 'snake', 'shot', 'gold', 'taiko', 'flag', 'tower', 'sky', 'paint', 'grav', 'ball', 'quiz', 'egg', 'race'];
+SG.TEAMW = { fps: 1.5, asure: .6, robo: 1.6, ball: 1.5, river: 1.5, cook: 1.3, tower: 1.2, flag: 1.2, pillow: 1, egg: 1, paint: 1, taiko: .9, snake: .9, gold: .8, shot: .8, boom: .9, ice: .8, spin: .8, bomb: .8, race: .7, grav: .8, sky: .6, quiz: .7, nise: .5, ghost: .7, daru: .7, choux: .6, golf: .7 };
 
 /* はじめの状態。pl=4人の顔ぶれ */
 SG.fresh = o => {
@@ -68,8 +68,10 @@ class Sugo extends TW.Game {
     const B = this.B, bd = this.bd, ok = bd.N.filter(n => !n.spot && !n.low); B.t = 6; B.tn = 20; B.od = [0, 2, 1, 3]; this.slots.forEach((s, i) => { const p = B.P[s]; p.c = 14 + ri(26); p.n = pick(ok).i; p.it = i % 2 ? ['dash'] : ['w2']; }); const t = this.newBox(); B.tr = [t]; const D = bd.dist(t, B.bs), c = ok.filter(n => D[n.i] > 4 && D[n.i] < 8); if (c.length) B.P[0].n = pick(c).i; this.W.T = { k: 'rd' }; this.startTurn(0);
   }
 
-  /* ---------- コインと道具 ---------- */
+  /* ---------- コインとアイテム ---------- */
   coin(s, n) { const p = this.P(s), o = p.c; p.c = Math.max(0, o + n); if (p.c > p.st[ST.mx]) p.st[ST.mx] = p.c; return p.c - o; }
+  /* アイテムを 持てる数(大きなカバンで ふえる) */
+  cap(s) { return SG.MAXI + (this.P(s).bg || 0); }
   stat(s, k, n = 1) { this.P(s).st[ST[k]] += n; }
   /* おまもりを持っていたら 1つ使って防ぐ */
   guard(s) { const p = this.P(s), i = p.it.indexOf('omr'); if (i < 0) return false; p.it.splice(i, 1); this.stat(s, 'it'); return true; }
@@ -81,9 +83,13 @@ class Sugo extends TW.Game {
   nearBox(n) { const { bd, B } = this; return B.tr.slice().sort((a, b) => bd.dist(a, B.bs)[n] - bd.dist(b, B.bs)[n])[0]; }
   /* n から k マス先(宝箱に近づく道。宝箱の 1つ手前で 止まる) */
   ahead(n, k) { const { bd, B } = this, t = this.nearBox(n), D = t === undefined ? null : bd.dist(t, B.bs); let c = 0, g = 0; while (c < k && g++ < 60) { const L = bd.next(n, B.bs).map(l => l.b), q = D ? L.sort((a, b) => D[a] - D[b])[0] : pick(L); if (B.tr.includes(q)) break; n = q; if (!bd.N[n].spot) c++; } while (bd.N[n].spot) n = bd.next(n, B.bs)[0].b; return n; }
+  /* n の 3〜9マス先の 宝箱を置ける場所(なければ くじで) */
+  nearT(n, a) { const { bd, B } = this, L = bd.T.filter(t => t !== a && t !== n && !B.tr.includes(t) && !(bd.N[t].low && B.bs.hi)).map(t => [bd.dist(t, B.bs)[n], t]), c = L.filter(q => q[0] >= 3 && q[0] <= 9); return c.length ? pick(c)[1] : L.length ? L.sort((x, y) => x[0] - y[0])[0][1] : this.newBox([a]); }
   toBox(n) { const { bd, B } = this; return B.tr.length ? Math.min(...B.tr.map(t => t === n ? 99 : bd.dist(t, B.bs)[n])) : 99; }
   newItem() { return SG.IDS[wpick(SG.IDS, k => SG.ITEM[k].w)]; }
-  price(id) { return this.B.ev === 'sale' ? Math.ceil(SG.ITEM[id].p / 2) : SG.ITEM[id].p; }
+  price(id) { const p = SG.ware(id).p; return this.B.ev === 'sale' ? Math.ceil(p / 2) : p; }
+  /* その品を いま買えるか */
+  buyOk(s, id) { const p = this.P(s); return this.price(id) <= p.c && (SG.ITEM[id] ? p.it.length < this.cap(s) : id !== 'big' || (p.bg || 0) < 2); }
 
   /* ---------- 1ターンの流れ ---------- */
   newRound() {
@@ -98,7 +104,8 @@ class Sugo extends TW.Game {
   }
   newsPick() { const B = this.B, no = B.nw, L = SG.NEWS.map((q, i) => i).filter(i => i !== no); const i = pick(L); B.nw = i; return i; }
   startTurn(i) { const B = this.B, W = this.W; B.i = i; while (B.i < B.od.length && !B.P[B.od[B.i]]) B.i++; if (B.i >= B.od.length) { this.mini(); return; } W.T = { k: 'tn', mv: 0, left: 0, u: 0, ag: 0 }; this.go('turn', B.od[B.i], {}); }
-  endTurn() { const T = this.W.T; if (T.ag) { T.ag = 0; T.u = 0; this.go('turn', this.cur, { ag: 1 }); return; } this.startTurn(this.B.i + 1); }
+  /* ag=もう1回(1:はじめから 2:おかわり札なので サイコロだけ) */
+  endTurn() { const T = this.W.T; if (T.ag) { const a = T.ag; T.ag = 0; T.u = a === 2 ? 1 : 0; this.go('turn', this.cur, { ag: 1, u: T.u }); return; } this.startTurn(this.B.i + 1); }
   /* 今の人(場面の主役が変わっても) */
   get cur() { return this.B.od[this.B.i]; }
 
@@ -128,18 +135,19 @@ class Sugo extends TW.Game {
     if (why === 'start' || why === 'top') { this.coin(s, 10); this.go('pass', s, { k: why, c: 10 }); return; }
     if (why === 'bank') { const c = -this.coin(s, -3); B.bk += c; this.go('pass', s, { k: 'bank', c: -c }); return; }
     if (why === 'box') { const c = B.rc ? 40 : 20; this.go('box', s, { n, c }); return; }
-    if (why === 'toll') { const t = B.tp.find(q => q[0] === n && q[1] !== s), o = t[1]; if (--t[2] <= 0) B.tp = B.tp.filter(q => q !== t); if (t[3]) { if (T.left > 0 && this.guard(s)) { this.go('omr', s, {}); return; } const l = T.left; T.left = 0; this.go('web', s, { o, l }); return; } if (this.guard(s)) { this.go('omr', s, {}); return; } const c = -this.coin(s, -5); this.coin(o, c); this.go('toll', s, { o, c }); return; }
-    if (why === 'shop') { const c = this.goods(); if (p.it.length < SG.MAXI && c.some(id => this.price(id) <= p.c)) { this.go('shop', s, { it: c }); return; } this.walk(); return; }
+    if (why === 'toll') { const t = B.tp.find(q => q[0] === n && q[1] !== s), o = t[1]; if (--t[2] <= 0) B.tp = B.tp.filter(q => q !== t); if (t[3]) { if (T.left > 0 && this.guard(s)) { this.go('omr', s, {}); return; } const l = T.left, c = -this.coin(s, -8); this.coin(o, c); T.left = 0; this.go('web', s, { o, l, c }); return; } if (this.guard(s)) { this.go('omr', s, {}); return; } const c = -this.coin(s, -8); this.coin(o, c); this.go('toll', s, { o, c }); return; }
+    if (why === 'shop') { const c = this.goods(s); if (c.some(id => this.buyOk(s, id))) { this.go('shop', s, { it: c, n: 0 }); return; } this.walk(); return; }
     if (why === 'crow') { if (p.c >= 5 && this.others(s).some(k => this.P(k).c > 0)) { this.go('crow', s, {}); return; } this.walk(); return; }
     T.mv = 0; T.left = 0; this.land(s);
   }
-  goods() { const L = SG.IDS.filter(k => SG.ITEM[k].p), o = []; while (o.length < 4) { const i = wpick(L, k => SG.ITEM[k].w); o.push(L.splice(i, 1)[0]); } return o.sort((a, b) => SG.ITEM[a].p - SG.ITEM[b].p); }
+  goods(s) { const L = SG.IDS.filter(k => SG.ITEM[k].p), o = []; while (o.length < 5) { const i = wpick(L, k => SG.ITEM[k].w); o.push(L.splice(i, 1)[0]); } o.sort((a, b) => SG.ITEM[a].p - SG.ITEM[b].p); o.push('kuji'); if (s === undefined || (this.P(s).bg || 0) < 2) o.push('big'); return o; }
   /* いまの特別ルールで、マスの種類がどうなるか */
   kind(n) { const k = this.bd.N[n].k, B = this.B; return k === 'r' && B.hs === 'oni' ? 'o' : k === 'r' && B.hs === 'luck' ? 'l' : k; }
   land(s) {
     const B = this.B, n = this.P(s).n, k = this.kind(n), m = B.hs === 'x3' ? 3 : B.ls ? 2 : 1;
     if (B.ls) { const e = this.others(s).filter(q => this.P(q).n === n && this.P(q).c > 0); if (e.length && this.P(s).c > 0) { this.duel(s, pick(e), 1); return; } }
-    if (k === 'b') { const c = 3 * m * (B.ev === 'blue' ? 2 : 1); this.coin(s, c); this.go('gain', s, { k, c }); }
+    if (k === 'b') { const c = 3 * m * (B.ev === 'blue' ? 2 : 1); this.coin(s, c); if (B.ev === 'shopd') this.W.q = [['shop', s, { it: this.goods(s), n: 0 }]].concat(this.W.q || []); this.go('gain', s, { k, c }); }
+    else if (k === 's') this.go('shop', s, { it: this.goods(s), n: 0, k: 1 });
     else if (k === 'r') { this.stat(s, 'bad'); if (B.ev === 'safe') { this.go('gain', s, { k, c: 0 }); return; } const c = this.coin(s, -3 * m); this.go('gain', s, { k, c }); }
     else if (k === 'l') this.go('rol', s, { k: 'lucky', i: wpick(SG.ROL.lucky, q => q[2]) });
     else if (k === 'u') { this.stat(s, 'bad'); if (this.guard(s)) this.go('omr', s, {}); else this.go('rol', s, { k: 'unlucky', i: wpick(SG.ROL.unlucky, q => q[2]) }); }
@@ -149,11 +157,10 @@ class Sugo extends TW.Game {
     else if (k === 'k') { const c = B.bk; B.bk = 0; this.coin(s, c || 3); this.go('gain', s, { k, c: c || 3, z: c ? 0 : 1 }); }
     else if (k === 'h') { this.stat(s, 'hp'); this.hap(s, this.bd.N[n].h); } else this.endTurn();
   }
-  give(s, id) { const p = this.P(s); if (p.it.length >= SG.MAXI) { this.coin(s, 5); this.go('gain', s, { k: 'i', c: 5, z: 1 }); return; } id = id || this.newItem(); p.it.push(id); this.go('gift', s, { id }); }
+  give(s, id) { const p = this.P(s); if (p.it.length >= this.cap(s)) { this.coin(s, 5); this.go('gain', s, { k: 'i', c: 5, z: 1 }); return; } id = id || this.newItem(); p.it.push(id); this.go('gift', s, { id }); }
   /* 運だめし: だれが・何を・だれに */
   chance(s) { const S = this.slots.slice(), a = rnd() < .55 && S.length > 1 ? pick(S.filter(k => k !== this.low())) : pick(S), b = pick(S.filter(k => k !== a)), hasI = this.P(a).it.length > 0; let m = wpick(SG.CHN, q => ({ c10: 3, c20: 2.4, c30: 1, half: .8, swap: .6, item: hasI ? .8 : 0 })[q[1]]); this.go('chn', s, { a, b, m, k: 0, ts: [] }); }
-  /* 道具で始めた勝負のあとは、まだサイコロをふっていないので 自分の番へ もどる */
-  after(s) { if (this.W.T.rt) { this.W.T.rt = 0; this.go('turn', s, { u: 1 }); } else this.next(); }
+  after() { this.next(); }
   duel(s, o, meet) { this.go('due', s, { o, b: pick(BET), m: meet ? 1 : 0 }); }
 
   /* ---------- ルーレットの結果 ---------- */
@@ -168,9 +175,9 @@ class Sugo extends TW.Game {
     else if (k === 'half') this.many(s, [[s, -Math.ceil(p.c / 2)]]);
     else if (k === 'even') { const S = this.slots, t = S.reduce((q, z) => q + this.P(z).c, 0), v = Math.floor(t / S.length); this.many(s, S.map(z => [z, v - this.P(z).c]), '全員 ' + v + '枚に なった'); }
     else if (k === 'all') this.many(s, this.slots.map(z => [z, n]));
-    else if (k === 'item') this.give(s);
-    else if (k === 'drop') { if (!p.it.length) this.many(s, [], '道具を 持っていなかった！'); else { const id = p.it.splice(ri(p.it.length), 1)[0]; this.go('co', s, { d: [0, 0, 0, 0], t: SG.ITEM[id].n + 'を おとした' }); } }
-    else if (k === 'dropall') { const c = p.it.length; p.it = []; this.go('co', s, { d: [0, 0, 0, 0], t: c ? '道具を ぜんぶ とられた' : '道具を 持っていなかった！' }); }
+    else if (k === 'item') this.give(s); else if (k === 'tis') this.go('co', s, { d: [0, 0, 0, 0], t: 'ポケットティッシュを もらった！' });
+    else if (k === 'drop') { if (!p.it.length) this.many(s, [], 'アイテムを 持っていなかった！'); else { const id = p.it.splice(ri(p.it.length), 1)[0]; this.go('co', s, { d: [0, 0, 0, 0], t: SG.ITEM[id].n + 'を おとした' }); } }
+    else if (k === 'dropall') { const c = p.it.length; p.it = []; this.go('co', s, { d: [0, 0, 0, 0], t: c ? 'アイテムを ぜんぶ とられた' : 'アイテムを 持っていなかった！' }); }
     else if (k === 'again') { T.ag = 1; this.go('co', s, { d: [0, 0, 0, 0], t: 'もう1回 サイコロを ふれる！' }); }
     else if (k === 'home') this.go('mov', s, { m: [[s, p.n, this.bd.S]], st: 'warp' });
     else if (k === 'near') { const to = this.front(); this.go('mov', s, { m: [[s, p.n, to]], st: 'warp' }); }
@@ -179,31 +186,31 @@ class Sugo extends TW.Game {
   /* 宝箱の1つ手前のマス */
   front(t) { const { bd, B } = this; if (t === undefined) t = this.nearBox(this.P(this.W.s).n); let n = t; for (let i = 0; i < 4; i++) { const l = bd.N[n].pv.find(q => q.kind !== 'slide' && !(B.bs.hi && bd.N[q.a].low)) || bd.N[n].pv[0]; n = l.a; if (!bd.N[n].spot) break; } return n; }
 
-  /* ---------- 道具を使う ---------- */
+  /* ---------- アイテムを使う ---------- */
   use(s, id, v) {
     const B = this.B, p = this.P(s), i = p.it.indexOf(id), T = this.W.T, it = SG.ITEM[id]; if (i < 0 || T.u || it.ps) return false; const o = +v; if (it.tg && !(this.P(o) && o !== s)) return false; if (id === 'aim' && !(o >= 1 && o <= 10)) return false; if (this.cant(s, id, o)) return false;
     p.it.splice(i, 1); T.u = 1; this.stat(s, 'it'); const d = { id };
-    /* 相手に かける道具: 鏡なら はねかえり、おまもりなら 消える。h=受ける人 w=とくする人 */
-    let h = o, w = s; if (it.tg) { d.o = o; const m = this.P(o).it.indexOf('mir'); if (m >= 0) { this.P(o).it.splice(m, 1); this.stat(o, 'it'); d.mr = 1; h = s; w = o; } else if (this.guard(o)) d.g = 1; }
+    /* 相手に かけるアイテム: 鏡なら はねかえり、おまもりなら 消える。h=受ける人 w=とくする人 */
+    let h = o, w = s; if (it.tg) { d.o = o; const m = this.P(o).it.indexOf('mir'); if (m >= 0) { this.P(o).it.splice(m, 1); this.stat(o, 'it'); d.mr = 1; h = s; w = o; } else if (this.guard(o)) d.g = 1; if (id === 'swp' && d.mr) { d.mr = 0; d.g = 1; } }
     if (id === 'dash') p.bf.add = (p.bf.add || 0) + 5; if (id === 'w2') p.bf.n = 2; if (id === 'w3') p.bf.n = 3; if (id === 'hi') p.bf.hi = 1; if (id === 'gold') p.bf.gold = 1; if (id === 'aim') { p.bf.aim = o; d.n = o; }
-    if (id === 'nor' && !d.g) this.P(h).bf.nor = 1; if (id === 'trp' || id === 'web') { B.tp = B.tp.filter(t => t[0] !== p.n); B.tp.push(id === 'web' ? [p.n, s, 1, 1] : [p.n, s, 3]); }
-    if (id === 'swp') d.o = pick(this.others(s)); if (id === 'crw' && !d.g) d.c = Math.min(this.P(h).c, 8 + ri(13)); if (id === 'net' && !d.g) { const L = this.P(h).it, Z = this.P(w).it; if (L.length && Z.length < SG.MAXI) { d.i2 = L.splice(ri(L.length), 1)[0]; Z.push(d.i2); } }
-    if (id === 'ham') { d.c = B.bk; B.bk = 0; } if (id === 'pch') d.c = 5 + ri(11); if (id === 'agn') T.ag = 1;
+    if (id === 'nor') { d.h = this.others(s).filter(k => !this.guard(k)); d.h.forEach(k => { this.P(k).bf.nor = 1; }); } if (id === 'trp' || id === 'web') { B.tp = B.tp.filter(t => t[0] !== p.n); B.tp.push(id === 'web' ? [p.n, s, 1, 1] : [p.n, s, 3]); }
+    if (id === 'crw' && !d.g) d.c = Math.min(this.P(h).c, 10 + ri(16)); if (id === 'net' && !d.g) { const L = this.P(h).it, Z = this.P(w).it; d.i3 = []; while (L.length && Z.length < this.cap(w) && d.i3.length < 2) { const q = L.splice(ri(L.length), 1)[0]; d.i3.push(q); Z.push(q); } }
+    if (id === 'ham') { d.c = B.bk; B.bk = 0; } if (id === 'pch') d.c = 10 + ri(11); if (id === 'agn') T.ag = 2;
     this.go('use', s, d); return true;
   }
   /* いま使えない わけ('' なら 使える) */
-  cant(s, id, o) { const B = this.B; return id === 'net' && o >= 0 && !this.P(o).it.length ? '相手が 道具を 持っていない' : id === 'net' && !this.others(s).some(k => this.P(k).it.length) ? 'だれも 道具を 持っていない' : id === 'ham' && !B.bk ? 'ブタの ちょきんが からっぽ' : id === 'hrn' && this.others(s).every(k => this.P(k).n === this.P(s).n) ? 'もう みんな ここにいる' : ''; }
-  /* 使ったあとに起きること。おわったら また「サイコロを ふる」へ */
+  cant(s, id, o) { const B = this.B; return id === 'net' && o >= 0 && !this.P(o).it.length ? '相手が アイテムを 持っていない' : id === 'net' && !this.others(s).some(k => this.P(k).it.length) ? 'だれも アイテムを 持っていない' : id === 'ham' && !B.bk ? 'ブタの ちょきんが からっぽ' : id === 'hrn' && this.others(s).every(k => this.P(k).n === this.P(s).n) ? 'もう みんな ここにいる' : ''; }
+  /* 使ったあとに起きること。サイコロのアイテムは そのまま サイコロへ、ほかのアイテムは これで 番が おわる(next → flow → endTurn) */
   used(s, d) {
-    const id = d.id, p = this.P(s), T = this.W.T, B = this.B, W = this.W, O = this.others(s), h = d.mr ? s : d.o, w = d.mr ? d.o : s, back = () => { W.q = [['turn', s, { u: 1 }]].concat(W.q || []); };
-    if (id === 'bal' && !d.g) { if (this.P(h).n === this.bd.S) { this.go('turn', s, { u: 1 }); return; } this.go('mov', s, { m: [[h, this.P(h).n, this.bd.S]], st: 'float', rt: 1 }); return; }
-    if (id === 'hrn') { this.go('mov', s, { m: O.filter(k => this.P(k).n !== p.n).map(k => [k, this.P(k).n, p.n]), st: 'warp', rt: 1 }); return; }
-    if (id === 'rkt') { const to = this.ahead(p.n, 5 + ri(6)); if (to === p.n) { this.go('turn', s, { u: 1 }); return; } this.go('mov', s, { m: [[s, p.n, to]], st: 'fly', rt: 1 }); return; }
-    if (id === 'thn') { const D = []; let c = 0, g = 0; O.forEach(k => { if (this.guard(k)) { g = 1; return; } const v = Math.min(5, this.P(k).c); c += v; D.push([k, -v]); }); D.push([s, c]); back(); this.many(s, D, g ? 'おまもりの人は だいじょうぶ！' : ''); return; }
-    if (id === 'ham' || id === 'pch') { back(); this.many(s, [[s, d.c]], id === 'ham' ? 'ちょきんを ぜんぶ もらった！' : ''); return; }
-    if (id === 'bag') { back(); const L = []; for (let i = 0; i < 2; i++) { let k; do { k = this.newItem(); } while (k === 'bag' || L.includes(k)); L.push(k); } const G = []; L.forEach(k => { if (p.it.length < SG.MAXI) { p.it.push(k); G.push(['gift', s, { id: k }]); } else { this.coin(s, 5); G.push(['gain', s, { k: 'i', c: 5, z: 1 }]); } }); this.seq(G); return; }
-    if (id === 'cmp') { const a = B.tr.slice().sort((x, y) => Math.min(...O.map(k => this.bd.dist(x, B.bs)[this.P(k).n])) - Math.min(...O.map(k => this.bd.dist(y, B.bs)[this.P(k).n])))[0], b = this.newBox([a]); B.tr = B.tr.map(t => t === a ? b : t); back(); this.go('trs', s, { a, b, mv: 1 }); return; } if (id === 'swp') { this.go('mov', s, { m: [[s, p.n, this.P(d.o).n], [d.o, this.P(d.o).n, p.n]], st: 'warp', rt: 1 }); return; } if (id === 'box') { this.go('mov', s, { m: [[s, p.n, this.front()]], st: 'warp', rt: 1 }); return; }
-    if (id === 'crw' && !d.g) { this.go('ste', w, { o: h, c: d.c, rt: 1 }); return; } if (id === 'dul') { T.rt = 1; this.go('kake', s, {}); return; } this.go('turn', s, { u: 1 });
+    const id = d.id, p = this.P(s), T = this.W.T, B = this.B, W = this.W, O = this.others(s), h = d.mr ? s : d.o, w = d.mr ? d.o : s; if (SG.ITEM[id].dc) { this.roll(); return; } T.mv = 0; T.left = 0;
+    if (id === 'bal' && !d.g) { if (this.P(h).n === this.bd.S) { this.next(); return; } this.go('mov', s, { m: [[h, this.P(h).n, this.bd.S]], st: 'float' }); return; }
+    if (id === 'hrn') { this.go('mov', s, { m: O.filter(k => this.P(k).n !== p.n).map(k => [k, this.P(k).n, p.n]), st: 'warp' }); return; }
+    if (id === 'rkt') { const to = this.ahead(p.n, 5 + ri(6)); if (to === p.n) { this.next(); return; } this.go('mov', s, { m: [[s, p.n, to]], st: 'fly', ld: 1 }); return; }
+    if (id === 'thn') { const D = []; let c = 0, g = 0; O.forEach(k => { if (this.guard(k)) { g = 1; return; } const v = Math.min(7, this.P(k).c); c += v; D.push([k, -v]); }); D.push([s, c]); this.many(s, D, g ? 'おまもりの人は だいじょうぶ！' : ''); return; }
+    if (id === 'ham' || id === 'pch') { this.many(s, [[s, d.c]], id === 'ham' ? 'ちょきんを ぜんぶ もらった！' : ''); return; }
+    if (id === 'bag') { const L = []; for (let i = 0; i < 3; i++) { let k; do { k = this.newItem(); } while (k === 'bag' || L.includes(k)); L.push(k); } const G = []; L.forEach(k => { if (p.it.length < this.cap(s)) { p.it.push(k); G.push(['gift', s, { id: k }]); } else { this.coin(s, 5); G.push(['gain', s, { k: 'i', c: 5, z: 1 }]); } }); this.seq(G); return; }
+    if (id === 'cmp') { const a = B.tr.slice().sort((x, y) => Math.min(...O.map(k => this.bd.dist(x, B.bs)[this.P(k).n])) - Math.min(...O.map(k => this.bd.dist(y, B.bs)[this.P(k).n])))[0], b = this.nearT(p.n, a); B.tr = B.tr.map(t => t === a ? b : t); this.go('trs', s, { a, b, mv: 1 }); return; } if (id === 'swp' && !d.g) { this.go('mov', s, { m: [[s, p.n, this.P(d.o).n], [d.o, this.P(d.o).n, p.n]], st: 'warp' }); return; } if (id === 'box') { this.go('mov', s, { m: [[s, p.n, this.front()]], st: 'warp', bx: this.nearBox(p.n) }); return; }
+    if (id === 'crw' && !d.g) { this.go('ste', w, { o: h, c: d.c }); return; } if (id === 'dul') { this.go('kake', s, {}); return; } this.next();
   }
 
   /* ---------- ハプニング(マップごと) ---------- */
@@ -252,14 +259,14 @@ const PH = SG.PH = {
   /* 順番ぎめ: 全員いっせいに サイコロ */
   ord: { lim: 9, who: (g, d) => g.slots.filter(s => !d.v[s]), think: (g, d, s) => 1.6 + s * .45, cpu: () => ['roll', 0],
     act(g, s, k, v, d) { if (d.v[s]) return; const used = d.v.filter(Boolean); let n = +v >= 1 && +v <= 10 ? Math.round(+v) : 1 + ri(10); while (used.includes(n)) n = n % 10 + 1; d.v[s] = n; if (g.slots.every(q => d.v[q])) { g.B.od = g.slots.slice().sort((a, b) => d.v[b] - d.v[a]); g.go('ordr', 0, { v: d.v }); } } },
-  ordr: { t: 3.4, out(g) { const L = ['dash', 'w2', 'hi', 'gold', 'rkt', 'pch', 'web', 'aim', 'nor', 'thn'], used = []; g.slots.forEach(s => { g.coin(s, 10); let k; do { k = pick(L); } while (used.includes(k)); used.push(k); g.P(s).it.push(k); }); g.B.tr = [g.newBox()]; g.B.tr.push(g.newBox()); g.seq([['cash', 0], ['trs', 0, { b: g.B.tr[0], f: 1 }], ['trs', 0, { b: g.B.tr[1], f: 2 }]]); } },
+  ordr: { t: 3.4, out(g) { g.slots.forEach(s => g.coin(s, 10)); g.B.tr = []; for (let i = 0; i < SG.NBOX; i++) g.B.tr.push(g.newBox()); g.seq([['cash', 0]].concat(g.B.tr.map((b, i) => ['trs', 0, { b, f: i ? 2 : 1 }]))); } },
   cash: { t: 3 },
   trs: { t: (g, d) => d.f === 2 ? 2.6 : d.f ? 3.6 : 2.8 },
   back: { t: .7, out: g => g.endTurn() },
   rnd: { t: 2.3 }, last: { t: 3.4 }, rank: { t: 3.6 },
-  news: { t: 4.4, in(g, d) { const k = SG.NEWS[d.i][0], B = g.B; if (k === 'rich') B.rc = 1; else if (k === 'last') { d.s = g.low(); } else if (k !== 'gift') B.ev = k; if (k === 'gift') d.g = g.slots.map(s => { if (g.P(s).it.length >= SG.MAXI) return ''; const id = g.newItem(); g.P(s).it.push(id); return id; }); }, out(g, d) { if (SG.NEWS[d.i][0] === 'last') { g.many(d.s, [[d.s, 10]]); return; } g.next(); } },
+  news: { t: 4.4, in(g, d) { const k = SG.NEWS[d.i][0], B = g.B; if (k === 'rich') B.rc = 1; else if (k === 'last') { d.s = g.low(); } else B.ev = k; }, out(g, d) { if (SG.NEWS[d.i][0] === 'last') { g.many(d.s, [[d.s, 10]]); return; } g.next(); } },
   /* 自分の番 */
-  turn: { lim: 40, think: (g, d, s) => (d.u ? .7 : 1.35) + rnd() * .1, cpu: (g, d, s) => AI.turn(g, s, d),
+  turn: { lim: 75, think: (g, d, s) => (d.u ? .7 : 1.35) + rnd() * .1, cpu: (g, d, s) => AI.turn(g, s, d),
     act(g, s, k, v) { if (k === 'roll') g.roll(); else if (k === 'use' && v && !g.use(s, v[0], v[1]) && (g.W.o[s] !== 'h' || g.demo)) g.roll(); } },
   /* サイコロが 回っている。押した時に 見えていた目で 止まる。v=[何個め, 目] */
   spin: { lim: 15, think: (g, d) => (d.v.length ? .45 : .7) + U.hash(g.W.pn * 3 + d.v.length, 7) * .7, cpu: (g, d) => ['stop', [d.v.length, SG.spinV(SG.NUM[d.L], g.W.pn, d.v.length, Math.max(0, g.simT - g.W.pt) * (g.B.v || 1))]],
@@ -267,32 +274,33 @@ const PH = SG.PH = {
   use: { t: (g, d) => (({ swp: 1.7, box: 1.6, crw: 1.4, dul: 1.4, nor: 2, trp: 1.6, web: 1.6, bal: 1.8, hrn: 1.7, thn: 1.7, agn: 1.7, ham: 1.5, bag: 1.3, cmp: 1.5 })[d.id] || 1.35) + (d.mr ? .9 : 0), out(g, d, s) { g.used(s, d); } },
   dice: { t: (g, d) => (d.v.length > 1 || d.add ? 1.25 : .62) + (d.add ? .45 : 0) + (d.z ? 1.1 : 0) + (d.gd ? .8 : 0), in(g, d, s) { if (d.z + d.gd) g.coin(s, d.z + d.gd); }, out: g => g.walk() },
   walk: { t: (g, d) => SG.walkT(g.bd, d.p), out(g, d, s) { const p = g.P(s); p.n = d.p[d.p.length - 1]; p.st[ST.mv] += Math.max(0, d.l0 - d.l); g.stop(d.why); } },
-  way: { lim: 20, think: () => .9, cpu: (g, d, s) => AI.way(g, s, d), act(g, s, k, v, d) { if (k !== 'go') return; const T = g.W.T; if (v === -1 && d.w) { const e = pick(g.bd.N[g.P(s).n].warp); T.left--; g.go('mov', s, { m: [[s, g.P(s).n, e]], st: 'gate' }); return; } if (!d.op.includes(v)) return; T.go = v; g.walk(); } },
+  way: { lim: 60, think: () => .9, cpu: (g, d, s) => AI.way(g, s, d), act(g, s, k, v, d) { if (k !== 'go') return; const T = g.W.T; if (v === -1 && d.w) { const e = pick(g.bd.N[g.P(s).n].warp); T.left--; g.go('mov', s, { m: [[s, g.P(s).n, e]], st: 'gate' }); return; } if (!d.op.includes(v)) return; T.go = v; g.walk(); } },
   pass: { t: 1.25 }, toll: { t: 1.9 }, web: { t: 2 }, omr: { t: 2.1 },
   box: { t: 3.5, out(g, d, s) { const B = g.B; g.coin(s, d.c); B.rc = 0; g.stat(s, 'tr'); B.tr = B.tr.filter(t => t !== d.n); const t = g.newBox([d.n]); B.tr.push(t); g.go('trs', s, { a: d.n, b: t }); } },
-  shop: { lim: 25, think: () => 1.5, cpu: (g, d, s) => AI.shop(g, s, d), act(g, s, k, v, d) { if (k === 'no') { g.next(); return; } const p = g.P(s), c = g.price(v); if (k !== 'buy' || !d.it.includes(v) || p.c < c || p.it.length >= SG.MAXI) return; g.coin(s, -c); g.stat(s, 'sh'); p.it.push(v); g.go('buy', s, { id: v, c }); } },
-  buy: { t: 1.25 },
+  shop: { lim: 60, think: (g, d) => d.n ? .9 : 1.5, cpu: (g, d, s) => AI.shop(g, s, d), act(g, s, k, v, d) { if (k === 'no') { g.next(); return; } if (k !== 'buy' || !d.it.includes(v) || !g.buyOk(s, v)) return; const p = g.P(s), c = g.price(v), it = d.it.filter(q => q !== v || q === 'kuji'), back = ['shop', s, { it, n: (d.n || 0) + 1, k: d.k }]; g.coin(s, -c); g.stat(s, 'sh'); if (v === 'kuji') { g.W.q = [back].concat(g.W.q || []); g.go('rol', s, { k: 'fuku', i: wpick(SG.ROL.fuku, q => q[2]) }); return; } if (v === 'big') p.bg = (p.bg || 0) + 1; else p.it.push(v); g.go('buy', s, { id: v, c, bk: back[2] }); } },
+  /* 買ったあと、まだ 買えるものがあれば お店に もどる */
+  buy: { t: 1.15, out(g, d, s) { const b = d.bk; if (b && b.it.some(id => g.buyOk(s, id))) { g.go('shop', s, b); return; } g.next(); } },
   crow: { lim: 20, think: () => 1.3, cpu: (g, d, s) => AI.crow(g, s), act(g, s, k, v) { if (k === 'no') { g.next(); return; } if (k !== 'tg' || !g.P(v) || v === s || g.P(s).c < 5) return; g.coin(s, -5); if (g.guard(v)) { g.go('ste', s, { o: v, c: 0, g: 1 }); return; } g.go('ste', s, { o: v, c: Math.min(g.P(v).c, 8 + ri(13)) }); } },
   /* カラスが 取りに行って もどってくる */
-  ste: { t: 3.3, out(g, d, s) { if (d.c) { g.coin(d.o, -d.c); g.coin(s, d.c); } if (d.rt) { g.go('turn', g.cur, { u: 1 }); return; } g.next(); } },
+  ste: { t: 3.3, out(g, d, s) { if (d.c) { g.coin(d.o, -d.c); g.coin(s, d.c); } g.next(); } },
   gain: { t: 1.35 }, gift: { t: 2.1 }, co: { t: (g, d) => d.t ? 2.1 : 1.7 },
   /* ルーレット: ボタンで止める。結果は 始めから決まっている */
   rol: { lim: 5, think: (g, d) => (d.k === 'oni' ? 2.6 : 1.5), who: (g, d) => d.st ? [] : [g.W.s], cpu: () => ['stop'], act(g, s, k, v, d, el) { if (k === 'stop' && !d.st && el > (d.k === 'oni' ? 1.4 : .5)) d.st = U.q(el); }, step(g, d, el) { if (d.st && el > d.st + 2.9) { const q = SG.ROL[d.k][d.i]; g.effect(g.W.s, q[3], 0, q[4]); return true; } return false; } },
   chn: { lim: 4, think: (g, d) => d.k ? 1.0 : 1.7, who: (g, d) => d.k > 2 ? [] : [g.W.s], cpu: () => ['stop'], act(g, s, k, v, d, el) { if (k !== 'stop' || d.k > 2 || el < .7 || (d.k && el < d.ts[d.k - 1] + .5)) return; d.ts.push(U.q(el)); d.k++; d.wt = U.q(el); },
-    step(g, d, el) { if (d.k < 3 || el < d.ts[2] + 2.6) return false; const m = SG.CHN[d.m][1], A = g.P(d.a), Z = g.P(d.b), s = g.W.s, mv = c => g.many(s, [[d.a, -Math.min(c, A.c)], [d.b, Math.min(c, A.c)]]); if (m === 'c10') mv(10); else if (m === 'c20') mv(20); else if (m === 'c30') mv(30); else if (m === 'half') mv(Math.ceil(A.c / 2)); else if (m === 'swap') { const x = Z.c - A.c; g.many(s, [[d.a, x], [d.b, -x]]); } else { const L = A.it.splice(0, SG.MAXI - Z.it.length); Z.it.push(...L); g.go('co', s, { d: [0, 0, 0, 0], t: L.length ? '道具が わたった！' : '持ちきれなかった！' }); } return true; } },
+    step(g, d, el) { if (d.k < 3 || el < d.ts[2] + 2.6) return false; const m = SG.CHN[d.m][1], A = g.P(d.a), Z = g.P(d.b), s = g.W.s, mv = c => g.many(s, [[d.a, -Math.min(c, A.c)], [d.b, Math.min(c, A.c)]]); if (m === 'c10') mv(10); else if (m === 'c20') mv(20); else if (m === 'c30') mv(30); else if (m === 'half') mv(Math.ceil(A.c / 2)); else if (m === 'swap') { const x = Z.c - A.c; g.many(s, [[d.a, x], [d.b, -x]]); } else { const L = A.it.splice(0, g.cap(d.b) - Z.it.length); Z.it.push(...L); g.go('co', s, { d: [0, 0, 0, 0], t: L.length ? 'アイテムが わたった！' : '持ちきれなかった！' }); } return true; } },
   /* 全員で勝負 */
   vs: { t: 7, in(g, d) { d.p = [0, 1, 2, 3].map(s => g.P(s) ? Math.min(d.b, g.P(s).c) : 0); }, out(g, d, s) { let pot = 0; g.slots.forEach(q => { g.coin(q, -d.p[q]); pot += d.p[q]; }); g.leave({ k: 'vs', id: d.id, m: d.m, q: d.q, pot: Math.max(pot, 10), pd: d.p.slice() }); } },
   /* 決闘 */
   /* かけ勝負: 1=1対1(o=相手) 2=2対2(o=組む人) b=賭ける枚数。1回の返事で ぜんぶ決まる */
   kake: { lim: 40, think: () => 1.6, cpu: (g, d, s) => AI.kake(g, s), act(g, s, k, v) { if (k === 'no') { g.after(s); return; } if (k !== 'go' || !Array.isArray(v)) return; const [t, o] = v, b = U.clamp(Math.round(+v[2]) || 0, 0, g.P(s).c); if (!g.P(o) || o === s) return; if (t === 2 && g.slots.length > 3) g.go('tag', s, { o, b }); else g.go('due', s, { o, b, fx: 1 }); } },
-  tag: { t: 5.4, in(g, d, s) { d.p = [0, 1, 2, 3].map(q => g.P(q) ? Math.min(d.b, g.P(q).c) : 0); d.q = SG.PAIRS.findIndex(a => a[s] === a[d.o]); d.id = g.draw('t', 1); }, out(g, d, s) { let pot = 0; g.slots.forEach(q => { g.coin(q, -d.p[q]); pot += d.p[q]; }); g.leave({ k: 'tag', id: d.id, m: 't', q: d.q, pot: Math.max(pot, 10), pd: d.p.slice(), rt: g.W.T.rt || 0 }); } },
+  tag: { t: 5.4, in(g, d, s) { d.p = [0, 1, 2, 3].map(q => g.P(q) ? Math.min(d.b, g.P(q).c) : 0); d.q = SG.PAIRS.findIndex(a => a[s] === a[d.o]); d.id = g.draw('t', 1); }, out(g, d, s) { let pot = 0; g.slots.forEach(q => { g.coin(q, -d.p[q]); pot += d.p[q]; }); g.leave({ k: 'tag', id: d.id, m: 't', q: d.q, pot: Math.max(pot, 10), pd: d.p.slice(), rt: 0 }); } },
   due: { t: (g, d) => d.fx ? 4 : 5.2, in(g, d, s) { const c = Math.min(d.b, g.P(s).c, g.P(d.o).c); d.p = [c, c]; const hu = [s, d.o].some(q => g.W.o[q] === 'h') && !g.demo; d.c = hu ? 0 : 1; if (hu) { const L = SG.DUEL.map(q => TW.GAMES.findIndex(x => x.id === q)).filter(i => i >= 0), f = L.filter(i => i !== g.B.ld); d.id = g.B.ld = pick(f); } },
-    out(g, d, s) { if (d.c) { let a, b; do { a = 1 + ri(10); b = 1 + ri(10); } while (a === b); g.go('dd', s, { o: d.o, p: d.p, a, b }); } else { g.coin(s, -d.p[0]); g.coin(d.o, -d.p[1]); g.leave({ k: 'duel', id: d.id, a: s, b: d.o, pot: Math.max(d.p[0] + d.p[1], 10), rt: g.W.T.rt || 0, pd: [0, 1, 2, 3].map(q => q === s ? d.p[0] : q === d.o ? d.p[1] : 0) }); } } },
-  dd: { t: 3.4, out(g, d, s) { const w = d.a > d.b, a = w ? d.p[1] : -d.p[0]; if (w) g.stat(s, 'mw'); else g.stat(d.o, 'mw'); g.many(s, a ? [[s, a], [d.o, -a]] : [[w ? s : d.o, 10]]); if (g.W.T.rt) { g.W.T.rt = 0; g.W.q = [['turn', s, { u: 1 }]].concat(g.W.q || []); } } },
+    out(g, d, s) { if (d.c) { let a, b; do { a = 1 + ri(10); b = 1 + ri(10); } while (a === b); g.go('dd', s, { o: d.o, p: d.p, a, b }); } else { g.coin(s, -d.p[0]); g.coin(d.o, -d.p[1]); g.leave({ k: 'duel', id: d.id, a: s, b: d.o, pot: Math.max(d.p[0] + d.p[1], 10), rt: 0, pd: [0, 1, 2, 3].map(q => q === s ? d.p[0] : q === d.o ? d.p[1] : 0) }); } } },
+  dd: { t: 3.4, out(g, d, s) { const w = d.a > d.b, a = w ? d.p[1] : -d.p[0]; if (w) g.stat(s, 'mw'); else g.stat(d.o, 'mw'); g.many(s, a ? [[s, a], [d.o, -a]] : [[w ? s : d.o, 10]]); } },
   /* マップの できごと */
   hap: { t: 2.3 },
   evt: { t: (g, d) => ({ pirate: 4.2, whale: 3.6, yukidama: 4.4, choco: 4, belt: 2.4, onsen: 3, yuki: 2 })[d.k] || 3, out(g, d, s) { const L = d.c || []; if (L.length || (d.g && d.g.length)) g.many(s, L, d.g && d.g.length && !L.length ? 'おまもりが まもってくれた！' : ''); else g.next(); } },
-  mov: { t: (g, d) => ({ fly: 3.1, carry: 4.2, roll: 3.2, warp: 1.9, gate: 1.7, belt: 1.8, ufo: 3.8, float: 3.4, wash: 2.4 })[d.st] || 2, out(g, d, s) { d.m.forEach(([q, a, b]) => { g.P(q).n = b; }); if (d.rt) { g.go('turn', s, { u: 1 }); return; } if (d.st === 'gate' && g.W.T.left <= 0) { g.W.T.mv = 0; g.land(s); return; } g.next(); } },
+  mov: { t: (g, d) => ({ fly: 3.1, carry: 4.2, roll: 3.2, warp: 1.9, gate: 1.7, belt: 1.8, ufo: 3.8, float: 3.4, wash: 2.4 })[d.st] || 2, out(g, d, s) { d.m.forEach(([q, a, b]) => { g.P(q).n = b; }); const T = g.W.T; if (d.ld) { T.mv = 0; T.left = 0; g.land(s); return; } if (d.bx !== undefined) { /* 宝の地図: 1つ手前に着いて そのまま あけに行く */ const D = g.bd.dist(d.bx, g.B.bs), L = g.bd.next(g.P(s).n, g.B.bs).sort((a, b) => D[a.b] - D[b.b]); T.mv = 1; T.left = 1; if (L.length > 1) T.go = L[0].b; g.walk(); return; } if (d.st === 'gate' && g.W.T.left <= 0) { g.W.T.mv = 0; g.land(s); return; } g.next(); } },
   tide: { t: 3.2, in(g, d) { g.B.bs.hi = d.hi; }, out(g, d) { const L = d.hi ? g.slots.filter(s => g.bd.N[g.P(s).n].low) : []; if (L.length) g.go('mov', L[0], { m: L.map(s => [s, g.P(s).n, g.bd.at(g.nd(s).x < 0 ? 'west' : 'east')]), st: 'wash' }); else g.next(); } },
   /* ビームのカウント。0で発射 */
   beam: { t: (g, d) => d.f ? 5 : 1.9, in(g, d) { const b = g.B.bs; b.cd = Math.max(0, b.cd - 1); d.n = b.cd; if (!b.cd) { d.f = 1; Object.assign(d, g.hurt(g.slots.filter(s => g.nd(s).ln === 'M'), -20)); } }, out(g, d, s) { if (d.f) { g.B.bs.cd = 6; if (d.c.length || d.g.length) { g.many(s, d.c, d.c.length ? '' : 'おまもりが まもってくれた！'); return; } } g.next(); } },
@@ -303,7 +311,7 @@ const PH = SG.PH = {
   awd: { t: 6, in(g, d) { const i = ST[SG.AWARD[d.i][0]], S = g.slots, m = Math.max(...S.map(s => g.P(s).st[i])); d.w = m > 0 ? S.filter(s => g.P(s).st[i] === m) : []; d.v = m; }, out(g, d) { if (d.w.length) g.many(d.w[0], d.w.map(s => [s, SG.AWC])); else g.next(); } }
 };
 for (const k in PH) PH[k].id = k;
-SG.AWC = 15;
+SG.AWC = 15; SG.NBOX = 3; /* いちどに 出ている 宝箱の数 */
 /* 歩く時間 */
 SG.hopT = (bd, p) => { const n = p.length - 1, h = U.clamp(.34 - n * .006, .24, .34); return p.slice(1).map((b, i) => { const l = bd.linkOf(p[i], b); return l && l.kind === 'slide' ? 2.2 : h; }); };
 SG.walkT = (bd, p) => SG.hopT(bd, p).reduce((a, b) => a + b, 0) + .12;
@@ -311,17 +319,25 @@ SG.walkT = (bd, p) => SG.hopT(bd, p).reduce((a, b) => a + b, 0) + .12;
 /* ================= CPUの考え ================= */
 const AI = SG.AI = {
   smart: g => [.35, .7, .95][g.B.lv] || .7,
+  /* アイテムは 1ターンに 1つ。サイコロのアイテム(dc)は そのまま ふれるので 得。ほかのアイテムは サイコロを あきらめる分より 得なときだけ つかう */
   turn(g, s, d) {
-    const p = g.P(s), T = g.W.T; if (T.u || d.u || !p.it.length || rnd() > AI.smart(g)) return ['roll']; const D = g.toBox(p.n), O = g.others(s), top = g.rich(O), has = k => p.it.includes(k), use = (k, v) => ['use', [k, v]], left = g.B.tn - g.B.t;
-    const near = O.slice().sort((a, b) => g.toBox(g.P(a).n) - g.toBox(g.P(b).n))[0], nD = g.toBox(g.P(near).n), B = g.B;
-    if (has('pch')) return use('pch'); if (has('ham') && B.bk >= 9) return use('ham'); if (has('bag') && p.it.length < SG.MAXI) return use('bag'); if (has('box') && D > 5) return use('box'); if (has('aim') && D <= 10) return use('aim', D); if (has('rkt') && D > 6) return use('rkt'); if (has('thn') && O.reduce((a, k) => a + Math.min(5, g.P(k).c), 0) >= 11) return use('thn'); if (has('agn') && D > 4) return use('agn');
-    if (has('hrn') && nD < 6 && D > nD + 4) return use('hrn'); if (has('bal') && ((nD < 5 && D > nD) || rnd() < .2)) return use('bal', nD < 5 ? near : top); if (has('cmp') && nD < 5 && D > nD + 3) return use('cmp'); if (has('hi') && D > 6) return use('hi'); if (has('gold')) return use('gold'); if (has('web') && !g.bd.N[p.n].spot && rnd() < .7) return use('web'); if (has('crw') && g.P(top).c > 6) return use('crw', top); if (has('dash') && D > 6 && D <= 15) return use('dash'); if (has('w3') && D > 9) return use('w3'); if (has('w2') && D > 6) return use('w2');
-    if (has('net')) { const o = O.filter(k => g.P(k).it.length); if (o.length) return use('net', pick(o)); } if (has('nor')) { const o = O.slice().sort((a, b) => g.toBox(g.P(a).n) - g.toBox(g.P(b).n))[0]; return use('nor', o); } if (has('trp') && !g.bd.N[p.n].spot && rnd() < .6) return use('trp');
-    if (has('swp') && D > 9 && O.reduce((a, k) => a + g.toBox(g.P(k).n), 0) / O.length < D - 4) return use('swp'); if (has('dul') && p.c >= 8 && rnd() < .5) return use('dul'); if (left < 3) { const k = p.it.find(q => !SG.ITEM[q].ps && !SG.ITEM[q].tg && q !== 'aim'); if (k) return use(k); }
-    if (has('aim') && left < 4) return use('aim', 10); return ['roll'];
+    const p = g.P(s), T = g.W.T; if (T.u || d.u || !p.it.length || rnd() > AI.smart(g)) return ['roll']; const D = g.toBox(p.n), O = g.others(s), top = g.rich(O), has = k => p.it.includes(k), use = (k, v) => ['use', [k, v]], left = g.B.tn - g.B.t, B = g.B, sm = AI.smart(g);
+    const near = O.slice().sort((a, b) => g.toBox(g.P(a).n) - g.toBox(g.P(b).n))[0], nD = g.toBox(g.P(near).n), full = p.it.length >= g.cap(s), C = [], add = (k, v, o) => { if (has(k) && !g.cant(s, k, o === undefined ? -1 : o)) C.push([v + rnd() * 3 * (1.2 - sm), use(k, o)]); };
+    /* サイコロのアイテム */
+    if (D <= 10) add('aim', 24, D); else if (left < 3) add('aim', 7, 10); if (D > 6) { add('hi', 8 + (D < 11 ? 3 : 0)); add('w2', 8); add('agn', 11); } if (D > 9) add('w3', 12); if (D > 6 && D <= 15) add('dash', 8); add('gold', 9);
+    /* 番を つかうアイテム(ふつうに ふるのは 6点くらい) */
+    add('box', D <= 5 ? 9 : 22); add('pch', D <= 6 ? 6 : 13); if (B.bk > 6) add('ham', B.bk); if (D > 6) add('rkt', D < 14 ? 13 : 9); add('thn', O.reduce((a, k) => a + Math.min(7, g.P(k).c), 0) - 3); if (g.P(top).c > 8) add('crw', Math.min(17, g.P(top).c - 1), top); if (nD < 5 && D > nD) add('bal', 10, near); else if (left < 6 && g.P(top).c > p.c) add('bal', 7, top); if (nD < 6 && D > nD + 5) { add('hrn', 11); add('swp', 12, near); }
+    if (D > 12) add('cmp', 11); if (p.it.length <= 2) add('bag', 10); const rob = O.filter(k => g.P(k).it.length > 1 || (full && g.P(k).it.length)); if (rob.length && !full) add('net', 8, pick(rob)); if (nD < 8) add('nor', 8); if (p.c >= 15 && rnd() < .4) add('dul', 9); if (!g.bd.N[p.n].spot && D > 10) { add('trp', full ? 9 : 5 + rnd() * 3); add('web', full ? 9 : 5 + rnd() * 3); }
+    if (left < 3) p.it.forEach(k => { const q = SG.ITEM[k]; if (!q.ps && !q.tg && k !== 'aim') add(k, 6); }); C.sort((a, b) => b[0] - a[0]); return C.length && C[0][0] > (SG.ITEM[C[0][1][1][0]].dc ? 4 : 7) ? C[0][1] : ['roll'];
   },
-  way(g, s, d) { const { bd, B } = g; if (rnd() > AI.smart(g)) return ['go', d.w && rnd() < .4 ? -1 : pick(d.op)]; const c = n => Math.min(...B.tr.map(t => (n === t ? 0 : bd.dist(t, B.bs)[n]) + (bd.N[n].spot ? 0 : 1))) - (bd.N[n].hill ? 3 : 0), b = d.op.slice().sort((x, y) => c(x) - c(y))[0]; if (d.w && c(b) > 16) return ['go', -1]; return ['go', b]; },
-  shop(g, s, d) { const p = g.P(s), D = g.toBox(p.n), left = g.B.tn - g.B.t, sc = { hi: 5 + (D > 6 ? 2 : 0), gold: 7, rkt: D > 7 ? 9 : 5, agn: 8, bal: 5, hrn: 4, thn: 11, web: 4, mir: 4.5, ham: g.B.bk > 10 ? 10 : 3, bag: 8, cmp: 3, dash: 4 + (D > 4 && D < 14 ? 2 : 0), w2: 5 + (D > 6 ? 2 : 0), w3: 6 + (D > 10 ? 4 : 0), aim: 5 + (D < 14 ? 3 : 0), box: D > 8 ? 13 : 4, omr: 4, trp: 5, crw: g.rich(g.others(s)) !== undefined && g.P(g.rich(g.others(s))).c > 15 ? 13 : 3, nor: 2.5, net: 4, swp: 3, dul: 3 }; let b = null, bv = 0; for (const id of d.it) { const c = g.price(id); if (c > p.c || (c > p.c * .7 && p.c < 40)) continue; const v = (sc[id] || 2) - c * .72 + rnd() * (4 - AI.smart(g) * 2); if (v > bv && left > 0) { bv = v; b = id; } } return b ? ['buy', b] : ['no']; },
+  /* 分かれ道: 宝箱への近さと、ちょうど止まるマスの よしあしで きめる */
+  val: { b: 3, r: -3, l: 4, u: -6, o: -9, i: 5, v: 1, d: 1, c: 0, k: 4, h: .5, s: 4 },
+  look(g, s, i, left) { const { bd, B } = g; let n = i, c = 0, v = 0, t = 0; const D = B.tr.map(q => bd.dist(q, B.bs)); while (t++ < 60) { if (B.tr.includes(n)) { v += 20; break; } if (bd.N[n].k === '$' && g.P(s).c > 4) v += 2; if (!bd.N[n].spot) c++; if (c >= left && !bd.N[n].spot) break; const L = bd.next(n, B.bs).map(l => l.b); n = L.sort((a, b) => Math.min(...D.map(q => q[a])) - Math.min(...D.map(q => q[b])))[0]; } return v + (AI.val[g.kind(n)] || 0) * (B.tr.includes(n) ? 0 : 1); },
+  way(g, s, d) { const { bd, B } = g; if (rnd() > AI.smart(g)) return ['go', d.w && rnd() < .4 ? -1 : pick(d.op)]; const c = n => Math.min(...B.tr.map(t => (n === t ? 0 : bd.dist(t, B.bs)[n]) + (bd.N[n].spot ? 0 : 1))) - (bd.N[n].hill ? 3 : 0), z = n => -c(n) + AI.look(g, s, n, Math.max(1, g.W.T.left)) * .7, b = d.op.slice().sort((x, y) => z(y) - z(x))[0]; if (d.w && c(b) > 20) return ['go', -1]; return ['go', b]; },
+  shop(g, s, d) {
+    if ((d.n || 0) >= 2) return ['no']; const p = g.P(s), D = g.toBox(p.n), left = g.B.tn - g.B.t, top = g.rich(g.others(s)), sc = { hi: 6 + (D > 6 ? 2 : 0), gold: 7, rkt: D > 7 ? 9 : 4, agn: 10, bal: 5, hrn: 4, thn: 12, web: 4, mir: 4, ham: g.B.bk > 10 ? 10 : 3, bag: 7, cmp: D > 12 ? 7 : 2, dash: 5 + (D > 4 && D < 14 ? 2 : 0), w2: 6 + (D > 6 ? 2 : 0), w3: 7 + (D > 10 ? 4 : 0), aim: 6 + (D < 14 ? 4 : 0), box: D > 8 ? 13 : 5, omr: 4, trp: 4, crw: top !== undefined && g.P(top).c > 15 ? 14 : 3, nor: 3.5, net: 4, swp: 4, dul: 3, kuji: 5.2, big: left > 8 && p.it.length >= g.cap(s) ? 6 : 1.5 };
+    let b = null, bv = 0; for (const id of d.it) { const c = g.price(id); if (!g.buyOk(s, id) || (c > p.c * .7 && p.c < 40 && left > 3)) continue; const v = (sc[id] || 2) - c * .72 + rnd() * (4 - AI.smart(g) * 2) - (d.n ? 1.5 : 0); if (v > bv && left > 0) { bv = v; b = id; } } return b ? ['buy', b] : ['no'];
+  },
   kake(g, s) { const c = g.P(s).c, O = g.others(s), t = g.slots.length > 3 && rnd() < .45 ? 2 : 1, L = [5, 10, 20, Math.floor(c / 2)].filter(v => v > 0 && v <= c), b = L.length ? (rnd() < .3 ? L[L.length - 1] : L[Math.min(L.length - 1, ri(3))]) : c; if (g.B.ls && g.rich(g.slots) !== s && rnd() < .35) return ['go', [t, t === 1 ? g.rich(O) : pick(O), t === 1 ? c : Math.min(30, c)]]; return ['go', [t, t === 1 ? (rnd() < .7 ? g.rich(O) : pick(O)) : pick(O), b]]; },
   crow(g, s) { const t = g.rich(g.others(s)); return g.P(s).c >= 5 && g.P(t).c >= 6 && rnd() < .9 ? ['tg', t] : ['no']; }
 };

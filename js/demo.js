@@ -8,7 +8,7 @@ const TW = window.TW, { U, R, FX, HUD: H, Audio: A, Input: I, Layout: L } = TW, 
 const $ = id => document.getElementById(id);
 const D = TW.Demo = { on: false, g: null, dr: false, o: null, loop: 0 };
 let vt = 1e12, ph = 'off', ft = 0, bad = 0, mp = 0, kill = null, tapT = 0;
-const st = { x: 0, y: 0, ax: 0, ay: 0, a: 0, b: 0, c: 0 };
+const st = { x: 0, y: 0, ax: 0, ay: 0, a: 0, b: 0, c: 0, F: 0, Z: 0, J: 0, R: 0 };
 const inn = f => {
   const o = [N.online, N.slot, N.now, A.mute]; N.online = false; N.slot = 0; N.now = () => vt; A.mute = !(D.g && D.g.snd);
   try { return f(); } finally { N.online = o[0]; N.slot = o[1]; N.now = o[2]; A.mute = o[3]; }
@@ -27,7 +27,7 @@ function stop() { if (!D.g) return; const g = D.g; inn(() => { try { g.dispose()
 function start() {
   stop(); const o = D.o, d = TW.GAMES[o.id], h = TW.App.howOf(d, o.opt), dm = h.dm || {}, n = d.maps ? d.maps.length : 1; const op = Object.assign({}, d.pack ? d.pack(o.opt || {}) : {}, dm.opt || {}); if (d.maps) op.mp = o.mp >= 0 ? o.mp : mp % n; mp++;
   const cfg = { id: o.id, mode: o.mode, lv: 2, seed: Math.floor(Math.random() * 1e9), n: -7, opt: op, tm: o.tm.slice(), pl: JSON.parse(JSON.stringify(o.pl)), t0: vt + 20, cup: null };
-  R.lod = !d.card && !/^(choux|flag|golf|quiz|taiko|sugo)$/.test(o.id); H.reset(); H.show(true); Object.assign(st, { x: 0, y: 0, ax: 0, ay: 0, a: 0, b: 0, c: 0 });
+  R.lod = !d.card && !/^(choux|flag|golf|quiz|taiko|sugo)$/.test(o.id); H.reset(); H.show(true); Object.assign(st, { x: 0, y: 0, ax: 0, ay: 0, a: 0, b: 0, c: 0, F: 0, Z: 0, J: 0, R: 0 });
   inn(() => { const g = new d.cls(cfg); D.g = g; g.demo = true; g.snd = dm.snd; g.isMe = s => D.dr && s === 0; g.init(); I.onKey = I.onTap = I.onPtr = null; M.pads(g); kill = HK[o.id] ? HK[o.id](g) || null : null; }); D.t1 = (dm.t || 2) + (dm.len || 20); D.t0 = dm.t || 0; $('stage').classList.toggle('cdm', !!d.card); $('vtag').innerHTML = 'こんなふうに あそぶよ' + (d.maps && d.tab !== 'talk' ? '<small>' + d.maps[op.mp] + '</small>' : '');
 }
 /* 見せたい場面まで、描かずに一気に進める(1フレームに少しずつ) */
@@ -44,10 +44,11 @@ D.step = (dt, draw) => {
   } catch (e) { console.error('demo', D.o && D.o.id, e); D.dr = false; D.err = e; if (++bad > 2) { ph = 'off'; stop(); veil(1, pic(D.o)); } else { ph = 'wait'; ft = .2; veil(1, pic(D.o)); } }
 };
 /* ---- 「あなた」の操作を、画面のボタンに映す ---- */
-D.see = i => { st.x = i.x || 0; st.y = i.y || 0; st.ax = i.fire || i.ax || i.ay ? i.ax || 0 : 0; st.ay = i.ay || 0; for (const k of ['a', 'b', 'c']) { if (i[k + 'p']) st[k] = Math.max(st[k], .24); else if (i[k]) st[k] = Math.max(st[k], .07); } };
+D.see = i => { st.x = i.x || 0; st.y = i.y || 0; st.ax = i.fire || i.ax || i.ay ? i.ax || 0 : 0; st.ay = i.ay || 0; for (const k of ['a', 'b', 'c']) { if (i[k + 'p']) st[k] = Math.max(st[k], .24); else if (i[k]) st[k] = Math.max(st[k], .07); } if (i.fr) st.F = Math.max(st.F, .08); if (i.zm) st.Z = Math.max(st.Z, .08); if (i.ap) st.J = .26; if (i.rp) st.R = .3; };
 function show(dt) {
   const q = L.rem * 3.3, s = $('stick'), a = $('aim'), f = (e, x, y) => { const l = Math.hypot(x, y), k = l > 1 ? 1 / l : 1; e.classList.toggle('on', l > .1); e.firstElementChild.style.transform = 'translate(' + (x * k * q).toFixed(1) + 'px,' + (-y * k * q).toFixed(1) + 'px)'; }; f(s, st.x, st.y); f(a, st.ax, st.ay);
   for (const [k, id] of [['a', 'btnA'], ['b', 'btnB'], ['c', 'btnC']]) { st[k] = Math.max(0, st[k] - dt); $(id).classList.toggle('on', st[k] > 0); }
+  if (I.layout === 'fps') for (const k of ['F', 'Z', 'J', 'R']) { st[k] = Math.max(0, st[k] - dt); $('fp' + k).classList.toggle('on', st[k] > 0); }
   if (tapT > 0) { tapT -= dt; if (tapT <= 0) finger(null); }
 }
 /* 指のしるし。x,y は映像の中の座標 */

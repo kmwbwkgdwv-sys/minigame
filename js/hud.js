@@ -15,7 +15,7 @@ H.chips = (list, team) => {
   const key = list.map(c => c.nm + c.sc + c.col + c.e + (c.sub || '') + (c.off ? 1 : 0) + (c.me ? 'm' : '')).join('|') + team; if (key === lastChips) return; const old = $('chips').querySelectorAll('.chip b'); const prev = [...old].map(b => b.textContent); lastChips = key;
   const one = c => '<div class="chip' + (c.me ? ' me' : '') + (c.off ? ' off' : '') + '" style="--c:' + c.col + '"><i>' + c.e + '</i><span>' + U.esc(c.nm) + '</span><b>' + c.sc + '</b>' + (c.sub ? '<em>' + c.sub + '</em>' : '') + '</div>', hf = Math.ceil(list.length / 2);
   $('chips').className = team ? 'team' : ''; $('chips').innerHTML = '<div class="cs">' + list.slice(0, hf).map(one).join('') + '</div><div class="cs">' + list.slice(hf).map(one).join('') + '</div>';
-  $('chips').querySelectorAll('.chip b').forEach((b, i) => { if (prev[i] !== undefined && prev[i] !== b.textContent) b.classList.add('bump'); });
+  $('chips').querySelectorAll('.chip b').forEach((b, i) => { if (prev[i] !== undefined && prev[i] !== b.textContent && !/位$/.test(b.textContent)) b.classList.add('bump'); });
 };
 H.mission = (t, cls = '') => { const e = $('mission'); if (cache.ms !== t) { cache.ms = t; e.textContent = t; } if (e.className !== cls) e.className = cls; };
 let bt = 0;
