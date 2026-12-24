@@ -336,7 +336,10 @@ let spr = new Float32Array(12 * 256), sprN = 0; const lights = [];
 const OD = {};
 R.noShadow = v => { noSh = v ? 1 : 0; };
 /* mesh名, 位置, 大きさ, 色, {e発光 g光沢 p模様 c2模様色 s模様の細かさ a透明度 r縁の光} */
+/* 数の多い動かない絵(すごろくの町)で、小さい物の形を 軽いものに かえる */
+const liteName = (n, x, y, z) => n === 'sphl' && x < .8 && y < .8 && z < .8 ? 'sphs' : n === 'rbox' && (x < .32 || y < .32 || z < .32) ? 'box' : n === 'cap' && x < .2 ? 'cyll' : n === 'puff' && x < 1 ? 'sphl' : n;
 R.at = (name, x, y, z, sx, sy, sz, col, o) => {
+  if (R.lite) name = liteName(name, sx, sy, sz);
   o = o || OD; const id = R.lod && name === 'sphl' && sx < .16 && sy < .16 && sz < .16 ? MESH.sphs : MESH[name], c = C(col), al = o.a === undefined ? 1 : o.a, L = cur[al < 1 ? 2 : (noSh || o.ns ? 1 : 0)];
   let b = L[id]; if (!b) b = L[id] = new Buck(); b.room();
   const a = b.a; let k = b.n++ * 24;
@@ -366,19 +369,31 @@ R.light = (x, y, z, rad, col, k) => { if (lights.length < 4) { const c = C(col);
 /* 動かない背景を1回だけ組み立てる */
 R.makeStatic = fn => { const keep = cur, ks = m.slice(), kp = sp, nsv = noSh, ns = newLists(); cur = ns; noSh = 0; ident(m); fn(); cur = keep; m.set(ks); sp = kp; noSh = nsv; const parts = []; ns.forEach((L, pass) => L.forEach((b, id) => { if (b && b.n) parts.push({ pass, id, n: b.n, a: b.a.slice(0, b.n * 24), vbo: null, vao: null, gen: -1 }); })); return { parts }; };
 R.freeStatic = s => { if (s && gl) s.parts.forEach(p => { if (p.gen === gen) { gl.deleteBuffer(p.vbo); gl.deleteVertexArray(p.vao); } p.gen = -1; }); };
-R.drawStatic = s => { if (s) statics.push(s); };
+/* ns=1: 影をおとす範囲の外なので、影の計算からは はぶく */
+R.drawStatic = (s, ns) => { if (s) { s.ns = ns; statics.push(s); } };
 
 /* ---------- 文字や絵のテクスチャ ---------- */
 const texs = new Map();
 const FONT = R.FONT = '"Potta One","Hiragino Maru Gothic ProN","Noto Sans CJK JP","Noto Sans JP",sans-serif';
 R.tex = (key, w, h, draw) => { let t = texs.get(key); if (!t) { t = { w, h, draw, gen: -1, tex: null }; texs.set(key, t); } return t; };
+/* 中身が どんどん変わる絵(ホワイトボード)。t.g に描いて t.dirty=1 にすると、つぎに使うときに 送りなおす */
+R.dyn = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return { w, h, cv: c, g: c.getContext('2d'), gen: -1, tex: null, dirty: 1 }; };
+R.freeDyn = t => { if (t && t.gen === gen) gl.deleteTexture(t.tex); if (t) t.gen = -1; };
 function bindTex(t) {
+  t.u = R.t;
+  if (t.cv) {
+    if (t.gen !== gen) { t.tex = gl.createTexture(); t.gen = gen; t.dirty = 1; } gl.bindTexture(gl.TEXTURE_2D, t.tex);
+    if (t.dirty) { t.dirty = 0; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t.cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); } return;
+  }
   if (t.gen !== gen) {
     const c = document.createElement('canvas'); c.width = t.w; c.height = t.h; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; t.draw(g, t.w, t.h);
     t.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); t.gen = gen;
   } else gl.bindTexture(gl.TEXTURE_2D, t.tex);
 }
+/* 札や文字の絵が ふえすぎたら、しばらく使っていないものを すてる(また使うときに 描きなおす) */
+let swept = 0;
+const sweepTex = () => { if (R.t >= swept && R.t - swept < 8) return; swept = R.t; let n = 0; texs.forEach(t => { if (t.gen === gen) n++; }); if (n > 72) texs.forEach(t => { if (n > 48 && t.gen === gen && R.t - t.u > 30) { gl.deleteTexture(t.tex); t.tex = null; t.gen = -1; n--; } }); };
 R.refreshText = () => { texs.forEach(t => { if (t.gen === gen) { gl.deleteTexture(t.tex); t.gen = -1; } }); };
 /* 今の行列の XY 平面(手前向き)に貼る。地面には rx(-90°) してから */
 R.decal = (t, w, h, alpha, tint) => { decals.push({ t, m: m.slice(), w, h, a: alpha === undefined ? 1 : alpha, c: tint || null }); };
@@ -425,7 +440,7 @@ R.env = null;
 const ENV0 = { sun: [.45, .8, .4], sunC: '#fff2d8', sunK: 1.0, sky: '#9fb8e8', skyK: .55, gnd: '#8a7a70', gndK: .35, fog: [60, 160], fogC: '#bcd6f5', top: '#4b8fe0', mid: '#cfe8ff', bot: '#8fb7d8', stars: 0, clouds: 0, aurora: 0, disc: 0, sh: [0, 0, 0, 14] };
 R.setEnv = e => { R.env = Object.assign({}, ENV0, e || {}); };
 R.setEnv();
-R.begin = dt => { R.t += dt; R.reset(); for (const L of lists) for (const b of L) if (b) b.n = 0; cur = lists; noSh = 0; sprN = 0; statics.length = 0; decals.length = 0; lights.length = 0; shake = shake > .002 ? shake * Math.exp(-dt * 7) : 0; };
+R.begin = dt => { R.t += dt; sweepTex(); R.reset(); for (const L of lists) for (const b of L) if (b) b.n = 0; cur = lists; noSh = 0; sprN = 0; statics.length = 0; decals.length = 0; lights.length = 0; shake = shake > .002 ? shake * Math.exp(-dt * 7) : 0; };
 const ptr = off => { for (let i = 0; i < 6; i++) gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 96, off + i * 16); };
 function meshVao(me, vbo) {
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -443,9 +458,9 @@ R.end = () => {
   let off = 0; const batch = [[], [], []];
   lists.forEach((L, ps) => L.forEach((b, id) => { if (b && b.n) { big.set(b.a.subarray(0, b.n * 24), off); batch[ps].push({ id, n: b.n, off: off * 4 }); off += b.n * 24; } }));
   gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); if (tot) gl.bufferData(gl.ARRAY_BUFFER, big.subarray(0, tot), gl.DYNAMIC_DRAW);
-  const sb = [[], [], []]; statics.forEach(s => s.parts.forEach(p => sb[p.pass].push(p)));
-  const run = ps => {
-    for (const p of sb[ps]) { const me = meshes[p.id]; if (p.gen !== gen) { p.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.vbo); gl.bufferData(gl.ARRAY_BUFFER, p.a, gl.STATIC_DRAW); p.vao = meshVao(me, p.vbo); p.gen = gen; } gl.bindVertexArray(p.vao); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, p.n); drawn.inst += p.n; drawn.tri += p.n * me.g.count / 3; drawn.calls++; }
+  const sb = [[], [], []], ss = []; statics.forEach(s => s.parts.forEach(p => { sb[p.pass].push(p); if (!p.pass && !s.ns) ss.push(p); }));
+  const run = (ps, L) => {
+    for (const p of L || sb[ps]) { const me = meshes[p.id]; if (p.gen !== gen) { p.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.vbo); gl.bufferData(gl.ARRAY_BUFFER, p.a, gl.STATIC_DRAW); p.vao = meshVao(me, p.vbo); p.gen = gen; } gl.bindVertexArray(p.vao); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, p.n); drawn.inst += p.n; drawn.tri += p.n * me.g.count / 3; drawn.calls++; }
     for (const b of batch[ps]) { const me = meshes[b.id]; if (me.gen !== gen || !me.vao) me.vao = meshVao(me, dyn); gl.bindVertexArray(me.vao); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); ptr(b.off); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, b.n); drawn.inst += b.n; drawn.tri += b.n * me.g.count / 3; drawn.calls++; }
   };
   const E = R.env, sl = Math.hypot(...E.sun), sun = E.sun.map(v => v / sl);
@@ -456,7 +471,7 @@ R.end = () => {
     const [cx, cy, cz, r] = E.sh, D = r * 2.2 + 10, up = Math.abs(sun[1]) > .98 ? [0, 0, 1] : [0, 1, 0], b = look([cx + sun[0] * D, cy + sun[1] * D, cz + sun[2] * D], [cx, cy, cz], up);
     const nr = .5, fr = D * 2, or = new Float32Array([1 / r, 0, 0, 0, 0, 1 / r, 0, 0, 0, 0, 2 / (nr - fr), 0, 0, 0, (fr + nr) / (nr - fr), 1]); SM = mul4(or, b.v);
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFbo); gl.viewport(0, 0, R.shadowSize, R.shadowSize); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(P.sh.p); gl.uniformMatrix4fv(P.sh.u.uVP, false, SM);
-    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3); run(0); gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3); run(0, ss); gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const u = P.main.u; gl.useProgram(P.main.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uEye, cam.e); gl.uniform3fv(u.uSun, sun); gl.uniform3fv(u.uSunC, R.mul(E.sunC, E.sunK)); gl.uniform3fv(u.uSky, R.mul(E.sky, E.skyK)); gl.uniform3fv(u.uGnd, R.mul(E.gnd, E.gndK)); gl.uniform3fv(u.uFogC, C(E.fogC)); gl.uniform2fv(u.uFog, E.fog); gl.uniform1f(u.uT, R.t % 1000); gl.uniform1f(u.uShOn, shOn ? 1 : 0); gl.uniform1f(u.uPx, 1 / R.shadowSize); if (SM) gl.uniformMatrix4fv(u.uSMat, false, SM);

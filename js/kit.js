@@ -132,7 +132,7 @@ K.ground = o => {
 };
 K.env = (th, sh) => Object.assign({}, T[th].e, { sh: sh || [0, 0, 0, 13] });
 /* 降ってくるもの(雪・花びら・もみじ・火の粉) */
-K.fall = (th, dt, w = 13, z0 = -8, z1 = 7) => { const c = { snow: ['#ffffff', 1, -1.5, 24], sakura: ['#ffb9d2', 9, -1.0, 9], autumn: ['#f0762e', 9, -1.0, 8], lava: ['#ffa24a', 1, 1.7, 16], candy: ['#ffffff', 3, -.8, 5], bamboo: ['#a8dc7a', 9, -.9, 5] }[th]; if (!c || Math.random() > dt * c[3]) return; TW.FX.add({ x: U.rr(-w, w), y: c[2] > 0 ? 0 : 8, z: U.rr(z0, z1), vx: U.rr(-.7, .7), vy: c[2] * U.rr(.8, 1.2), vz: U.rr(-.2, .2), life: 5, s0: th === 'snow' ? .07 : .12, s1: th === 'lava' ? 0 : .08, col: c[0], k: c[1] === 9 ? 1 : c[1], a: .9, add: th === 'lava' ? 1 : 0, asp: c[1] === 9 ? 1.7 : 1, vr: 2 }); };
+K.fall = (th, dt, w = 13, z0 = -8, z1 = 7, cx = 0) => { const c = { snow: ['#ffffff', 1, -1.5, 24], sakura: ['#ffb9d2', 9, -1.0, 9], autumn: ['#f0762e', 9, -1.0, 8], lava: ['#ffa24a', 1, 1.7, 16], candy: ['#ffffff', 3, -.8, 5], bamboo: ['#a8dc7a', 9, -.9, 5] }[th]; if (!c || Math.random() > dt * c[3]) return; TW.FX.add({ x: cx + U.rr(-w, w), y: c[2] > 0 ? 0 : 8, z: U.rr(z0, z1), vx: U.rr(-.7, .7), vy: c[2] * U.rr(.8, 1.2), vz: U.rr(-.2, .2), life: 5, s0: th === 'snow' ? .07 : .12, s1: th === 'lava' ? 0 : .08, col: c[0], k: c[1] === 9 ? 1 : c[1], a: .9, add: th === 'lava' ? 1 : 0, asp: c[1] === 9 ? 1.7 : 1, vr: 2 }); };
 
 /* ---------- 文字で書いた部屋 ---------- */
 class Grid {

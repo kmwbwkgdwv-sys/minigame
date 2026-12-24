@@ -156,7 +156,7 @@ TW.rank = (cfg, v, TT) => {
 const M = TW.Match = { cur: null };
 M.start = cfg => {
   M.stop(); const d = TW.GAMES[cfg.id]; TW.Layout.setWant(d.orient || 'land'); H.reset(); H.show(true); I.block = false; document.getElementById('hud').classList.remove('spec');
-  R.lod = !/^(choux|flag|golf|quiz|taiko|sugo)$/.test(cfg.id); /* 遠くから見る種目では、小さい丸を軽い形にする */ const g = new d.cls(cfg); M.cur = g; g.init(); A.music(null); return g;
+  R.lod = !d.card && !/^(choux|flag|golf|quiz|taiko|sugo)$/.test(cfg.id); /* 遠くから見る種目では、小さい丸を軽い形にする */ const g = new d.cls(cfg); M.cur = g; g.init(); A.music(null); return g;
 };
 M.stop = () => { R.lod = false; if (M.cur) { M.cur.dispose(); if (M.cur.st) R.freeStatic(M.cur.st); M.cur = null; } H.show(false); I.onKey = I.onTap = I.onPtr = null; I.set('none'); };
 M.pads = g => { const see = !g.demo && !g.slots.includes(g.me); document.getElementById('hud').classList.toggle('spec', see); if (see) { I.set('none'); return; } /* 1対1を見ている人には ボタンを出さない */ const p = g.def.pad ? g.def.pad(g) : ['stick', null, null]; I.set(p[0], p[1], p[2], p[3]); };
@@ -164,6 +164,11 @@ M.tick = dt => {
   const g = M.cur; if (!g) return; const t = (TW.Net.now() - g.cfg.t0) / 1000; I.poll();
   /* すごろくは「よーい、はじめ」も「そこまで」も出さずに、ずっと続ける */
   if (g.def.flow) { if (g.cdn > 8) { g.cdn = 8; TW.App.hideCard(); } g.tick(dt); if (g.over && g.host && !g.sent && g.simT > g.W.ov.t + .35) { g.sent = true; TW.App.matchEnd(g); } return; }
+  /* カードゲームは 数えずに、席にすわったら すぐ配りはじめる */
+  if (g.def.card) {
+    if (t >= -4.2 && g.cdn > 8) { g.cdn = 8; TW.App.hideCard(); A.music(g.def.bgm); if (t < 2) A.play('whoosh'); } g.tick(dt); if (g.over && !g.ended) { g.ended = true; H.big('おしまい！', 'end'); A.play('fan'); A.music(null); H.vib(80); }
+    if (g.over && g.host && !g.sent && g.simT > g.W.ov.t + 3.4) { g.sent = true; TW.App.matchEnd(g); } return;
+  }
   if (t >= -3.4 && g.cdn > 3) { g.cdn = 3.5; TW.App.hideCard(); M.pads(g); }
   if (t >= -3 && t < 0) { const n = Math.ceil(-t); if (n < g.cdn) { g.cdn = n; H.big(String(n), 'num'); A.play('count'); } }
   if (t >= 0 && g.cdn > 0) { g.cdn = 0; if (t < 2) { H.big('はじめ！', 'go'); A.play('go'); } else H.big(''); if (g.def.bgm !== '') A.music(g.def.bgm || 'action'); }

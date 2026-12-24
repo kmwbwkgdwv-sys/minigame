@@ -4,7 +4,7 @@
 const TW = window.TW, U = TW.U, R = TW.R, L = TW.Layout, N = TW.Net, H = TW.HUD, A = TW.Audio, M = TW.Match, Mo = TW.Mo, FX = TW.FX, I = TW.Input;
 const $ = id => document.getElementById(id), clone = o => JSON.parse(JSON.stringify(o));
 const App = TW.App = { scr: '', g: null, hop: 0, bubs: [null, null, null, null], hops: [0, 0, 0, 0], manual: false, paused: 0 };
-App.prof = { nm: U.store.get('nm', ''), sp: U.store.get('sp', Math.floor(Math.random() * 10)) };
+App.prof = { nm: U.store.get('nm', ''), sp: U.store.get('sp', U.pick(Mo.all())) }; if (!Mo.SP[App.prof.sp]) App.prof.sp = 0;
 App.sel = Object.assign({ mode: 'ffa', lv: 1 }, U.store.get('sel', {}));
 App.mps = U.store.get('mps', {}); const lastMp = {}; /* 種目ごとにえらんだマップ(-1 か無し = おまかせ) */
 const MODES = { ffa: '個人戦', team: '2対2' }, LV = ['よわい', 'ふつう', 'つよい'];
@@ -27,7 +27,10 @@ App.show = s => {
   if (s === 'title') { A.music('matsuri'); syncTitle(); } if (s === 'lobby') { A.music('matsuri'); App.lobby(); } if (s === 'result') { A.music('result'); }
 };
 function syncTitle() { $('spN').textContent = Mo.SP[App.prof.sp].n; $('nm').value = App.prof.nm; }
-const pick = d => { App.prof.sp = (App.prof.sp + d + Mo.SP.length) % Mo.SP.length; App.hop = 1; U.store.set('sp', App.prof.sp); A.unlock(); A.play('pop'); syncTitle(); };
+/* キャラを一覧から えらぶ(タイトルとロビー) */
+App.setSp = k => { App.prof.sp = k; App.hop = 1; U.store.set('sp', k); if (N.online) { N.setMine({ sp: k }); if (N.mem[N.slot]) N.mem[N.slot].sp = k; App.hops[N.slot] = 1; } else App.hops[0] = 1; syncTitle(); if (App.scr === 'lobby') App.lobby(); };
+App.spModal = () => { const m = App.modal(awn({ cols: ['#ffc21a', '#ffffff'] }) + X + '<div class="in"><h3>キャラを えらぶ</h3><div class="spg">' + Mo.SP.map((s, i) => '<button data-k="' + i + '" class="' + (i === App.prof.sp ? 'on' : '') + '"><i>' + s.e + '</i>' + s.n + '</button>').join('') + '</div></div>', 'spm'); m.querySelectorAll('.spg button').forEach(b => { b.onclick = () => { A.unlock(); A.play('pop'); App.setSp(+b.dataset.k); App.closeModal(); }; }); };
+const pick = d => { A.unlock(); A.play('pop'); App.setSp((App.prof.sp + d + Mo.SP.length) % Mo.SP.length); };
 
 /* ---------- ロビー ---------- */
 App.slots = () => [0, 1, 2, 3].map(k => {
@@ -37,8 +40,8 @@ App.slots = () => [0, 1, 2, 3].map(k => {
 App.lobby = () => {
   if (App.scr !== 'lobby') return; const h = isHost(), sl = App.slots(), alone = sl.filter(Boolean).length < 2;
   $('codeBox').innerHTML = N.online ? '<div class="cd"><small>パーティーコード</small><b>' + N.code + '</b></div><button class="btn sm yel" id="bInv">さそう</button>' : ''; if (N.online) $('bInv').onclick = invite;
-  const sgT = App.tab === 'sugo', what = sgT ? 'マップ' : '屋台'; $('lobbyMsg').textContent = !N.online ? 'あそぶ' + what + 'をえらぼう' : h ? (alone ? 'コードを伝えて友だちをさそおう' : 'あそぶ' + what + 'をえらぼう') : 'やりたい' + what + 'をタップ！'; $('bCupL').hidden = sgT; $('lobby').classList.toggle('sgt1', sgT); $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === (sgT ? 'sugo' : 'mini')); b.onclick = () => { A.unlock(); A.play('ui'); App.tabGo(b.dataset.t); }; });
-  $('bLeave').textContent = N.online ? 'ぬける' : 'タイトルへ';
+  const sgT = App.tab === 'sugo', cdT = App.tab === 'card' || App.tab === 'talk', what = sgT ? 'マップ' : cdT ? 'ゲーム' : '屋台'; $('lobbyMsg').textContent = !N.online ? what + 'を えらぼう' : h ? (alone ? '友だちを さそおう' : what + 'を えらぼう') : 'やりたい' + what + 'をタップ！'; $('bCupL').hidden = sgT || cdT; $('lobby').classList.toggle('sgt1', sgT || cdT); $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === App.tab); b.onclick = () => { A.unlock(); A.play('ui'); App.tabGo(b.dataset.t); }; });
+  $('bLeave').textContent = N.online ? 'ぬける' : 'タイトルへ'; $('bSpL').textContent = Mo.SP[App.prof.sp].e;
   $('stamps').innerHTML = N.online ? STAMPS.slice(0, 6).map((s, i) => '<button data-s="' + i + '">' + s + '</button>').join('') : ''; $('stamps').querySelectorAll('button').forEach(b => b.onclick = () => { A.play('ui'); N.emote(+b.dataset.s + 1); });
   const box = $('stalls');
   if (sgT) {
@@ -47,6 +50,14 @@ App.lobby = () => {
       box.querySelectorAll('.bd').forEach(b => { b.onclick = () => { A.unlock(); A.play('ui'); App.mps.sugo = +b.dataset.b; U.store.set('mps', App.mps); App.openRule('sugo'); }; const im = b.querySelector('img'); im.onerror = () => { im.style.visibility = 'hidden'; }; }); $('bSH').onclick = () => { A.play('ui'); App.sugoHelp(); }; if (q) $('bSv').onclick = () => { A.unlock(); A.play('ui'); App.sugoLoad(); };
     }
     box.querySelectorAll('.bd .vt').forEach((v, i) => { const s = sl.map((m, k) => m && m.v === 100 + i ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; }); return;
+  }
+  if (cdT) {
+    const L2 = TW.CARDS.map((d, i) => [d, i]).filter(q => (q[0].tab || 'card') === App.tab);
+    if (box.dataset.k !== App.tab) {
+      box.dataset.k = App.tab; box.innerHTML = L2.map(([d, i]) => '<button class="stall cg" data-i="' + i + '" style="--c1:' + d.cols[0] + ';--c2:' + d.cols[1] + '"><span class="awn"></span><img class="pic" alt="" src="img/cd_' + d.id + '.jpg"><span class="nmx">' + d.n + '<small>' + d.sub + '</small></span><span class="vt"></span></button>').join('');
+      box.querySelectorAll('.cg').forEach(b => { b.onclick = () => { A.unlock(); A.play('ui'); App.openRule(TW.CARDS[+b.dataset.i].id); }; const im = b.querySelector('img'); im.onerror = () => { im.style.visibility = 'hidden'; }; });
+    }
+    box.querySelectorAll('.cg .vt').forEach((v, j) => { const s = sl.map((m, k) => m && m.v === VCD + L2[j][1] ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; }); return;
   }
   if (box.dataset.k !== 'mini') {
     box.dataset.k = 'mini';
@@ -58,7 +69,7 @@ App.lobby = () => {
   }
   box.querySelectorAll('.stall[data-i] .vt').forEach((v, i) => { const s = sl.map((m, k) => m && m.v === i ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; });
 };
-App.tab = U.store.get('tab', 'mini'); App.tabGo = t => { App.tab = t; U.store.set('tab', t); const b = $('stalls'); b.dataset.k = ''; b.scrollTop = 0; App.lobby(); };
+App.tab = U.store.get('tab', 'mini'); if (!['mini', 'sugo', 'card', 'talk'].includes(App.tab)) App.tab = 'mini'; App.tabGo = t => { App.tab = t; U.store.set('tab', t); const b = $('stalls'); b.dataset.k = ''; b.scrollTop = 0; App.lobby(); };
 App.crown = () => { const g = App.g; if (!g) return -1; const mx = Math.max(...g.tot); if (mx <= 0) return -1; const w = g.tot.filter(v => v === mx).length; return w > 1 ? -1 : g.tot.indexOf(mx); };
 function invite() {
   const url = /^http/.test(location.protocol) ? location.origin + location.pathname + '?r=' + N.code : '', text = 'てんやわんやパーティーで遊ぼう！ コードは ' + N.code; A.play('ui');
@@ -77,10 +88,13 @@ App.mpOf = d => { const v = App.mps[d.id]; return d.maps && v >= 0 && v < d.maps
  * ロビーで屋台を押すと開く。リーダーが「開始」を押すまで、プレイ映像とルールがくり返し流れる。
  * リーダーが開いているあいだは g.look を配って、全員の画面に同じ説明を出す。 */
 const HW = App.hw = { on: false, i: -1, fo: false, cup: null, t: 0, hide: '' }, OKV = 200, D = TW.Demo;
-const okv = i => i === 'sugo' ? 299 : OKV + i; /* 「わかった！」の番号 */
-const optOf = d => { App.opt = App.opt || {}; return d.getOpt ? d.getOpt() : d.opts ? App.opt : {}; };
+const VCD = 120, solo1 = d => !!(d.flow || d.card), okv = i => i === 'sugo' ? 299 : typeof i === 'string' ? 230 + TW.CARDS.findIndex(d => d.id === i) : OKV + i; /* 「わかった！」の番号。カードゲームの「やりたい」は 120から */
+App.copt = U.store.get('copt', {}); /* カードゲームの設定は 種目ごとに おぼえておく */
+const optOf = App.optOf = d => { App.opt = App.opt || {}; return d.getOpt ? d.getOpt() : d.card ? App.copt[d.id] || (App.copt[d.id] = {}) : d.opts ? App.opt : {}; };
+/* 設定で ルールが変わる種目は、その設定の説明にする */
+const howOf = App.howOf = (d, o) => { const t = TW.HOW[d.id], q = t.by && t.by(o || {}); return q ? Object.assign({}, t, q) : t; };
 /* いま画面に出ている設定(リーダーは自分の、ほかの人はリーダーの) */
-const lookNow = () => { const g = App.g || App.newG(), l = g.look, S = App.sel; if (HW.fo && l) return { mode: l.m, lv: l.lv, mp: l.mp, opt: l.o || {} }; if (HW.cup) return { mode: cupMode(HW.cup), lv: HW.cup.lv, mp: -1, opt: TW.GAMES[HW.i].cupOpt ? TW.GAMES[HW.i].cupOpt(HW.cup) : {} }; const d = TW.GAMES[HW.i], team = S.mode === 'team' && !d.flow; return { mode: d.flow ? 'ffa' : S.mode, lv: (team || d.flow) && S.lv < 0 ? 1 : S.lv, mp: App.mpOf(d), opt: optOf(d) }; };
+const lookNow = () => { const g = App.g || App.newG(), l = g.look, S = App.sel; if (HW.fo && l) return { mode: l.m, lv: l.lv, mp: l.mp, opt: l.o || {} }; if (HW.cup) return { mode: cupMode(HW.cup), lv: HW.cup.lv, mp: -1, opt: TW.GAMES[HW.i].cupOpt ? TW.GAMES[HW.i].cupOpt(HW.cup) : {} }; const d = TW.GAMES[HW.i], team = S.mode === 'team' && !solo1(d); return { mode: solo1(d) ? 'ffa' : S.mode, lv: (team || d.flow || d.all4) && S.lv < 0 ? 1 : S.lv, mp: App.mpOf(d), opt: optOf(d) }; };
 App.stall = i => App.openRule(i);
 App.openRule = (i, o = {}) => { HW.on = true; HW.i = i; HW.fo = !!o.fo; HW.cup = o.cup || null; HW.t = 0; HW.key = ''; App.open = i; App.closeModal(); App.open = i; ruleDraw(); share(); };
 App.closeRule = keep => { if (!HW.on) return; HW.on = false; HW.fo = false; HW.cup = null; App.open = null; D.close(); $('howto').hidden = true; $('howto').innerHTML = ''; if (A.cur !== 'matsuri' && App.scr === 'lobby') A.music('matsuri'); if (!keep) share(); };
@@ -91,19 +105,20 @@ const seg = (k, a, v) => '<div class="seg" data-k="' + k + '">' + a.map(q => '<b
 const keyChip = k => '<span><kbd class="' + (k[2] || '') + '">' + k[0] + '</kbd>' + k[1] + '</span>';
 /* すごろくの とちゅうの ミニゲームに出す札 */
 const sgInf = c => '<em>すごろく　ターン ' + c.t + '／' + c.tn + '</em>' + (c.k === 'vs' ? '<em class="hot">みんなで勝負！ 賞金 ' + c.pot + '枚</em>' : c.k === 'tag' ? '<em class="hot">かけ勝負！ 勝てば 1人 ' + Math.floor(c.pot / 2) + '枚</em>' : c.k === 'duel' ? '<em class="hot">かけ勝負！ 勝てば ' + c.pot + '枚</em>' : c.x > 1 ? '<em class="hot">コイン ' + c.x + '倍</em>' : '');
-function demoPl() { const sl = App.slots().filter(Boolean), me = sl.find(m => m.me) || prof(), used = [me.sp], sp = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(k => !used.includes(k)); return [{ nm: 'あなた', sp: me.sp, b: 0 }].concat([0, 1, 2].map(k => ({ nm: TW.CPUN[(k * 3 + 5) % 8], sp: sp[(k * 4 + 3) % sp.length], b: 1 }))); }
+function demoPl() { const sl = App.slots().filter(Boolean), me = sl.find(m => m.me) || prof(), used = [me.sp], sp = Mo.all().filter(k => !used.includes(k)); return [{ nm: 'あなた', sp: me.sp, b: 0 }].concat([0, 1, 2].map(k => ({ nm: TW.CPUN[(k * 3 + 5) % 8], sp: sp[(k * 4 + 3) % sp.length], b: 1 }))); }
 function ruleDraw() {
-  const d = TW.GAMES[HW.i], h = isHost(), q = lookNow(), team = q.mode === 'team', tx = TW.HOW[d.id], k = team ? 1 : 0, g = App.g || App.newG(), e = $('howto'), key = [HW.i, h, q.mode, q.lv, q.mp, JSON.stringify(q.opt), g.tm.join(), HW.fo, HW.cup ? HW.cup.i : '', L.touch].join('|');
+  const d = TW.GAMES[HW.i], h = isHost(), q = lookNow(), team = q.mode === 'team', tx = howOf(d, q.opt), k = team ? 1 : 0, g = App.g || App.newG(), e = $('howto'), key = [HW.i, h, q.mode, q.lv, q.mp, JSON.stringify(q.opt), g.tm.join(), HW.fo, HW.cup ? HW.cup.i : '', L.touch].join('|');
   if (HW.key !== key) {
     const nv = !e.firstChild || HW.g !== HW.i; HW.key = key; HW.kf = HW.kt = null; HW.g = HW.i; e.hidden = false; e.style.setProperty('--c1', d.cols[0]); e.style.setProperty('--c2', d.cols[1]); const sc = e.querySelector('.sc'), ro = e.querySelector('.hwo'), t0 = sc ? sc.scrollTop : 0, t1 = ro ? ro.scrollTop : 0;
-    const rules = '<div class="win"><b>かちかた</b><span>' + tx.w[k] + '</span></div><ol class="stp">' + tx.s.map(r => '<li><i>' + r[0] + '</i><span>' + (team && r[2] ? r[2] : r[1]) + '</span></li>').join('') + '</ol><div class="ctl">' + d.ctl(team, L.touch).map(keyChip).join('') + '</div>'; HW.tip = tx.tip[k];
+    const rules = '<div class="win"><b>かちかた</b><span>' + tx.w[k] + '</span></div><ol class="stp">' + tx.s.map(r => '<li><i>' + r[0] + '</i><span>' + (team && r[2] ? r[2] : r[1]) + '</span></li>').join('') + '</ol><div class="ctl">' + d.ctl(team, L.touch, q.opt || {}).map(keyChip).join('') + '</div>'; HW.tip = tx.tip[k];
     const mpN = d.maps ? (q.mp < 0 ? 'おまかせ' : d.maps[q.mp]) : '', lvN = q.lv < 0 ? 'なし' : LV[q.lv];
-    let op = ''; const cq = HW.cup || (g.look && g.look.cup ? g.cup : null); if (h && !HW.cup) op = '<div class="op1">' + (d.flow ? '' : seg('mode', [['ffa', '個人戦'], ['team', '2対2']], q.mode)) + '<span>CPU</span>' + seg('lv', (team || d.flow ? [] : [['-1', 'なし']]).concat(LV.map((t, n) => [n, t])), q.lv) + '</div>' + (d.maps && !d.flow ? '<div class="stpr"><button data-d="-1" aria-label="前へ">‹</button><b>' + (d.mapL || 'マップ') + '：' + mpN + '<small>' + (q.mp + 2) + '/' + (d.maps.length + 1) + '</small></b><button data-d="1" aria-label="次へ">›</button></div>' : '') + (d.opts ? '<div class="opt' + (d.flow ? ' sgo' : '') + '">' + d.opts(App.opt) + '</div>' : '');
-    else op = '<div class="inf">' + (cq && cq.sg ? sgInf(cq) : HW.cup || (g.look && g.look.cup) ? '<em>大会 ' + (HW.cup ? HW.cup.i + 1 : g.look.cup[0] + 1) + ' / ' + (HW.cup ? HW.cup.l.length : g.look.cup[1]) + '</em>' : '') + (h || HW.fo ? (d.flow ? '' : '<em class="md ' + q.mode + '">' + (cq && cq.k === 'duel' ? '1対1' : MODES[q.mode]) + '</em>') + '<em>CPU ' + lvN + '</em>' + (d.maps ? '<em>' + (d.mapL || 'マップ') + '：' + mpN + '</em>' : '') + (d.inf ? d.inf(q.opt) : '') + (d.cupNote && (HW.cup || (g.look && g.look.cup)) ? '<em>' + d.cupNote(cq) + '</em>' : '') : '') + '</div>';
-    e.innerHTML = awn(d) + '<header><h3>' + (d.flow ? 'すごろく<small>' + mpN + '</small>' : d.n) + '</h3>' + (d.help ? '<button class="btn sm" data-help>📖 マスと道具</button>' : '') + (HW.cup ? '' : '<button class="x" aria-label="閉じる">✕</button>') + '</header><div class="vid" id="vid"></div><div class="sc"><div class="rl">' + rules + '</div><div class="hwo">' + op + '<div class="tmr" id="hwT"></div></div></div><footer id="hwF"></footer>';
+    let op = ''; const cq = HW.cup || (g.look && g.look.cup ? g.cup : null); if (h && !HW.cup) op = '<div class="op1">' + (solo1(d) ? '' : seg('mode', [['ffa', '個人戦'], ['team', '2対2']], q.mode)) + '<span>CPU</span>' + seg('lv', (team || d.flow || d.all4 ? [] : [['-1', 'なし']]).concat(LV.map((t, n) => [n, t])), q.lv) + '</div>' + (d.maps && !d.flow ? '<div class="stpr"><button data-d="-1" aria-label="前へ">‹</button><b>' + (d.mapL || 'マップ') + '：' + mpN + '<small>' + (q.mp + 2) + '/' + (d.maps.length + 1) + '</small></b><button data-d="1" aria-label="次へ">›</button></div>' : '') + (d.opts ? '<div class="opt' + (d.flow ? ' sgo' : '') + (d.optc || '') + '">' + d.opts(optOf(d)) + '</div>' : '');
+    else op = '<div class="inf">' + (cq && cq.sg ? sgInf(cq) : HW.cup || (g.look && g.look.cup) ? '<em>大会 ' + (HW.cup ? HW.cup.i + 1 : g.look.cup[0] + 1) + ' / ' + (HW.cup ? HW.cup.l.length : g.look.cup[1]) + '</em>' : '') + (h || HW.fo ? (solo1(d) ? '' : '<em class="md ' + q.mode + '">' + (cq && cq.k === 'duel' ? '1対1' : MODES[q.mode]) + '</em>') + '<em>CPU ' + lvN + '</em>' + (d.maps ? '<em>' + (d.mapL || 'マップ') + '：' + mpN + '</em>' : '') + (d.inf ? d.inf(q.opt) : '') + (d.cupNote && (HW.cup || (g.look && g.look.cup)) ? '<em>' + d.cupNote(cq) + '</em>' : '') : '') + '</div>';
+    e.innerHTML = awn(d) + '<header><h3>' + (d.flow ? 'すごろく<small>' + mpN + '</small>' : d.n) + '</h3>' + (d.help ? '<button class="btn sm" data-help>' + (d.helpL || '📖 マスと道具') + '</button>' : '') + (HW.cup ? '' : '<button class="x" aria-label="閉じる">✕</button>') + '</header><div class="vid" id="vid"></div><div class="sc"><div class="rl">' + rules + '</div><div class="hwo">' + op + '<div class="tmr" id="hwT"></div></div></div><footer id="hwF"></footer>';
     const n0 = e.querySelector('.sc'), n1 = e.querySelector('.hwo'); if (!nv) { n0.scrollTop = t0; n1.scrollTop = t1; }
+    /* 設定が 下に続いているときの しるし */ const mo = () => { const y = L.rport ? n0 : n1; e.classList.toggle('more', y.scrollHeight - y.clientHeight - y.scrollTop > 10); }; n0.addEventListener('scroll', mo, { passive: true }); n1.addEventListener('scroll', mo, { passive: true }); mo(); requestAnimationFrame(mo);
     const re = () => { U.store.set('sel', App.sel); A.unlock(); A.play('ui'); ruleDraw(); share(); }; const x = e.querySelector('.x'); if (x) x.onclick = () => { A.play('back'); if (HW.fo && App.g && App.g.look) HW.hide = App.g.look.i + ':' + App.g.n; App.closeRule(); };
-    e.querySelectorAll('.seg[data-k="mode"] button').forEach(b => { b.onclick = () => { App.sel.mode = b.dataset.v; re(); }; }); e.querySelectorAll('.seg[data-k="lv"] button').forEach(b => { b.onclick = () => { App.sel.lv = +b.dataset.v; re(); }; }); e.querySelectorAll('.seg[data-o] button').forEach(b => { b.onclick = () => { if (d.setOpt) d.setOpt(b.parentNode.dataset.o, b.dataset.v); else App.opt[b.parentNode.dataset.o] = b.dataset.v; re(); }; }); const hb = e.querySelector('[data-help]'); if (hb) hb.onclick = () => { A.play('ui'); d.help(); };
+    e.querySelectorAll('.seg[data-k="mode"] button').forEach(b => { b.onclick = () => { App.sel.mode = b.dataset.v; re(); }; }); e.querySelectorAll('.seg[data-k="lv"] button').forEach(b => { b.onclick = () => { App.sel.lv = +b.dataset.v; re(); }; }); e.querySelectorAll('.seg[data-o] button').forEach(b => { b.onclick = () => { if (d.setOpt) d.setOpt(b.parentNode.dataset.o, b.dataset.v); else { optOf(d)[b.parentNode.dataset.o] = b.dataset.v; if (d.card) U.store.set('copt', App.copt); } re(); }; }); const hb = e.querySelector('[data-help]'); if (hb) hb.onclick = () => { A.play('ui'); d.help(); };
     e.querySelectorAll('.stpr button').forEach(b => { b.onclick = () => { const n = d.maps.length + 1, v = (App.mpOf(d) + 1 + (+b.dataset.d) + n) % n - 1; App.mps[d.id] = v; U.store.set('mps', App.mps); re(); }; });
     const dk = [d.id, q.mode, q.mp, JSON.stringify(q.opt)].join('|'); if (HW.dk !== dk || !D.on) { HW.dk = dk; clearTimeout(HW.tm); const go = () => { if (HW.on && $('vid')) D.open($('vid'), { id: d.id, mode: q.mode, mp: q.mp, opt: q.opt, pl: demoPl(), tm: [0, 0, 1, 1] }); }; if (nv || !D.on) go(); else { D.slot = $('vid'); D.place(); $('veil').classList.add('on'); HW.tm = setTimeout(go, 220); } } else { D.slot = $('vid'); D.place(); }
     HW.li = [...e.querySelectorAll('.stp li')]; HW.on1 = -1;
@@ -121,7 +136,7 @@ function ruleFoot() {
   if (HW.kf !== f + HW.key) {
     HW.kf = f + HW.key; F.innerHTML = f; const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; }; on('hQ', () => { A.play('ui'); if (HW.cup && HW.cup.sg) App.sugoMenu(); else App.cupMenu(); });
     on('bGo', () => { if (q.mode === 'ffa' && q.lv < 0 && sl.filter(Boolean).length < 2) { A.play('ng'); App.toast('CPUなしは2人からです。CPUを入れるか、友だちをさそってね'); return; } A.unlock(); A.play('ok'); const c = HW.cup; App.closeRule(true); App.start(d.id, q.mode, q.lv, q.opt, c); });
-    on('hO', () => { A.unlock(); A.play('ok'); N.setMine({ v: okv(HW.i) }); if (N.mem[N.slot]) N.mem[N.slot].v = okv(HW.i); ruleFoot(); }); on('bVote', () => { A.play('ok'); N.setMine({ v: d.flow ? 100 + Math.max(0, App.mpOf(d)) : HW.i }); N.emote(1); App.closeRule(); App.toast('「' + (d.flow ? d.maps[Math.max(0, App.mpOf(d))] : d.n) + '」をやりたい、と伝えました'); });
+    on('hO', () => { A.unlock(); A.play('ok'); N.setMine({ v: okv(HW.i) }); if (N.mem[N.slot]) N.mem[N.slot].v = okv(HW.i); ruleFoot(); }); on('bVote', () => { A.play('ok'); N.setMine({ v: d.flow ? 100 + Math.max(0, App.mpOf(d)) : d.card ? VCD + TW.CARDS.indexOf(d) : HW.i }); N.emote(1); App.closeRule(); App.toast('「' + (d.flow ? d.maps[Math.max(0, App.mpOf(d))] : d.n) + '」をやりたい、と伝えました'); });
   }
 }
 /* ルールの文を、映像に合わせて順番に光らせる */
@@ -148,7 +163,7 @@ App.cupDraw = (m, num, lv) => {
     const k = n >> 1, o = ids.map(id => [id, (CUPT[id] || .5) + r() * .9]).sort((a, b) => b[1] - a[1]).map(q => q[0]), h = k + (n % 2 && r() < .5 ? 1 : 0), P = { t: r.shuffle(o.slice(0, h)), f: r.shuffle(o.slice(h)) }; l = []; ms = '';
     while (l.length < n) { let c = r() < P.t.length / (P.t.length + P.f.length) ? 't' : 'f'; const e = ms.slice(-2); if (e === 'tt' || (e.length > 1 && P.f.length > P.t.length + 1)) c = 'f'; if (e === 'ff' || (e.length > 1 && P.t.length > P.f.length + 1 && e !== 'tt')) c = 't'; if (!P[c].length) c = c === 't' ? 'f' : 't'; l.push(P[c].pop()); ms += c; }
   }
-  const o3 = r.shuffle([0, 1, 2]); let j = 0; const tq = m === 'mix' ? [...ms].map(c => c === 't' ? o3[j++ % 3] : 0).join('') : '', used = App.slots().filter(Boolean).map(q => q.sp), cs = r.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(k => !used.includes(k))).slice(0, 4);
+  const o3 = r.shuffle([0, 1, 2]); let j = 0; const tq = m === 'mix' ? [...ms].map(c => c === 't' ? o3[j++ % 3] : 0).join('') : '', used = App.slots().filter(Boolean).map(q => q.sp), cs = r.shuffle(Mo.all().filter(k => !used.includes(k))).slice(0, 4);
   return { l, ms, tq, i: 0, dn: 0, sc: [0, 0, 0, 0], w: [0, 0, 0, 0], m, lv, cn: r.shuffle(TW.CPUN.slice()).slice(0, 4), cs };
 };
 /* 次の種目のルール説明へ */
@@ -165,14 +180,14 @@ App.cupMenu = () => {
 /* ---------- 種目をはじめる(リーダーの端末だけが呼ぶ) ---------- */
 App.start = (id, mode, lv, opt, cup) => {
   if (id === 'sugo') { App.sugoStart(opt || {}, lv, opt && opt.mp !== undefined ? +opt.mp : App.mpOf(TW.GAMES.sugo)); return; }
-  const g = clone(App.g || App.newG()), d = TW.GAMES[id], sl = App.slots(), cn = U.rng(Math.random() * 1e9).shuffle(TW.CPUN.slice()), used = sl.filter(Boolean).map(m => m.sp), cs = cup && cup.cs, sps = U.rng(Math.random() * 1e9).shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(k => !used.includes(k) && !(cs && cs.includes(k))));
+  const g = clone(App.g || App.newG()), d = TW.GAMES[id], sl = App.slots(), cn = U.rng(Math.random() * 1e9).shuffle(TW.CPUN.slice()), used = sl.filter(Boolean).map(m => m.sp), cs = cup && cup.cs, sps = U.rng(Math.random() * 1e9).shuffle(Mo.all().filter(k => !used.includes(k) && !(cs && cs.includes(k))));
   g.n = (g.n || 0) + 1; g.st = 'play'; g.id = id; g.mode = mode; g.lv = Math.max(0, lv); g.seed = Math.floor(Math.random() * 1e9); g.opt = d.pack ? d.pack(opt || {}) : {}; g.cup = cup || null;
   if (d.maps) { let v = opt && opt.mp !== undefined ? +opt.mp : cup ? -1 : App.mpOf(d); if (!(v >= 0 && v < d.maps.length)) { const n = d.maps.length, o = lastMp[id]; v = Math.floor(Math.random() * n); if (n > 1 && v === o) v = (v + 1 + Math.floor(Math.random() * (n - 1))) % n; } lastMp[id] = v; g.opt.mp = v; }
   g.res = null;
   g.pl = sl.map((m, k) => m ? { nm: m.nm, sp: m.sp, b: 0 } : (lv >= 0 || mode === 'team') ? { nm: cs ? cup.cn[k] : cn[k], sp: cs && !used.includes(cs[k]) ? cs[k] : sps.pop(), b: 1 } : null); if (cup && cup.k === 'duel') g.pl = g.pl.map((p, k) => k === cup.a || k === cup.b ? p : null); if (!(cup && cup.sg)) g.sg = null;
   g.t0 = Math.round(N.now() + 5800); g.look = null; App.setG(g);
 };
-App.again = () => { const g = App.g; App.start(g.id, g.mode, g.pl.some(p => p && p.b) || g.pl.every(Boolean) ? g.lv : -1, g.optRaw || App.opt, null); };
+App.again = () => { const g = App.g; App.start(g.id, g.mode, g.pl.some(p => p && p.b) || g.pl.every(Boolean) ? g.lv : -1, TW.GAMES[g.id].card ? Object.assign({}, g.opt, { mp: undefined }) : g.optRaw || App.opt, null); };
 App.onG = g => {
   const o = App.g; App.g = g; if (g.ver && g.ver !== TW.VERSION && !App.warned) { App.warned = 1; App.toast('アプリの版が友だちとちがいます。ページを読みこみ直してください', 6000); }
   if (g.st === 'lobby') { M.stop(); if (!HW.on && !(g.cup && g.cup.sg)) TW.SG.free(); /* すごろくの盤を かたづける */ if (TW.Edit && TW.Edit.on) TW.Edit.close(); App.show('lobby'); follow(g); if (HW.on) ruleDraw(); }
@@ -189,7 +204,7 @@ function begin(g) {
 function card(g) {
   const d = TW.GAMES[g.id], team = g.mode === 'team', c = $('card'), P = k => '<span class="pl"><i>' + Mo.SP[g.pl[k].sp].e + '</i>' + U.esc(g.pl[k].nm) + '</span>', sl = [0, 1, 2, 3].filter(k => g.pl[k]);
   const vs = team ? '<div class="vs"><span class="tm" style="--tc:' + TW.TEAMC[0][0] + '">' + sl.filter(k => g.tm[k] === 0).map(P).join('') + '</span><b class="x2">対</b><span class="tm" style="--tc:' + TW.TEAMC[1][0] + '">' + sl.filter(k => g.tm[k] === 1).map(P).join('') + '</span></div>' : '<div class="vs">' + sl.map(k => '<span class="tm" style="--tc:' + TW.FFA[k] + '">' + P(k) + '</span>').join('') + '</div>';
-  c.innerHTML = '<div class="sheet spl">' + awn(d) + '<div class="in" style="--c1:' + d.cols[0] + '"><h3>' + d.n + '</h3><p>' + MODES[g.mode] + (g.cup ? g.cup.sg ? '　すごろく ターン' + g.cup.t : '　大会 ' + (g.cup.i + 1) + '/' + g.cup.l.length : '') + (d.maps && g.opt ? '　' + (d.mapL || 'マップ') + '：' + d.maps[g.opt.mp || 0] : '') + '</p>' + (L.rot ? '<div class="turn"><i></i>スマホを横向きに持ってね</div>' : '') + vs + '</div></div>'; c.hidden = false;
+  c.innerHTML = '<div class="sheet spl">' + awn(d) + '<div class="in" style="--c1:' + d.cols[0] + '"><h3>' + d.n + '</h3><p>' + (d.card ? '' : MODES[g.mode]) + (g.cup ? g.cup.sg ? '　すごろく ターン' + g.cup.t : '　大会 ' + (g.cup.i + 1) + '/' + g.cup.l.length : '') + (d.maps && g.opt ? '　' + (d.mapL || 'マップ') + '：' + d.maps[g.opt.mp || 0] : '') + '</p>' + (L.rot ? '<div class="turn"><i></i>スマホを横向きに持ってね</div>' : '') + vs + '</div></div>'; c.hidden = false;
 }
 App.hideCard = () => { $('card').hidden = true; $('card').innerHTML = ''; };
 
@@ -203,11 +218,11 @@ App.matchEnd = m => {
 App.toLobby = () => { const g = clone(App.g); if (g.cup && g.cup.m === 'mix') g.tm = PAIRS[0].slice(); g.st = 'lobby'; g.cup = null; g.res = null; g.look = null; if (g.sg) { g.sg = null; g.tm = PAIRS[0].slice(); } App.setG(g); if (N.online) N.setMine({ v: -1 }); };
 function result(g) {
   const r = g.res, d = TW.GAMES[g.id], sl = [0, 1, 2, 3].filter(k => g.pl[k]).sort((a, b) => r.rank[a] - r.rank[b]), w = sl.filter(k => r.rank[k] === 0), h = isHost(), sg = r.sg && g.cup, sf = r.fin === 2, cup = sg ? null : g.cup, lastCup = cup && cup.i >= cup.l.length - 1;
-  const ttl = sf ? (r.tie ? '優勝は引き分け！' : g.pl[w[0]].nm + ' の 優勝！') : r.fin ? (r.tie ? '総合優勝は引き分け！' : g.mode === 'team' ? TW.TEAMN[g.tm[w[0]]] + 'が総合優勝！' : g.pl[w[0]].nm + ' が総合優勝！') : r.tie ? '引き分け！' : g.mode === 'team' ? TW.TEAMN[g.tm[w[0]]] + 'の勝ち！' : g.pl[w[0]].nm + ' の勝ち！';
+  const ttl = d.coop ? r.nt : sf ? (r.tie ? '優勝は引き分け！' : g.pl[w[0]].nm + ' の 優勝！') : r.fin ? (r.tie ? '総合優勝は引き分け！' : g.mode === 'team' ? TW.TEAMN[g.tm[w[0]]] + 'が総合優勝！' : g.pl[w[0]].nm + ' が総合優勝！') : r.tie ? '引き分け！' : g.mode === 'team' ? TW.TEAMN[g.tm[w[0]]] + 'の勝ち！' : g.pl[w[0]].nm + ' の勝ち！';
   const unit = v => sf ? v + '枚' : r.fin ? v + 'pt' : d.score ? d.score(v, g.mode === 'team') : v + '点';
-  $('result').innerHTML = '<div class="rs">' + awn(r.fin ? CUPC : d) + '<div class="in">' + (sg ? '<p class="cno">すごろく　ターン ' + sg.t + '／' + sg.tn + (sg.x > 1 ? '　コイン ' + sg.x + '倍' : '') + '</p>' : sf ? '<p class="cno">' + TW.SG.BOARDS[g.sg.b].n + '　' + g.sg.tn + 'ターン</p>' : '') + (cup ? '<p class="cno">' + (r.fin ? '大会 ' + cup.dn + '種目の合計' : '大会 ' + (cup.i + 1) + ' / ' + cup.l.length) + '</p>' : '') + '<h3>' + U.esc(ttl) + '</h3>' + (r.team && !r.fin && d.team !== 0 ? '<p class="tsc"><b style="--c:' + TW.TEAMC[0][0] + '">' + (d.tscore ? d.tscore(r.team[0]) : r.team[0]) + '</b>対<b style="--c:' + TW.TEAMC[1][0] + '">' + (d.tscore ? d.tscore(r.team[1]) : r.team[1]) + '</b></p>' : '') + (r.nt ? '<p style="margin-bottom:.6rem;font-size:1.3rem">' + U.esc(r.nt) + '</p>' : '')
+  $('result').innerHTML = '<div class="rs">' + awn(r.fin ? CUPC : d) + '<div class="in">' + (sg ? '<p class="cno">すごろく　ターン ' + sg.t + '／' + sg.tn + (sg.x > 1 ? '　コイン ' + sg.x + '倍' : '') + '</p>' : sf ? '<p class="cno">' + TW.SG.BOARDS[g.sg.b].n + '　' + g.sg.tn + 'ターン</p>' : '') + (cup ? '<p class="cno">' + (r.fin ? '大会 ' + cup.dn + '種目の合計' : '大会 ' + (cup.i + 1) + ' / ' + cup.l.length) + '</p>' : '') + '<h3>' + U.esc(ttl) + '</h3>' + (r.team && !r.fin && d.team !== 0 ? '<p class="tsc"><b style="--c:' + TW.TEAMC[0][0] + '">' + (d.tscore ? d.tscore(r.team[0]) : r.team[0]) + '</b>対<b style="--c:' + TW.TEAMC[1][0] + '">' + (d.tscore ? d.tscore(r.team[1]) : r.team[1]) + '</b></p>' : '') + (r.nt && !d.coop ? '<p style="margin-bottom:.6rem;font-size:1.3rem">' + U.esc(r.nt) + '</p>' : '')
     + sl.map(k => '<div class="row' + (k === N.slot ? ' me' : '') + '" style="--c:' + TW.colOf(g, k) + '"><span class="rk">' + (r.rank[k] + 1) + '</span><span class="ic">' + Mo.SP[g.pl[k].sp].e + '</span><span class="nn">' + U.esc(g.pl[k].nm) + '</span><span class="sc">' + unit(r.v[k]) + '</span><span class="pt">' + (sg ? '<b class="cn">＋' + r.pts[k] + '</b><small>計' + sg.sc[k] + '枚</small>' : sf ? '<small class="sfw">📦' + g.sg.P[k].st[6] + '　🎪' + g.sg.P[k].st[0] + '勝</small>' : r.fin ? (cup && cup.w ? '<small>1位 ' + cup.w[k] + '回</small>' : '') : '+' + r.pts[k] + '<small>計' + (cup ? cup.sc[k] : g.tot[k]) + 'pt</small>') + '</span></div>').join('') + (d.resHtml && r.ex && !r.fin ? d.resHtml(g) : '') + '</div><div class="foot">'
-    + (sg ? (h ? '<button class="btn sm" id="rK">メニュー</button><button class="btn sm red" id="rB">すごろくへ もどる</button>' : '<p>リーダーが すごろくへ もどります</p>') : h ? (cup && !r.fin ? '<button class="btn sm" id="rM">大会メニュー</button><button class="btn sm red" id="rN">' + (lastCup ? '総合結果を見る' : 'つぎの屋台へ') + '</button>' : r.fin ? (sf ? '<button class="btn sm" id="rR">もう一回</button>' : '') + '<button class="btn sm red" id="rL">ロビーへ</button>' : (d.long && g.opt && g.opt.ed ? '<button class="btn sm" id="rE">コースを直す</button>' : '') + '<button class="btn sm" id="rA">もう一回</button><button class="btn sm red" id="rL">屋台をえらぶ</button>') : (cup && !r.fin ? '<p>リーダーが つぎの屋台へ すすめます</p>' : '<p>リーダーがつぎを選んでいます</p><button class="btn sm" id="rS">もう一回！</button>')) + '</div></div>';
+    + (sg ? (h ? '<button class="btn sm" id="rK">メニュー</button><button class="btn sm red" id="rB">すごろくへ もどる</button>' : '<p>リーダーが すごろくへ もどります</p>') : h ? (cup && !r.fin ? '<button class="btn sm" id="rM">大会メニュー</button><button class="btn sm red" id="rN">' + (lastCup ? '総合結果を見る' : 'つぎの屋台へ') + '</button>' : r.fin ? (sf ? '<button class="btn sm" id="rR">もう一回</button>' : '') + '<button class="btn sm red" id="rL">ロビーへ</button>' : (d.long && g.opt && g.opt.ed ? '<button class="btn sm" id="rE">コースを直す</button>' : '') + '<button class="btn sm" id="rA">もう一回</button><button class="btn sm red" id="rL">' + (d.card ? 'ほかのゲームへ' : '屋台をえらぶ') + '</button>') : (cup && !r.fin ? '<p>リーダーが つぎの屋台へ すすめます</p>' : '<p>リーダーがつぎを選んでいます</p><button class="btn sm" id="rS">もう一回！</button>')) + '</div></div>';
   const cl = (id, f) => { const b = $(id); if (b) b.onclick = () => { A.play('ok'); f(); }; };
   cl('rL', App.toLobby); cl('rA', App.again); cl('rS', () => { N.emote(4); App.toast('「もう一回！」と伝えました'); }); cl('rE', () => { const q = clone(App.g); q.st = 'edit'; App.setG(q); });
   cl('rR', () => { const q = g.sg; App.sugoStart({ tn: q.tn, bn: q.bn, v: q.v }, q.lv, q.b); }); cl('rN', App.cupGo); cl('rM', App.cupMenu); cl('rB', App.sugoBack); cl('rK', App.sugoMenu);
@@ -223,14 +238,14 @@ App.settings = () => {
 App.quality = q => { R.quality = q; U.store.set('q', q); R.scale = q === 'lo' ? .9 : Math.min(window.devicePixelRatio || 1, q === 'hi' ? 2.5 : 2); R.maxScale = Math.min(window.devicePixelRatio || 1, 2); R.setShadowSize(q === 'lo' ? 512 : q === 'hi' ? 2048 : L.touch ? 1024 : 2048); R.resize(); };
 App.menu = () => {
   const g = M.cur; if (!g) return; if (!N.online) { App.paused = App.paused || N.now(); I.block = true; } if (g.def.flow) { App.sugoMenu(); return; } const d = g.def, h = isHost();
-  App.modal(awn(d) + '<div class="in" style="--c1:' + d.cols[0] + '"><h3>' + d.n + '</h3><ul class="rules">' + [TW.HOW[d.id].w[g.team ? 1 : 0]].concat(TW.HOW[d.id].s.map(r => g.team && r[2] ? r[2] : r[1])).map(t => '<li>' + t + '</li>').join('') + '</ul><div class="mbtn"><button class="btn red" id="mC">つづける</button><button class="btn" id="mS">設定</button>' + (h ? g.cfg.cup ? '<button class="btn" id="mU">' + (g.cfg.cup.sg ? 'すごろくの メニュー' : '大会メニュー') + '</button>' : '<button class="btn" id="mL">この種目をやめて屋台へ</button>' : '') + (N.online ? '<button class="btn" id="mQ">パーティーをぬける</button>' : '') + '</div></div>');
+  App.modal(awn(d) + '<div class="in" style="--c1:' + d.cols[0] + '"><h3>' + d.n + '</h3><ul class="rules">' + [howOf(d, g.cfg.opt).w[g.team ? 1 : 0]].concat(howOf(d, g.cfg.opt).s.map(r => g.team && r[2] ? r[2] : r[1])).map(t => '<li>' + t + '</li>').join('') + '</ul><div class="mbtn"><button class="btn red" id="mC">つづける</button><button class="btn" id="mS">設定</button>' + (h ? g.cfg.cup ? '<button class="btn" id="mU">' + (g.cfg.cup.sg ? 'すごろくの メニュー' : '大会メニュー') + '</button>' : '<button class="btn" id="mL">' + (d.card ? 'やめて ロビーへ' : 'この種目をやめて屋台へ') + '</button>' : '') + (N.online ? '<button class="btn" id="mQ">パーティーをぬける</button>' : '') + '</div></div>');
   $('mC').onclick = App.closeModal; $('mS').onclick = () => { App.settings(); $('sOk').onclick = App.menu; }; if ($('mL')) $('mL').onclick = () => { App.closeModal(); App.toLobby(); }; if ($('mU')) $('mU').onclick = () => { A.play('ui'); if (g.cfg.cup.sg) App.sugoMenu(); else App.cupMenu(); }; if ($('mQ')) $('mQ').onclick = () => { App.closeModal(); quit(); };
 };
 App.quit = () => quit();
 function quit() { if (TW.Edit && TW.Edit.on) TW.Edit.close(); M.stop(); N.leave(); App.g = null; App.show('title'); }
 
 /* ---------- 参加・作成 ---------- */
-function hello() { App.prof.nm = $('nm').value.trim().slice(0, 8); U.store.set('nm', App.prof.nm); App.hops = [0, 0, 0, 0]; }
+function hello() { App.prof.nm = $('nm').value.trim().slice(0, 8); U.store.set('nm', App.prof.nm); U.store.set('sp', App.prof.sp); App.hops = [0, 0, 0, 0]; }
 async function make() { hello(); A.unlock(); A.play('ok'); wait('パーティーを作っています…'); try { await N.create(prof()); App.closeModal(); App.show('lobby'); } catch (e) { N.leave(true); fail(e); } }
 function wait(t) { App.modal(awn({ cols: ['#ffc21a', '#ffffff'] }) + '<div class="in"><h3>' + t + '</h3><p style="padding:.6rem 0 1.4rem">少しだけまってね</p></div>'); App.sticky = true; }
 function fail(e) { console.warn('net', e); A.play('ng'); App.sticky = false; App.modal(awn({ cols: ['#e5352d', '#ffffff'] }) + X + '<div class="in"><h3>つながりませんでした</h3><p style="margin:.8rem 0">' + U.esc(N.explain(e)) + '</p></div><div class="foot"><button class="btn sm" id="fO">ひとりで遊ぶ</button><button class="btn sm red" id="fC">もどる</button></div>'); $('fC').onclick = App.closeModal; $('fO').onclick = () => { App.closeModal(); solo(); }; }
@@ -250,7 +265,7 @@ N.cb = {
 };
 
 /* ---------- 毎フレーム ---------- */
-let last = 0, errs = 0;
+let last = 0, errs = 0, chk = 0;
 App.step = (dt, draw = true) => {
   if (App.hop > 0) App.hop = Math.max(0, App.hop - dt * 1.9); App.hops = App.hops.map(v => Math.max(0, v - dt));
   N.tick(M.cur); if (App.scr === 'game' && M.cur) { if (!App.paused) M.tick(dt); if (!M.cur) return; if (draw) { R.begin(App.paused ? 0 : dt); M.draw(App.paused ? 0 : dt); R.end(); } }
@@ -259,15 +274,15 @@ App.step = (dt, draw = true) => {
   else if (draw && App.scr) { const g = App.g; if (App.scr === 'result' && !(g && g.res)) return; R.begin(dt); TW.Scene.draw(App.scr, dt, App.scr === 'title' ? { sp: App.prof.sp, hop: App.hop } : App.scr === 'lobby' ? { slots: App.slots(), crown: App.crown(), tot: g && g.tot.some(Boolean) ? g.tot : null } : (App.resO = App.resO && App.resO.g === g ? App.resO : { g })); R.end(); }
 };
 function frame(ts) {
-  requestAnimationFrame(frame); const dt = Math.min(.1, (ts - last) / 1000 || .016); last = ts; if (App.manual) return;
+  requestAnimationFrame(frame); const dt = Math.min(.1, (ts - last) / 1000 || .016); last = ts; if (ts > chk) { chk = ts + 400; L.check(); } if (App.manual) return;
   R.autoQuality(dt * 1000); /* 解像度を変えると画面が一度消えるので、必ず描く前に */
   try { App.step(dt); errs = Math.max(0, errs - .02); } catch (e) { console.error(e); App.lastErr = e; if (++errs > 40) { errs = 0; App.toast('うまく動かなかったので、ロビーにもどります'); if (App.scr === 'game') { M.stop(); if (isHost()) App.toLobby(); } } }
 }
 function boot() {
-  L.on(() => { if (R.gl) R.resize(); if (HW.on) { D.place(); requestAnimationFrame(D.place); ruleFoot(); } if (M.cur && App.scr === 'game' && $('card').hidden) M.pads(M.cur); }); L.apply(); window.addEventListener('resize', L.apply); window.addEventListener('orientationchange', () => { setTimeout(L.apply, 80); setTimeout(L.apply, 400); });
+  L.on(() => { if (R.gl) R.resize(); if (HW.on) { D.place(); requestAnimationFrame(D.place); ruleFoot(); } if (M.cur && App.scr === 'game' && $('card').hidden) I.relay(); }); L.apply(); window.addEventListener('resize', L.apply); window.addEventListener('orientationchange', () => { setTimeout(L.apply, 80); setTimeout(L.apply, 400); });
   if (!R.init($('gl'))) { $('boot').innerHTML = '<p>この端末(ブラウザ)では3D表示が使えないため遊べません。<br>新しい Safari か Chrome でひらいてください。</p>'; return; }
   App.quality(U.store.get('q', 'auto')); I.init(); if (document.fonts && document.fonts.ready) { document.fonts.ready.then(() => R.refreshText()); try { document.fonts.load('20px "Potta One"', 'てんやわ').then(() => R.refreshText()).catch(() => {}); } catch (e) { /* */ } }
-  $('spL').onclick = () => pick(-1); $('spR').onclick = () => pick(1); $('nm').onchange = hello; $('bMake').onclick = make; $('bJoin').onclick = () => { A.play('ui'); App.joinModal(); }; $('bSolo').onclick = solo; $('bSetT').onclick = $('bSetL').onclick = () => { A.unlock(); A.play('ui'); App.settings(); }; $('bLeave').onclick = () => { A.play('back'); quit(); }; $('menuBtn').onclick = () => { A.play('ui'); App.menu(); };
+  $('spL').onclick = () => pick(-1); $('spR').onclick = () => pick(1); $('spB').onclick = $('bSpL').onclick = () => { A.unlock(); A.play('ui'); App.spModal(); }; $('nm').onchange = hello; $('bMake').onclick = make; $('bJoin').onclick = () => { A.play('ui'); App.joinModal(); }; $('bSolo').onclick = solo; $('bSetT').onclick = $('bSetL').onclick = () => { A.unlock(); A.play('ui'); App.settings(); }; $('bLeave').onclick = () => { A.play('back'); quit(); }; $('menuBtn').onclick = () => { A.play('ui'); App.menu(); };
   document.addEventListener('pointerdown', A.unlock, { passive: true }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault()); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!N.online && App.scr === 'game' && M.cur && !App.paused && !App.manual) App.menu(); } else if (App.scr === 'game') wake(); });
   document.addEventListener('keydown', e => { if (e.code === 'Escape') { if (!$('modal').hidden) { if (!App.sticky) App.closeModal(); } else if (HW.on) { const x = $('howto').querySelector('.x'); if (x) x.click(); } else if (App.scr === 'game') App.menu(); } if (e.code === 'Enter' && HW.on && $('modal').hidden && !(document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.id !== 'bGo')) { const b = $('bGo') || $('hO'); if (b && !b.disabled) b.click(); } });
   App.show('title'); requestAnimationFrame(frame); setTimeout(() => $('boot').classList.add('off'), 250);

@@ -9,36 +9,53 @@ let ta = false, tb = false, tc = false;
 const RAD = () => L.rem * 5.4;
 
 I.set = (layout, la, lb, lc) => {
-  I.layout = layout; I.hasC = !!lc; I.reset();
+  /* 画面の大きさや向きが変わっただけなら、押している指をそのまま使いつづける(ここでリセットすると、指を置き直すまで動けなくなる) */
+  const lb0 = I.lab; if (I.layout === layout && lb0 && lb0[0] === la && lb0[1] === lb && lb0[2] === lc) { relay(); return; }
+  /* とちゅうで 役が変わって ボタンの名前だけ変わるときも、スティックの指は はなさない */
+  const keep = I.layout === layout; I.layout = layout; I.hasC = !!lc; if (keep) { ta = tb = tc = false; I.ap = I.bp = I.cp = false; } else I.reset();
   const pad = $('pad'); if (!pad) return; pad.className = 'pad-' + layout;
   [['btnA', la], ['btnB', lb], ['btnC', lc]].forEach(([k, t]) => { const e = $(k); e.style.display = t ? '' : 'none'; if (t) e.querySelector('b').textContent = t; }); I.lab = [la, lb, lc];
   $('stick').style.display = layout === 'stick' || layout === 'twin' ? '' : 'none'; $('aim').style.display = layout === 'twin' || layout === 'aim' ? '' : 'none';
-  hint(); pose($('stick'), st, true); pose($('aim'), am, true);
+  if (keep) relay(); else { hint(); pose($('stick'), st, true); pose($('aim'), am, true); }
 };
 function hint() { [['btnA', 'A', 'スペース'], ['btnB', 'B', 'Kキー'], ['btnC', 'C', 'Lキー']].forEach(([k, t, m]) => { $(k).querySelector('i').textContent = L.touch ? t : m; }); }
-I.reset = () => { st.id = am.id = null; st.x = st.y = am.x = am.y = 0; ta = tb = tc = false; I.ap = I.bp = I.cp = false; I.keys = {}; I.mouse.down = false; ['btnA', 'btnB', 'btnC'].forEach(k => $(k) && $(k).classList.remove('on')); };
+/* 向きや大きさが変わった: 今の傾きのまま、つぎに指が動いた所を 新しい中心にする */
+function relay() { hint(); for (const [s, k] of [[st, 'stick'], [am, 'aim']]) { s.re = s.id !== null; pose($(k), s, s.id === null); } }
+I.relay = relay;
+I.reset = () => { lost(); st.id = am.id = null; st.x = st.y = am.x = am.y = 0; ta = tb = tc = false; I.ap = I.bp = I.cp = false; I.keys = {}; I.mouse.down = false; ['btnA', 'btnB', 'btnC'].forEach(k => $(k) && $(k).classList.remove('on')); };
 function pose(el, s, home) { if (!el) return; if (home || s.id === null) { el.style.left = ''; el.style.top = ''; el.classList.remove('on'); } else { el.style.left = s.bx + 'px'; el.style.top = s.by + 'px'; el.classList.add('on'); } el.firstElementChild.style.transform = 'translate(' + (s.x * RAD() * .62).toFixed(1) + 'px,' + (-s.y * RAD() * .62).toFixed(1) + 'px)'; }
-function mv(s, p) { let dx = (p.x - s.bx) / RAD(), dy = (p.y - s.by) / RAD(); const l = Math.hypot(dx, dy); if (l > 1) { /* 指が離れたら台座がついてくる */ s.bx += (dx - dx / l) * RAD(); s.by += (dy - dy / l) * RAD(); dx /= l; dy /= l; } s.x = l < .13 ? 0 : dx; s.y = l < .13 ? 0 : -dy; }
+function mv(s, p) { if (s.re) { s.re = false; s.bx = p.x - s.x * RAD(); s.by = p.y + s.y * RAD(); } let dx = (p.x - s.bx) / RAD(), dy = (p.y - s.by) / RAD(); const l = Math.hypot(dx, dy); if (l > 1) { /* 指が離れたら台座がついてくる */ s.bx += (dx - dx / l) * RAD(); s.by += (dy - dy / l) * RAD(); dx /= l; dy /= l; } s.x = l < .13 ? 0 : dx; s.y = l < .13 ? 0 : -dy; }
+
+/* 種目が自分で受けとった指(ゴルフ・カードの机など)。見失ったら「はなした」と伝える */
+const own = new Map();
+function lost(but) { for (const [id, p] of [...own]) { if (id === but) continue; own.delete(id); if (I.onPtr) I.onPtr('up', p, { pointerId: id, pointerType: 'touch', type: 'pointercancel', button: 0, timeStamp: performance.now() }); } }
+/* 画面にふれている指が1本もない(はず)ときに、残っている指の情報を片づける */
+function clean(but) { lost(but); for (const [s, k] of [[st, 'stick'], [am, 'aim']]) if (s.id !== null && s.id !== but) { s.id = null; s.x = s.y = 0; pose($(k), s); } if (ta || tb || tc) { ta = tb = tc = false; ['btnA', 'btnB', 'btnC'].forEach(k => $(k).classList.remove('on')); } }
+/* この指を スティックにする */
+function grab(s, k, e, p) { s.id = e.pointerId; s.bx = p.x; s.by = p.y; s.x = s.y = 0; s.re = false; pose($(k), s); }
+const zone = p => I.layout === 'stick' ? (p.x > L.w * .62 ? '' : 's') : I.layout === 'twin' ? (p.x < L.w * .5 ? 's' : 'a') : I.layout === 'aim' ? 'a' : '';
 
 I.init = () => {
   const T = $('touch');
+  window.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && e.isPrimary) clean(e.pointerId); }, true);
+  const fin = e => { if (!e.touches.length) clean(); }; window.addEventListener('touchend', fin, { passive: true }); window.addEventListener('touchcancel', fin, { passive: true });
   T.addEventListener('pointerdown', e => {
     const p = L.pt(e); TW.Audio.unlock(); if (I.block) return;
-    if (I.onPtr && I.onPtr('down', p, e)) { try { T.setPointerCapture(e.pointerId); } catch (x) { /* */ } return; }
+    if (I.onPtr && I.onPtr('down', p, e)) { if (e.pointerType !== 'mouse') own.set(e.pointerId, p); try { T.setPointerCapture(e.pointerId); } catch (x) { /* */ } return; }
     if (e.pointerType === 'mouse') { I.mouse.x = p.x; I.mouse.y = p.y; if (e.button === 0) { I.mouse.down = true; if (I.onTap) I.onTap(p); } return; }
     if (!L.touch) { L.touch = true; L.apply(); I.set(I.layout, ...(I.lab || [])); }
     if (I.onTap) I.onTap(p);
-    const left = p.x < L.w * .5, two = I.layout === 'twin', aim = I.layout === 'aim';
-    if ((I.layout === 'stick' || (two && left)) && st.id === null) { if (I.layout === 'stick' && p.x > L.w * .62) return; st.id = e.pointerId; st.bx = p.x; st.by = p.y; st.x = st.y = 0; pose($('stick'), st); }
-    else if (((two && !left) || aim) && am.id === null) { am.id = e.pointerId; am.bx = p.x; am.by = p.y; am.x = am.y = 0; pose($('aim'), am); }
+    /* 新しくふれた指を いつも優先する。前の指が どこかで消えていても、かならず動かせる */
+    const z = zone(p); if (!z) return; if (z === 's') grab(st, 'stick', e, p); else grab(am, 'aim', e, p);
     try { T.setPointerCapture(e.pointerId); } catch (x) { /* */ }
   });
   T.addEventListener('pointermove', e => {
-    const p = L.pt(e); if (I.onPtr && I.onPtr('move', p, e)) return;
+    const p = L.pt(e); if (own.has(e.pointerId)) own.set(e.pointerId, p); if (I.onPtr && I.onPtr('move', p, e)) return;
     if (e.pointerType === 'mouse') { I.mouse.x = p.x; I.mouse.y = p.y; I.mouse.moved = performance.now(); return; }
     if (e.pointerId === st.id) { mv(st, p); pose($('stick'), st); } else if (e.pointerId === am.id) { mv(am, p); pose($('aim'), am); }
+    else if (!I.block && !own.has(e.pointerId)) { /* はじまる前から 置いてあった指も、動かせば つかめる */ const z = zone(p); if (z === 's' && st.id === null) grab(st, 'stick', e, p); else if (z === 'a' && am.id === null) grab(am, 'aim', e, p); }
   });
-  const up = e => { if (I.onPtr) I.onPtr('up', L.pt(e), e); if (e.pointerType === 'mouse') I.mouse.down = false; if (e.pointerId === st.id) { st.id = null; st.x = st.y = 0; pose($('stick'), st); } if (e.pointerId === am.id) { am.id = null; am.x = am.y = 0; pose($('aim'), am); } };
+  const up = e => { own.delete(e.pointerId); if (I.onPtr) I.onPtr('up', L.pt(e), e); if (e.pointerType === 'mouse') I.mouse.down = false; if (e.pointerId === st.id) { st.id = null; st.x = st.y = 0; pose($('stick'), st); } if (e.pointerId === am.id) { am.id = null; am.x = am.y = 0; pose($('aim'), am); } };
   T.addEventListener('pointerup', up); T.addEventListener('pointercancel', up);
   T.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); T.addEventListener('contextmenu', e => e.preventDefault());
   [['btnA', 'a'], ['btnB', 'b'], ['btnC', 'c']].forEach(([id, k]) => {

@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const TW = window.TW = window.TW || {};
-TW.VERSION = '3.0.0';
+TW.VERSION = '3.1.1';
 const U = TW.U = {};
 U.TAU = Math.PI * 2;
 U.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -48,8 +48,10 @@ const L = TW.Layout = { w: 844, h: 390, rot: false, want: 'any', touch: false, r
 L.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
 L.on = f => L.cbs.push(f);
 L.setWant = w => { if (L.want !== w) { L.want = w; L.apply(); } };
+/* 向きを変えた直後は、大きさの知らせが おくれたり 来なかったりする端末がある。ときどき 自分でも確かめる */
+L.check = () => { if (window.innerWidth !== L.vw || window.innerHeight !== L.vh) L.apply(); };
 L.apply = () => {
-  const vw = window.innerWidth, vh = window.innerHeight, de = document.documentElement, st = de.style;
+  const vw = L.vw = window.innerWidth, vh = L.vh = window.innerHeight, de = document.documentElement, st = de.style;
   const rot = L.touch && L.want === 'land' && vh > vw * 1.05;
   const W = rot ? vh : vw, HH = rot ? vw : vh, P = HH > W * 1.05; L.rot = rot; L.rport = P;
   const rem = P ? Math.min(W / 39, HH / 66) : Math.min(W / 80, HH / 36);
@@ -67,5 +69,5 @@ L.apply = () => {
   L.cbs.forEach(f => f());
 };
 /* 画面座標 → ゲーム内座標(回転中は変換する) */
-L.pt = e => L.rot ? { x: e.clientY, y: window.innerWidth - e.clientX } : { x: e.clientX, y: e.clientY };
+L.pt = e => L.rot ? { x: e.clientY, y: L.vw - e.clientX } : { x: e.clientX, y: e.clientY };
 })();

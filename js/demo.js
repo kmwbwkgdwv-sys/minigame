@@ -25,10 +25,10 @@ D.open = (slot, o) => { D.slot = slot; D.o = o; D.loop = 0; mp = o.mp >= 0 ? o.m
 D.close = () => { if (!D.on) return; stop(); D.on = false; ph = 'off'; I.demo = false; veil(0); const e = $('stage'); e.classList.remove('demo'); e.removeAttribute('style'); L.demo = null; R.dk = 1; L.apply(); };
 function stop() { if (!D.g) return; const g = D.g; inn(() => { try { g.dispose(); } catch (e) { /* */ } if (g.st) R.freeStatic(g.st); }); D.g = null; if (kill) { kill(); kill = null; } finger(null); R.lod = false; H.reset(); H.show(false); I.onKey = I.onTap = I.onPtr = null; I.set('none'); }
 function start() {
-  stop(); const o = D.o, d = TW.GAMES[o.id], h = TW.HOW[o.id] || {}, dm = h.dm || {}, n = d.maps ? d.maps.length : 1; const op = Object.assign({}, d.pack ? d.pack(o.opt || {}) : {}, dm.opt || {}); if (d.maps) op.mp = o.mp >= 0 ? o.mp : mp % n; mp++;
+  stop(); const o = D.o, d = TW.GAMES[o.id], h = TW.App.howOf(d, o.opt), dm = h.dm || {}, n = d.maps ? d.maps.length : 1; const op = Object.assign({}, d.pack ? d.pack(o.opt || {}) : {}, dm.opt || {}); if (d.maps) op.mp = o.mp >= 0 ? o.mp : mp % n; mp++;
   const cfg = { id: o.id, mode: o.mode, lv: 2, seed: Math.floor(Math.random() * 1e9), n: -7, opt: op, tm: o.tm.slice(), pl: JSON.parse(JSON.stringify(o.pl)), t0: vt + 20, cup: null };
-  R.lod = !/^(choux|flag|golf|quiz|taiko|sugo)$/.test(o.id); H.reset(); H.show(true); Object.assign(st, { x: 0, y: 0, ax: 0, ay: 0, a: 0, b: 0, c: 0 });
-  inn(() => { const g = new d.cls(cfg); D.g = g; g.demo = true; g.snd = dm.snd; g.isMe = s => D.dr && s === 0; g.init(); I.onKey = I.onTap = I.onPtr = null; M.pads(g); kill = HK[o.id] ? HK[o.id](g) || null : null; }); D.t1 = (dm.t || 2) + (dm.len || 20); D.t0 = dm.t || 0; $('vtag').innerHTML = 'こんなふうに あそぶよ' + (d.maps ? '<small>' + d.maps[op.mp] + '</small>' : '');
+  R.lod = !d.card && !/^(choux|flag|golf|quiz|taiko|sugo)$/.test(o.id); H.reset(); H.show(true); Object.assign(st, { x: 0, y: 0, ax: 0, ay: 0, a: 0, b: 0, c: 0 });
+  inn(() => { const g = new d.cls(cfg); D.g = g; g.demo = true; g.snd = dm.snd; g.isMe = s => D.dr && s === 0; g.init(); I.onKey = I.onTap = I.onPtr = null; M.pads(g); kill = HK[o.id] ? HK[o.id](g) || null : null; }); D.t1 = (dm.t || 2) + (dm.len || 20); D.t0 = dm.t || 0; $('stage').classList.toggle('cdm', !!d.card); $('vtag').innerHTML = 'こんなふうに あそぶよ' + (d.maps && d.tab !== 'talk' ? '<small>' + d.maps[op.mp] + '</small>' : '');
 }
 /* 見せたい場面まで、描かずに一気に進める(1フレームに少しずつ) */
 const run = n => inn(() => { for (let i = 0; i < n && D.g; i++) { vt += 1000 / 60; D.g.tick(1 / 60); } });
@@ -54,7 +54,7 @@ function show(dt) {
 function finger(x, y, dn = true, hold = 0) { const f = $('finger'); if (x === null) { f.className = ''; tapT = 0; return; } f.style.transform = 'translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px)'; f.className = 'on' + (dn ? ' dn' : ''); if (hold) tapT = hold; }
 const mid = e => { let x = e.offsetWidth / 2, y = e.offsetHeight / 2, p = e; while (p && p.id !== 'stage') { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } return [x, y]; };
 const press = (e, hold = .34) => { if (!e) return; const [x, y] = mid(e); finger(x, y, true, hold); e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 150); };
-D.press = press;
+D.press = press; D.tap = (x, y, h = .5) => finger(x, y, true, h);
 const spy = (g, f) => { const em = g.emit; g.emit = function (s, t, ...a) { em.call(this, s, t, ...a); if (s === 0) f(t, a); }; };
 
 /* 画面を直接さわる種目は、さわる所を指で見せる */

@@ -14,8 +14,21 @@ const SP = Mo.SP = [
   { n: 'きつね', e: '🦊', fur: '#f58a3a', f2: '#fff4e4', in: '#4a2f2a' },
   { n: 'パンダ', e: '🐼', fur: '#fdfdfd', f2: '#ffffff', in: '#33303c' },
   { n: 'ぶた', e: '🐷', fur: '#ffb4c0', f2: '#ffd9df', in: '#f0899c' },
-  { n: 'おに', e: '👹', fur: '#f5745f', f2: '#ffc3a8', in: '#fff0c2' }
+  { n: 'おに', e: '👹', fur: '#f5745f', f2: '#ffc3a8', in: '#fff0c2' },
+  { n: 'いぬ', e: '🐶', fur: '#fbe4c4', f2: '#fffaf0', in: '#a5663a' },
+  { n: 'ハムスター', e: '🐹', fur: '#ffbb62', f2: '#fffaf0', in: '#ffb3b8' },
+  { n: 'コアラ', e: '🐨', fur: '#a5b2c9', f2: '#eef2f8', in: '#f9d3df' },
+  { n: 'ライオン', e: '🦁', fur: '#ffd47c', f2: '#fff3da', in: '#b8642c' },
+  { n: 'とら', e: '🐯', fur: '#ffa53c', f2: '#fff6e6', in: '#3a2c3a' },
+  { n: 'ひつじ', e: '🐑', fur: '#ffe4cf', f2: '#ffffff', in: '#dda257' },
+  { n: 'うし', e: '🐮', fur: '#ffffff', f2: '#ffc4ba', in: '#3f3746' },
+  { n: 'さる', e: '🐵', fur: '#a5653a', f2: '#ffdcb8', in: '#ffbf97' },
+  { n: 'たぬき', e: '🦝', fur: '#b3906e', f2: '#f7e8d0', in: '#54403a' },
+  { n: 'ユニコーン', e: '🦄', fur: '#ffffff', f2: '#ffe2f0', in: '#ff9fd0' },
+  { n: 'きょうりゅう', e: '🦖', fur: '#58c7a2', f2: '#dff7cf', in: '#ff9d4d' }
 ];
+/* えらべるキャラの番号ぜんぶ */
+Mo.all = () => SP.map((_, i) => i);
 const INK = '#2a2033', SH = { g: .9 }, SOFT = { r: .8 }, NOR = { r: 0 }, GLOW = { e: 1, r: 0 };
 
 function eyes(kind, y, z, dx, s, seed) {
@@ -49,11 +62,45 @@ Mo.head = o => {
       at('sphl', 0, -.12, .39, .1, .075, .07, '#fff', SOFT); at('sphl', 0, -.085, .458, .042, .03, .024, INK, SH); zz = .425; break;
     case 8: for (const k of [-1, 1]) { R.save(); R.move(k * .26, .3, .06); R.rz(-k * .5); R.rx(.5); at('rcone', 0, 0, 0, .14, .22, .06, f, SOFT); R.restore(); }
       R.save(); R.move(0, -.08, .37); R.rx(1.57); at('rcyl', 0, 0, 0, .145, .12, .105, S.in, SOFT); R.restore(); for (const k of [-1, 1]) at('sphl', k * .05, -.08, .49, .025, .035, .012, '#a94c63', NOR); break;
+    /* いぬ */
+    case 10: for (const k of [-1, 1]) { R.save(); R.move(k * .29, .29, .02); R.rz(-k * (2.5 - tilt * 2)); at('cap', 0, 0, 0, .125, .42, .075, S.in, SOFT); R.restore(); } zz = .425; at('sphl', .18, .03, .372, .13, .145, .06, S.in, NOR);
+      at('sphl', 0, -.125, .385, .15, .1, .095, S.f2, SOFT); at('sphl', 0, -.07, .475, .05, .037, .03, INK, SH); at('sphl', .02, -.2, .435, .042, .055, .02, '#ff7f95', NOR); break;
+    /* ハムスター */
+    case 11: for (const k of [-1, 1]) { at('sphl', k * .29, .35, -.02, .115, .115, .07, f, SOFT); at('sphl', k * .29, .35, .035, .07, .07, .04, S.in, NOR); at('sph', k * .22, -.13, .22, .23, .18, .2, S.f2, SOFT); }
+      at('sphl', 0, -.1, .4, .08, .06, .06, S.f2, SOFT); at('sphl', 0, -.065, .46, .032, .024, .02, '#f0788e', SH); at('rbox', 0, -.155, .445, .07, .06, .02, '#ffffff', NOR); break;
+    /* コアラ */
+    case 12: for (const k of [-1, 1]) { at('sph', k * .43, .22, -.03, .21, .21, .12, f, SOFT); at('sphl', k * .43, .2, .065, .135, .135, .05, S.in, NOR); at('sphl', k * .54, .1, .04, .06, .07, .05, S.f2, NOR); } dx = .19;
+      at('sphl', 0, -.055, .43, .078, .125, .06, INK, SH); at('sphl', -.02, -.01, .488, .02, .028, .008, '#8f8a9c', NOR); break;
+    /* ライオン */
+    case 13: for (let i = 0; i < 13; i++) { const a = i / 13 * U.TAU; at('sphl', Math.sin(a) * .45, Math.cos(a) * .41 - .02, -.08 + (i % 2) * .04, .17, .17, .17, i % 2 ? S.in : '#cf7a38', SOFT); } for (const k of [-1, 1]) { at('sphl', k * .29, .36, .06, .11, .11, .07, f, SOFT); at('sphl', k * .29, .36, .11, .06, .06, .035, S.in, NOR); at('sphl', k * .065, -.125, .4, .095, .075, .07, S.f2, SOFT); }
+      R.save(); R.move(0, -.055, .47); R.rx(3.14); at('rcone', 0, -.03, 0, .055, .07, .03, '#8a4236', SH); R.restore(); break;
+    /* とら */
+    case 14: for (const k of [-1, 1]) { at('sphl', k * .3, .34, -.01, .14, .14, .085, f, SOFT); at('sphl', k * .3, .34, .055, .08, .08, .045, S.f2, NOR); for (const j of [0, 1]) R.limb(k * .465, .0 - j * .12, .1, k * .36, -.03 - j * .09, .265, .021, S.in, NOR, 'cyll'); }
+      for (const a of [-.13, 0, .13]) R.limb(a * .8, .4, .13, a * 1.15, .285, .31, .023, S.in, NOR, 'cyll'); at('sphl', 0, -.125, .38, .16, .105, .09, S.f2, SOFT); at('sphl', 0, -.07, .472, .042, .031, .022, '#e8647a', SH); for (const k of [-1, 1]) { R.save(); R.move(k * .036, -.12, .468); R.rx(1.57); at('torush', 0, 0, 0, .036, .12, .036, INK, NOR); R.restore(); } break;
+    /* ひつじ */
+    case 15: for (const [x, y, z, r] of [[0, .37, .04, .24], [-.24, .33, .02, .2], [.24, .33, .02, .2], [-.11, .36, .2, .13], [.11, .36, .2, .13], [0, .26, -.28, .26], [-.3, .12, -.24, .2], [.3, .12, -.24, .2], [0, -.04, -.34, .22]]) at('sphl', x, y, z, r, r * .92, r, S.f2, SOFT);
+      for (const k of [-1, 1]) { R.save(); R.move(k * .47, .06, .02); R.rz(1.57); R.rx(R.t * 0 + .4); at('torust', 0, 0, 0, .12, .62, .12, S.in, SH); R.restore(); } at('sphl', 0, -.1, .43, .045, .03, .022, '#d98f8f', SH); for (const k of [-1, 1]) { R.save(); R.move(k * .034, -.14, .425); R.rx(1.57); at('torush', 0, 0, 0, .034, .12, .034, INK, NOR); R.restore(); } break;
+    /* うし */
+    case 16: for (const k of [-1, 1]) { R.save(); R.move(k * .4, .19, -.02); R.rz(-k * (1.75 - tilt)); at('cap', 0, 0, 0, .1, .25, .06, k > 0 ? S.in : f, SOFT); R.restore(); R.save(); R.move(k * .19, .36, 0); R.rz(-k * .38); at('rcone', 0, 0, 0, .062, .19, .062, '#f0dcae', SH); R.restore(); at('sphl', k * .085, -.13, .488, .026, .034, .014, '#b0545f', NOR); }
+      at('sphl', .27, .2, .13, .22, .19, .24, S.in, SOFT); at('sphl', -.35, -.06, -.02, .15, .2, .22, S.in, SOFT); at('sphl', 0, -.155, .36, .22, .125, .135, S.f2, SOFT); break;
+    /* さる */
+    case 17: for (const k of [-1, 1]) { at('sphl', k * .47, .0, -.02, .14, .15, .075, f, SOFT); at('sphl', k * .48, 0, .035, .085, .095, .05, S.in, NOR); at('sphl', k * .14, .05, .285, .2, .19, .155, S.f2, SOFT); at('sphl', k * .028, -.055, .475, .015, .013, .01, '#8a5034', NOR); } zz = .425; dx = .155;
+      at('sphl', 0, -.13, .3, .25, .16, .165, S.f2, SOFT); R.save(); R.move(0, -.13, .455); R.rx(1.75); at('torush', 0, 0, 0, .09, .12, .07, '#a0583c', NOR); R.restore(); for (const a of [-.45, 0, .45]) R.limb(0, .38, .02, Math.sin(a) * .16, .52 - Math.abs(a) * .08, .04, .035, f, SOFT); break;
+    /* たぬき */
+    case 18: for (const k of [-1, 1]) { at('sphl', k * .3, .34, -.01, .14, .14, .085, S.in, SOFT); at('sphl', k * .3, .335, .055, .075, .075, .04, f, NOR); R.save(); R.move(k * .2, -.02, .355); R.rz(-k * .62); at('sphl', 0, 0, 0, .165, .115, .075, S.in, NOR); R.restore(); } zz = .425;
+      at('sphl', 0, -.12, .385, .11, .085, .085, S.f2, SOFT); at('sphl', 0, -.075, .468, .042, .031, .026, INK, SH); /* 頭の葉っぱ */ R.save(); R.move(.04, .43, .1); R.rz(-.28 + Math.sin(R.t * 2 + seed) * .06); R.rx(.2); at('sphl', 0, .0, 0, .15, .022, .095, '#67bd4c', NOR); R.limb(-.14, 0, 0, -.22, .03, 0, .014, '#4a8f35', NOR, 'cyll'); R.restore(); break;
+    /* ユニコーン */
+    case 19: for (const k of [-1, 1]) { R.save(); R.move(k * .25, .31, -.02); R.rz(-k * (.25 + tilt)); at('rcone', 0, 0, 0, .1, .25, .06, f, SOFT); at('rcone', 0, .02, .025, .055, .16, .04, S.in, NOR); R.restore(); at('sphl', k * .055, -.12, .47, .016, .022, .01, '#d98bb0', NOR); }
+      { const C = ['#ff9fd0', '#b79cff', '#8fd8ff']; [[.05, .41, -.02, .14], [-.05, .39, -.2, .17], [.04, .24, -.35, .18], [-.04, .02, -.41, .18], [.03, -.18, -.38, .15], [.13, .38, .17, .1], [-.02, .41, .14, .1]].forEach(([x, y, z, r], i) => at('sphl', x, y, z, r, r, r, C[i % 3], SOFT)); }
+      at('sphl', 0, -.135, .36, .17, .115, .12, S.f2, SOFT); R.save(); R.move(0, .3, .29); R.rx(.42); at('rcone', 0, 0, 0, .068, .36, .068, '#ffd24a', { g: 1, e: .12 }); for (const y of [.07, .15, .23]) at('torust', 0, y, 0, .06 - y * .14, .08, .06 - y * .14, '#e0a01e', NOR); R.restore(); break;
+    /* きょうりゅう */
+    case 20: for (let i = 0; i < 5; i++) { const a = .62 - i * .52; R.save(); R.rx(a); R.move(0, .37, 0); at('rcone', 0, 0, 0, .085, .2, .06, S.in, SOFT); R.restore(); } dx = .2; zy = .05; zz = .395;
+      at('sph', 0, -.13, .33, .245, .155, .19, R.mix(f, '#ffffff', .12), SOFT); for (const k of [-1, 1]) { at('sphl', k * .07, -.045, .492, .02, .018, .012, '#2c6b58', NOR); at('rbox', k * .1, -.225, .47, .045, .05, .025, '#ffffff', NOR); } R.save(); R.move(0, -.16, .485); R.rx(1.75); at('torush', 0, 0, 0, .15, .12, .1, '#2c7a62', NOR); R.restore(); break;
     default: for (const k of [-1, 1]) { R.save(); R.move(k * .19, .33, .05); R.rz(-k * .28); at('rcone', 0, 0, 0, .085, .27, .085, S.in, SH); at('torust', 0, .07, 0, .075, .1, .075, '#e8a93a', NOR); R.restore(); }
       for (const a of [-.5, -.17, .17, .5]) at('sphl', Math.sin(a) * .34, .33, .1, .13, .11, .15, '#3b2a4a', SOFT); at('rbox', -.09, -.13, .43, .035, .06, .03, '#fff', NOR); at('rbox', .09, -.13, .43, .035, .06, .03, '#fff', NOR); for (const k of [-1, 1]) { R.save(); R.move(k * .17, .15, .4); R.rz(k * .3); at('rbox', 0, 0, 0, .16, .04, .04, '#3b2a4a', NOR); R.restore(); } break;
   }
   if (o.sp === 3) { for (const k of [-1, 1]) at('sphl', k * dx, zy, .2, .115, .115, .075, '#ffffff', SH); }
-  if (o.sp === 7 && ey === 'n') { for (const k of [-1, 1]) at('sphl', k * dx, zy + .01, zz - .012, .05, .062, .02, '#ffffff', NOR); }
+  if ((o.sp === 7 || o.sp === 18) && ey === 'n') { for (const k of [-1, 1]) at('sphl', k * dx, zy + .01, zz - .012, .05, .062, .02, '#ffffff', NOR); }
   eyes(ey, zy, zz, dx, es, seed);
   if (o.sp !== 5) for (const k of [-1, 1]) at('sphl', k * .3, -.1, .315, .07, .043, .03, o.hot ? '#ff3d2e' : '#ff93a0', NOR);
   if (o.mouth === 'o') at('sphl', 0, o.sp === 3 ? -.1 : -.21, .385, .075, .075, .035, '#8a2438', NOR);
@@ -71,7 +118,7 @@ Mo.animal = o => {
   if (o.pitch) { R.move(0, .5 * s, 0); R.rx(o.pitch); R.move(0, -.5 * s, 0); }
   const br = Math.sin(t * 2.6 + seed * 2) * .012 * (1 - mv), sq = o.sq || 1; R.scl(s / Math.sqrt(sq), s * sq, s / Math.sqrt(sq));
   const bob = Math.abs(Math.sin(ph)) * .05 * mv, wob = o.stun ? Math.sin(t * 9) * .16 : 0;
-  for (const k of [-1, 1]) { const a = ph + (k > 0 ? Math.PI : 0), fy = Math.max(0, Math.cos(a)) * .12 * mv, fz = Math.sin(a) * .18 * mv; if (o.air) { at('sphl', k * .15, .12, -.06 + k * .05, .12, .09, .15, S.fur, SOFT); } else at('sphl', k * .15, .085 + fy, .04 + fz, .125, .088, .165, o.sp === 5 || o.sp === 4 ? S.in : S.fur, SOFT); }
+  for (const k of [-1, 1]) { const a = ph + (k > 0 ? Math.PI : 0), fy = Math.max(0, Math.cos(a)) * .12 * mv, fz = Math.sin(a) * .18 * mv; if (o.air) { at('sphl', k * .15, .12, -.06 + k * .05, .12, .09, .15, S.fur, SOFT); } else at('sphl', k * .15, .085 + fy, .04 + fz, .125, .088, .165, o.sp === 5 || o.sp === 4 || o.sp === 16 || o.sp === 18 ? S.in : S.fur, SOFT); }
   R.move(0, bob, 0); if (mv > .05) R.rx(.1 * mv); if (wob) R.rz(wob);
   /* はっぴ */
   at('body', 0, .13, 0, .35, .66 + br, .31, col, SOFT); at('body', 0, .118, 0, .357, .16, .317, R.mul(col, .55), NOR);
@@ -95,10 +142,16 @@ Mo.animal = o => {
   const tw = Math.sin(t * 5 + seed) * .25;
   if (o.sp === 0) { R.limb(0, .3, -.27, tw * .3, .5, -.5, .05, S.fur, SOFT); R.limb(tw * .3, .48, -.5, tw * .6, .78, -.46, .05, S.fur, SOFT); }
   else if (o.sp === 6) { R.save(); R.move(0, .3, -.28); R.rx(-2.1); R.rz(tw); at('drop', 0, .24, 0, .15, .2, .13, S.fur, SOFT); at('sphl', 0, .53, 0, .06, .11, .055, S.f2, SOFT); R.restore(); }
-  else if (o.sp === 1 || o.sp === 2 || o.sp === 7) at('sphl', 0, .3, -.32, .09, .09, .08, o.sp === 7 ? S.in : S.f2, SOFT);
+  else if (o.sp === 10) { R.limb(0, .32, -.28, tw * .3, .5, -.4, .055, S.fur, SOFT); at('sphl', tw * .35, .53, -.41, .07, .09, .07, S.in, SOFT); }
+  else if (o.sp === 13 || o.sp === 16) { const c = o.sp === 13 ? S.fur : '#ffffff'; R.limb(0, .34, -.27, tw * .5, .3, -.5, .03, c, SOFT); at('sphl', tw * .6, .27, -.54, .07, .08, .07, S.in, SOFT); }
+  else if (o.sp === 14 || o.sp === 17) { R.limb(0, .3, -.27, tw * .3, .42, -.5, .042, S.fur, SOFT); R.limb(tw * .3, .42, -.5, tw * .6, .72, -.47, .042, o.sp === 14 ? S.in : S.fur, SOFT); }
+  else if (o.sp === 18) { R.save(); R.move(0, .3, -.28); R.rx(-1.95); R.rz(tw); at('sphl', 0, .18, 0, .13, .2, .12, S.fur, SOFT); at('sphl', 0, .28, 0, .125, .07, .115, S.in, SOFT); at('sphl', 0, .38, 0, .105, .12, .1, S.fur, SOFT); at('sphl', 0, .47, 0, .08, .07, .075, S.in, SOFT); R.restore(); }
+  else if (o.sp === 19) ['#ff9fd0', '#b79cff', '#8fd8ff'].forEach((c, i) => at('sphl', tw * .2 * i, .36 - i * .07, -.32 - i * .08, .1 - i * .012, .1, .1, c, SOFT));
+  else if (o.sp === 20) { R.save(); R.move(0, .24, -.2); R.rx(-1.75); R.rz(tw * .6); at('rcone', 0, 0, 0, .19, .5, .15, S.fur, SOFT); for (const y of [.12, .25, .37]) { R.save(); R.move(0, y, .13 - y * .26); R.rx(1.2); at('rcone', 0, 0, 0, .05, .1, .04, S.in, SOFT); R.restore(); } R.restore(); }
+  else if ([1, 2, 7, 11, 12, 15].includes(o.sp)) at('sphl', 0, .3, -.32, .09, .09, .08, o.sp === 7 ? S.in : S.f2, SOFT);
   else if (o.sp === 8) { R.save(); R.move(0, .32, -.32); R.rx(1.2); at('torust', 0, 0, 0, .06, .16, .06, S.in, NOR); R.restore(); }
-  R.move(0, 1.05 + br * 1.4, .01); if (o.nod) R.rx(o.nod); if (o.look) R.ry(o.look); if (o.htilt) R.rz(o.htilt);
-  Mo.head({ S: o.S, sp: o.sp, eye: o.stun ? 'x' : o.eye, seed, band: o.band === undefined ? col : o.band, crown: o.crown, mouth: o.mouth, ear: o.air ? .25 : mv * .06, tint: o.tint, tk: o.tk, hot: o.hot });
+  R.move(0, 1.05 + br * 1.4, .01); /* カードゲーム: 見ている方向 [横, 縦] と、ふくらんだ頭の大きさ */ if (o.gaze) { R.ry(o.gaze[0]); R.rx(o.gaze[1]); } if (o.hs) { R.move(0, .39 * (o.hs - 1), 0); R.scl(o.hs); } if (o.nod) R.rx(o.nod); if (o.look) R.ry(o.look); if (o.htilt) R.rz(o.htilt);
+  if (!o.nohead) Mo.head({ S: o.S, sp: o.sp, eye: o.stun ? 'x' : o.eye, seed, band: o.band === undefined ? col : o.band, crown: o.crown, mouth: o.mouth, ear: o.air ? .25 : mv * .06, tint: o.tint, tk: o.tk, hot: o.hot }); if (o.onHead) o.onHead();
   if (o.stun) { for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; const p = R.tp(Math.cos(a) * .46, .5, Math.sin(a) * .46); R.sprite(p[0], p[1], p[2], .15 * s, '#ffe14a', 1, 3, t * 4, 0); } }
   R.restore();
 };

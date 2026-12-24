@@ -158,9 +158,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 #banner span{display:inline-block;font-family:var(--disp);font-weight:900;font-size:3.4rem;color:#fff;-webkit-text-stroke:.9rem var(--sumi);paint-order:stroke fill;animation:slam .28s;max-width:94%}
 #banner.sub span{font-size:2.3rem;-webkit-text-stroke-width:.7rem}
 #banner.bad span{color:#ff8d7e}#banner.good span{color:var(--yama)}
+@keyframes slamb{0%{transform:translateY(-55%) scale(1.9);opacity:0}70%{transform:translateY(-55%) scale(.94)}100%{transform:translateY(-55%)}}
 @keyframes slam{0%{transform:scale(1.9);opacity:0}70%{transform:scale(.94)}100%{transform:none}}
 #bigcount{position:absolute;left:0;right:0;top:50%;text-align:center;transform:translateY(-55%);font-family:var(--disp);font-weight:900;pointer-events:none;z-index:6;display:none}
-#bigcount.on{display:block;font-size:13rem;line-height:1;color:#fff;-webkit-text-stroke:2rem var(--sumi);paint-order:stroke fill;animation:slam .28s}
+#bigcount.on{display:block;font-size:13rem;line-height:1;color:#fff;-webkit-text-stroke:2rem var(--sumi);paint-order:stroke fill;animation:slamb .28s}
 #bigcount.go,#bigcount.end{font-size:8rem;-webkit-text-stroke-width:1.6rem;color:var(--yama)}
 .port #bigcount.go,.port #bigcount.end{font-size:6.4rem}
 
@@ -186,7 +187,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 .mouse #btnA{right:calc(var(--sr) + 1.4rem)}.mouse #btnB{right:auto;left:calc(var(--sl) + 1.4rem)}.mouse #btnC{right:auto;left:calc(var(--sl) + 1.4rem);bottom:calc(var(--sb) + 6rem)}
 
 /* ---------- あそびかたカード ---------- */
-#card{position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;background:rgba(28,20,60,.42);padding:calc(var(--st) + 1rem) calc(var(--sr) + 1rem) calc(var(--sb) + 1rem) calc(var(--sl) + 1rem);z-index:10}
+#card{position:absolute;inset:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;background:rgba(28,20,60,.42);padding:calc(var(--st) + 1rem) calc(var(--sr) + 1rem) calc(var(--sb) + 1rem) calc(var(--sl) + 1rem);z-index:10;pointer-events:none}
 .sheet{position:relative;background:var(--kami);border-radius:.6rem .6rem 1.8rem 1.8rem;width:min(66rem,100%);max-height:100%;display:flex;flex-direction:column;box-shadow:0 1.6rem 4rem rgba(10,5,40,.5)}
 .sheet>.awn{height:2.4rem;flex:none}
 .sheet .in{padding:1.8rem 2rem 1rem;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin}
@@ -483,3 +484,14 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 .cno{font-family:var(--disp);font-weight:900;font-size:1.2rem;color:#7a6c86;margin:0 0 .1rem}
 .cst{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .8rem;margin:.6rem 0 1rem;font-size:1.3rem}.cst span{display:flex;align-items:center;gap:.5rem;background:#f3eef8;border-radius:1rem;padding:.35rem .9rem;white-space:nowrap;overflow:hidden}.cst i{font-style:normal;font-size:1.7rem}.cst b{margin-left:auto}
 .cupl{flex:none;margin-left:auto;display:flex;align-items:center;gap:.4rem;background:#ffc21a;color:#2a2033;border-radius:2.2rem;padding:0 1.3rem 0 1rem;height:4.2rem;font-family:var(--disp);font-weight:900;font-size:1.45rem;white-space:nowrap;box-shadow:0 .35rem 0 #c98a00}.cupl i{font-style:normal;font-size:1.7rem}.cupl:active{transform:translateY(.2rem);box-shadow:none}
+
+/* キャラを えらぶ */
+#spB{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.2rem 1.2rem;border-radius:1.2rem;color:inherit;font:inherit;pointer-events:auto}#spB i{font-style:normal;font-size:.9em;color:#e5352d}
+.sheet.spm{width:min(66rem,100%)}.spg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.7rem;padding:.8rem 0 1.2rem}
+.spg button{display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.5rem .1rem .6rem;border-radius:1.2rem;background:#f1edf8;font-family:var(--disp);font-weight:900;font-size:1.15rem;line-height:1.3;white-space:nowrap;color:var(--sumi)}.spg button i{font-style:normal;font-size:3rem;line-height:1.2}
+.spg button.on{background:#ffd95a;box-shadow:0 0 0 .3rem #e5352d inset}.spg button:active{transform:translateY(.2rem)}
+.rport .spg{grid-template-columns:repeat(4,minmax(0,1fr))}.rport .spg button{font-size:1.25rem}
+#bSpL{font-size:2.3rem;line-height:1}
+
+#howto.more::after{content:"▼";position:absolute;z-index:3;pointer-events:none;background:var(--beni);color:#fff;font-size:1.3rem;line-height:2.6rem;width:2.6rem;height:2.6rem;border-radius:50%;text-align:center;box-shadow:0 .3rem .8rem rgba(30,20,50,.35);animation:mbob 1s ease-in-out infinite alternate}@keyframes mbob{to{transform:translateY(.4rem)}}
+.rland #howto.more::after{left:calc(var(--sl) + 41rem);bottom:calc(var(--sb) + .7rem)}.rport #howto.more::after{right:calc(var(--sr) + 1.2rem);bottom:calc(var(--sb) + 8.4rem)}

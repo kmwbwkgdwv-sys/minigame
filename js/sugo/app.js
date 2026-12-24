@@ -8,7 +8,7 @@ const seg = (k, a, v) => '<div class="seg" data-o="' + k + '">' + a.map(q => '<b
 
 /* ---------- ターン数と かかる時間 ---------- */
 SG.TURNS = [10, 15, 20, 25, 30, 40];
-SG.est = (tn, v) => { const m = tn * (v > 1 ? 2.7 : 3.1) + 3, q = Math.round(m / 10) * 10; return q < 60 ? '約' + q + '分' : '約' + Math.floor(q / 60) + '時間' + (q % 60 ? (q % 60 === 30 ? '半' : q % 60 + '分') : ''); };
+SG.est = (tn, v) => { const m = tn * (v > 1 ? 3 : 3.4) + 3, q = Math.round(m / 10) * 10; return q < 60 ? '約' + q + '分' : '約' + Math.floor(q / 60) + '時間' + (q % 60 ? (q % 60 === 30 ? '半' : q % 60 + '分') : ''); };
 const OP = App.sgo = Object.assign({ tn: 20, bn: 1, v: 1 }, U.store.get('sgo', {}));
 Object.assign(D, {
   /* 説明画面の設定。ここで決めたことは 全員同じ */
@@ -16,14 +16,14 @@ Object.assign(D, {
   setOpt: (k, v) => { OP[k] = +v; U.store.set('sgo', OP); }, getOpt: () => ({ tn: OP.tn, bn: OP.bn, v: OP.v }),
   inf: o => '<em>' + (o.tn || 20) + 'ターン（' + SG.est(o.tn || 20, o.v) + '）</em><em>はやさ ' + (o.v > 1 ? 'はやい' : 'ふつう') + '</em><em>ボーナス賞 ' + (+o.bn ? 'あり' : 'なし') + '</em>',
   note: o => '<b>' + o.tn + 'ターン</b>で ' + SG.est(o.tn, o.v),
-  ctl: (t, m) => [[m ? 'A' : 'スペース', 'サイコロ・決定', 'A'], [m ? 'B' : 'K', 'アイテム', 'B'], [m ? '🗺️' : 'M', 'マップを見る']], pad: () => [I.layout].concat(I.lab || []), help: () => App.sugoHelp(), pic: mp => 'sg_' + SG.BOARDS[mp >= 0 ? mp : 0].id
+  ctl: (t, m) => [[m ? 'タップ' : 'スペース', m ? 'とめる' : 'えらぶ・とめる'], [m ? '🎒' : 'K', 'アイテム'], [m ? '🗺️' : 'M', 'マップ']], pad: () => [I.layout].concat(I.lab || []), help: () => App.sugoHelp(), pic: mp => 'sg_' + SG.BOARDS[mp >= 0 ? mp : 0].id
 });
 
 /* ---------- はじめる・もどる ---------- */
 /* いまの4人の顔ぶれ。いない席は、はじめに決めたCPU */
-App.sugoPl = sg => { const sl = App.slots(), used = sl.filter(Boolean).map(m => m.sp), left = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(k => !used.includes(k) && !sg.cs.includes(k)); return sl.map((m, k) => m ? { nm: m.nm, sp: m.sp, b: 0 } : { nm: sg.cn[k], sp: used.includes(sg.cs[k]) ? left.pop() : sg.cs[k], b: 1 }); };
+App.sugoPl = sg => { const sl = App.slots(), used = sl.filter(Boolean).map(m => m.sp), left = Mo.all().filter(k => !used.includes(k) && !sg.cs.includes(k)); return sl.map((m, k) => m ? { nm: m.nm, sp: m.sp, b: 0 } : { nm: sg.cn[k], sp: used.includes(sg.cs[k]) ? left.pop() : sg.cs[k], b: 1 }); };
 App.sugoStart = (o, lv, mp) => {
-  const g = clone(App.g || App.newG()), r = U.rng(Math.random() * 1e9), used = App.slots().filter(Boolean).map(m => m.sp), b = mp >= 0 ? mp : r.int(SG.BOARDS.length), cs = r.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(k => !used.includes(k))).slice(0, 4); while (cs.length < 4) cs.push(cs[0]);
+  const g = clone(App.g || App.newG()), r = U.rng(Math.random() * 1e9), used = App.slots().filter(Boolean).map(m => m.sp), b = mp >= 0 ? mp : r.int(SG.BOARDS.length), cs = r.shuffle(Mo.all().filter(k => !used.includes(k))).slice(0, 4); while (cs.length < 4) cs.push(cs[0]);
   g.sg = SG.fresh({ b, tn: +o.tn || 20, bn: +o.bn, v: +o.v || 1, lv: Math.max(0, lv), pl: [1, 1, 1, 1], cn: r.shuffle(TW.CPUN.slice()).slice(0, 4), cs }); App.sugoPlay(g);
 };
 /* すごろくの画面へ(はじめるとき・ミニゲームから もどるとき) */
@@ -53,17 +53,17 @@ App.sugoPay = (g, m, r) => {
 App.sugoSkip = () => { const g = clone(App.g), c = g.cup; if (!c || !c.sg) return; if (c.pd) c.pd.forEach((v, s) => { if (g.sg.P[s]) g.sg.P[s].c += v; }); App.closeRule(true); App.sugoPlay(g); };
 
 /* ---------- つづきから(リーダーの端末に 毎ターン保存) ---------- */
-App.sugoSave = sg => { const sl = App.slots(); U.store.set('sgs', { t: Date.now(), ver: 3, B: sg, who: S4.map(k => sl[k] ? { nm: sl[k].nm, h: 1 } : { nm: sg.cn[k], sp: sg.cs[k], h: 0 }) }); };
+App.sugoSave = sg => { const sl = App.slots(); U.store.set('sgs', { t: Date.now(), ver: 3, mv: SG.MAPV, B: sg, who: S4.map(k => sl[k] ? { nm: sl[k].nm, h: 1 } : { nm: sg.cn[k], sp: sg.cs[k], h: 0 }) }); };
 App.sugoSaved = () => { const q = U.store.get('sgs', null); return q && q.B && q.ver === 3 && SG.BOARDS[q.B.b] ? q : null; };
 /* 名前が同じ人は 同じコインで。いない人の分は CPUが 引きつぐ */
 App.sugoResume = () => {
-  const q = App.sugoSaved(); if (!q) return; const B = clone(q.B), sl = App.slots(), map = [-1, -1, -1, -1], used = []; const take = (k, f) => { const j = S4.find(i => !used.includes(i) && f(q.who[i], i)); if (j === undefined) return false; map[k] = j; used.push(j); return true; };
+  const q = App.sugoSaved(); if (!q) return; const B = clone(q.B); if (q.mv !== SG.MAPV) { /* マップの形が 変わる前の記録: コインと道具は そのまま、全員 スタートから */ const bd = SG.board(B.b), T = U.rng(Date.now() % 1e6).shuffle(bd.T.slice()); B.P.forEach(p => { if (p) p.n = bd.S; }); B.tr = T.slice(0, 2); B.tp = []; B.nw = undefined; } const sl = App.slots(), map = [-1, -1, -1, -1], used = []; const take = (k, f) => { const j = S4.find(i => !used.includes(i) && f(q.who[i], i)); if (j === undefined) return false; map[k] = j; used.push(j); return true; };
   S4.forEach(k => { if (sl[k]) take(k, w => w.h && w.nm === sl[k].nm); }); S4.forEach(k => { if (sl[k] && map[k] < 0) take(k, (w, i) => w.h && i === k) || take(k, w => w.h) || take(k, () => true); }); S4.forEach(k => { if (map[k] < 0) take(k, (w, i) => i === k) || take(k, () => true); });
   const inv = []; map.forEach((j, k) => { inv[j] = k; }); const nB = Object.assign({}, B, { P: map.map(j => B.P[j]), od: B.od.map(s => inv[s]), tp: B.tp.map(t => [t[0], inv[t[1]], t[2]]), cn: map.map(j => q.who[j].h ? q.who[j].nm : B.cn[j]), cs: map.map(j => B.cs[j]) }); const g = clone(App.g || App.newG()); g.sg = nB; App.closeModal(); App.sugoPlay(g);
 };
 App.sugoLoad = () => {
   const q = App.sugoSaved(); if (!q) return; const B = q.B, d = SG.BOARDS[B.b], S = S4.filter(s => B.P[s]).sort((a, b) => B.P[b].c - B.P[a].c), dt = new Date(q.t);
-  App.modal(awn + X + '<div class="in" style="--c1:' + D.cols[0] + '"><h3>つづきから<small>' + d.n + '</small></h3><p style="margin:.3rem 0 .8rem">ターン ' + B.t + '／' + B.tn + '　' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日 ' + dt.getHours() + ':' + String(dt.getMinutes()).padStart(2, '0') + '</p><p class="cst">' + S.map(s => '<span>' + esc(q.who[s].nm) + '<b>' + B.P[s].c + '枚</b></span>').join('') + '</p><ul class="rules"><li>同じ名前の人が 自分のコインを 引きつぎます</li><li>いない人の分は CPUが 続けます</li></ul></div><div class="foot"><button class="btn sm" id="sgD">この記録を けす</button><button class="btn red" id="sgG">つづきを あそぶ</button></div>');
+  App.modal(awn + X + '<div class="in" style="--c1:' + D.cols[0] + '"><h3>つづきから<small>' + d.n + '</small></h3><p style="margin:.3rem 0 .8rem">ターン ' + B.t + '／' + B.tn + '　' + (dt.getMonth() + 1) + '月' + dt.getDate() + '日 ' + dt.getHours() + ':' + String(dt.getMinutes()).padStart(2, '0') + '</p><p class="cst">' + S.map(s => '<span>' + esc(q.who[s].nm) + '<b>' + B.P[s].c + '枚</b></span>').join('') + '</p><ul class="rules"><li>同じ名前の人が 自分のコインを 引きつぎます</li><li>いない人の分は CPUが 続けます</li>' + (q.mv !== SG.MAPV ? '<li>マップが 広くなったので、全員 <b>スタートから</b> つづきます(コインと道具は そのまま)</li>' : '') + '</ul></div><div class="foot"><button class="btn sm" id="sgD">この記録を けす</button><button class="btn red" id="sgG">つづきを あそぶ</button></div>');
   $('sgD').onclick = () => { A.play('back'); U.store.set('sgs', null); App.closeModal(); App.tabGo('sugo'); }; $('sgG').onclick = () => { A.unlock(); A.play('ok'); App.sugoResume(); };
 };
 
