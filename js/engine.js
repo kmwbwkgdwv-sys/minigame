@@ -379,16 +379,20 @@ R.tex = (key, w, h, draw) => { let t = texs.get(key); if (!t) { t = { w, h, draw
 /* 中身が どんどん変わる絵(ホワイトボード)。t.g に描いて t.dirty=1 にすると、つぎに使うときに 送りなおす */
 R.dyn = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return { w, h, cv: c, g: c.getContext('2d'), gen: -1, tex: null, dirty: 1 }; };
 R.freeDyn = t => { if (t && t.gen === gen) gl.deleteTexture(t.tex); if (t) t.gen = -1; };
+/* ななめから見た札や牌の絵が ぼやけないようにする(異方性フィルタ。使えない端末では ふつうの絵) */
+let ani = null, aniG = -9;
+function mips() { mipsBase(); if (aniG !== gen) { aniG = gen; const e = gl.getExtension('EXT_texture_filter_anisotropic'); ani = e ? [e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1)] : null; } if (ani) gl.texParameterf(gl.TEXTURE_2D, ani[0], ani[1]); }
+function mipsBase() { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
 function bindTex(t) {
   t.u = R.t;
   if (t.cv) {
     if (t.gen !== gen) { t.tex = gl.createTexture(); t.gen = gen; t.dirty = 1; } gl.bindTexture(gl.TEXTURE_2D, t.tex);
-    if (t.dirty) { t.dirty = 0; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t.cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); } return;
+    if (t.dirty) { t.dirty = 0; gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t.cv); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); mips(); } return;
   }
   if (t.gen !== gen) {
     const c = document.createElement('canvas'); c.width = t.w; c.height = t.h; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; t.draw(g, t.w, t.h);
     t.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); t.gen = gen;
+    mips(); t.gen = gen;
   } else gl.bindTexture(gl.TEXTURE_2D, t.tex);
 }
 /* 札や文字の絵が ふえすぎたら、しばらく使っていないものを すてる(また使うときに 描きなおす) */

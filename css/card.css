@@ -50,6 +50,7 @@
 .c-soc{position:absolute;left:calc(var(--sl) + 1rem);top:calc(var(--st) + 6.2rem);display:grid;gap:.8rem}
 .c-soc button{width:4.2rem;height:4.2rem;border-radius:50%;background:rgba(43,34,80,.7);font-size:2.1rem;line-height:1;display:grid;place-items:center;transition:opacity .2s}
 .c-soc button.cool{opacity:.35}
+.c-soc button,.c-act button,.c-tg{touch-action:none}
 .c-stp{position:absolute;left:calc(var(--sl) + 6rem);top:calc(var(--st) + 5.6rem);display:grid;grid-template-columns:repeat(3,auto);gap:.6rem;max-width:44rem}
 .c-stp button{background:var(--kami);color:var(--sumi);border-radius:1.3rem;padding:.7rem 1.3rem;font-size:1.3rem;box-shadow:0 .3rem .8rem rgba(12,6,30,.3)}
 .c-lim{position:absolute;right:calc(var(--sr) + 14.6rem);bottom:calc(var(--sb) + 10.4rem);display:none;place-items:center;width:4.4rem;height:4.4rem;border-radius:50%;background:var(--beni);color:#fff;font-family:var(--disp);font-weight:900;font-size:2.3rem}
@@ -83,7 +84,7 @@
 .c-tag i:empty{display:none}
 .c-tag.on{background:var(--c);box-shadow:0 0 0 .25rem #fff}
 .c-tag.off{opacity:.55}
-.c-tag em{font-style:normal;color:var(--yama)}
+.c-tag em{font-style:normal;color:var(--yama)}.c-tag.on em{color:#fff}
 .c-bub{animation-name:bub!important}
 .c-bub.my{background:var(--yama)}
 
@@ -172,3 +173,45 @@
 .cbt.red.bell{width:11.4rem;height:11.4rem;border-radius:50%;font-size:2.4rem;justify-self:end;margin-left:auto}
 /* 説明画面の映像: 手札とかさならないように、見出しは左上へ */
 #stage.demo.cdm #vtag{left:calc(.8rem / var(--k,1));transform:none;bottom:auto;top:calc(.7rem / var(--k,1))}
+/* 見ている所の印・引っぱっている トマト・見ている人の名札 */
+.c-gz{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity .18s;pointer-events:none;--c:#fff;z-index:6}
+.c-gz.on{opacity:1}
+.c-gz:before{content:'';position:absolute;left:-2.6rem;top:-2.6rem;width:5.2rem;height:5.2rem;border-radius:50%;border:.28rem solid var(--c);box-shadow:0 0 0 .14rem rgba(40,30,60,.45),inset 0 0 0 .14rem rgba(40,30,60,.3)}
+.c-gz.who:before{left:-3.4rem;top:-3.4rem;width:6.8rem;height:6.8rem;border-width:.4rem}
+.c-gz i{position:absolute;left:0;bottom:4rem;transform:translateX(-50%);font-style:normal;font-size:2rem;line-height:1;white-space:nowrap;display:flex;align-items:center;gap:.4rem;text-shadow:0 .1rem .3rem rgba(0,0,0,.45)}
+.c-gz i b{font-family:var(--disp);font-weight:900;font-size:1.4rem;color:#fff;background:var(--c);border-radius:1rem;padding:.25rem .9rem;text-shadow:none}
+.c-dt{position:absolute;left:-2.2rem;top:-3.4rem;font-size:4.4rem;line-height:1;font-style:normal;pointer-events:none;z-index:7;filter:drop-shadow(0 .4rem .4rem rgba(0,0,0,.35))}
+.c-tag.look{outline:.25rem solid #fff;outline-offset:.1rem}
+
+/* 📖 試合中に見る 役・札・ルール */
+.c-soc .c-bk{font-size:1.75rem;line-height:1;padding:.25rem 0 0;align-content:center;gap:.15rem;color:#fff;font-family:var(--disp)}
+.c-soc .c-bk small{font-size:1rem;font-weight:900;line-height:1}
+.c-soc .c-bk.on{background:var(--yama);color:var(--sumi)}
+.c-soc .c-bk.hey{animation:heyb 1.1s ease-in-out 5}
+@keyframes heyb{0%,100%{box-shadow:0 0 0 0 rgba(255,194,26,0)}50%{box-shadow:0 0 0 .5rem rgba(255,194,26,.75)}}
+#gameui.cdu>.c-ref{position:absolute;left:calc(var(--sl) + 6.1rem);top:calc(var(--st) + .8rem);bottom:calc(var(--sb) + 11.6rem);width:28rem;display:none;flex-direction:column;background:rgba(28,20,46,.94);color:#fff;border-radius:1.4rem;overflow:hidden;box-shadow:0 .6rem 2rem rgba(12,6,30,.45);z-index:8;pointer-events:auto}
+#gameui.cdu>.c-ref.on{display:flex}
+#gameui.cdu>.c-ref.rf-poker{bottom:calc(var(--sb) + .8rem);width:25.2rem}
+/* 開いている間は 自分の2枚を 右へよける */ .cdu.rfo-poker .c-hand,.cdu.rfo-poker .c-info{left:calc(var(--sl) + 32rem)}
+#gameui.cdu>.c-ref.rf-mj{bottom:calc(var(--sb) + 12.4rem);width:34rem}
+.c-ref header{display:flex;align-items:center;justify-content:space-between;padding:.3rem .4rem .2rem 1.2rem;flex:none}
+.c-ref header b{font-family:var(--disp);font-weight:900;font-size:1.45rem;color:#ffe08a}
+.c-ref header button{width:3.4rem;height:3rem;font-size:1.5rem;color:#fff;background:none;border:0}
+.c-ref .bd{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;padding:0 .8rem .9rem;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;position:relative}
+.c-ref h5,.rfb h5{font-family:var(--disp);font-weight:900;font-size:1.3rem;line-height:1.3;color:#ffc21a;margin:.8rem 0 .35rem}
+.c-ref nav,.rfb nav{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:.35rem;padding:.2rem 0 .5rem;background:rgb(30,22,48);z-index:1}
+.c-ref nav button,.rfb nav button{border:0;border-radius:1rem;background:rgba(255,255,255,.16);color:#fff;font-family:var(--disp);font-weight:900;font-size:1.15rem;line-height:1;padding:.55rem .85rem}
+.rfs{display:grid;gap:.35rem}
+.rr{display:flex;align-items:center;gap:.8rem;background:rgba(255,255,255,.09);border-radius:.8rem;padding:.35rem .8rem;border:.18rem solid transparent}
+.rr>div{flex:1;min-width:0}.rr b{font-family:var(--disp);font-weight:900;font-size:1.25rem;line-height:1.25;display:block}.rr p,.rfs.ru>p{word-break:auto-phrase}.rr p{font-size:1.02rem;line-height:1.35;margin:0;color:#d9d2ec}.rr p b{display:inline;font-size:1.02rem;color:#ffe08a}
+.rr.now{border-color:#ffc21a;background:rgba(255,194,26,.24)}.rr.now>div>b:after{content:'いま';margin-left:.6rem;font-size:.95rem;background:#ffc21a;color:#2a2033;border-radius:.6rem;padding:.05rem .55rem}
+.rr .cs{display:flex;flex:none}.rr .cs canvas{width:2.05rem;height:auto;border-radius:.24rem;margin-left:-.42rem;box-shadow:0 .1rem .3rem rgba(12,6,30,.4)}.rr .cs canvas:first-child{margin-left:0}
+.rfs.pk{gap:.24rem}.rfs.pk .rr{padding:.02rem .5rem .06rem .7rem;border-width:.14rem;border-radius:.6rem}.rfs.pk .rr b{font-size:1.16rem;line-height:1.2}.rfs.pk .rr p{font-size:.94rem;line-height:1.2}.rfs.pk .cs canvas{width:1.8rem;margin-left:-.3rem}
+.rfs.cr .rr{flex-direction:row-reverse}.rfs.cr .cs canvas{width:2.7rem;margin-left:-1.5rem}.rfs.cr .cs canvas:first-child{margin-left:0}
+.rfs.fl .rr{padding:.5rem .6rem}.rfs.fl .cs canvas{width:2.5rem;margin-left:-.72rem}.rfs.fl .cs canvas:first-child{margin-left:0}
+.rfs.yk .rr{flex-direction:column;align-items:stretch;gap:.25rem;padding:.35rem .8rem .4rem}.rfs.yk .rr>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .8rem}.rfs.yk canvas.st{align-self:flex-start;max-width:100%;height:2.5rem;width:auto;object-fit:contain;object-position:left}
+.rfs.ru{gap:.3rem;margin-top:.2rem}.rfs.ru>p{display:flex;gap:.7rem;font-size:1.15rem;line-height:1.45;margin:0}.rfs.ru>p i{font-style:normal;flex:none;width:1.8rem;text-align:center}.rfs.ru>p b{color:#ffe08a}.rfs.ru>.wn{display:block;font-weight:700;color:#ffe08a}
+/* 開始前の「役の一覧」でも 同じ表を使う(明るい紙の色) */
+.rfb{position:relative}.rfb h5{color:#1d6b4f;font-size:1.6rem}.rfb nav{background:var(--kami)}.rfb nav button{background:#1d6b4f}.rfb .rr{background:#f4eddf}.rfb .rr b{font-size:1.45rem}.rfb .rr p{color:#5d5068;font-size:1.2rem}.rfb .rfs.yk canvas.st{height:3rem}
+.rland .rfb .rfs.yk{grid-template-columns:1fr 1fr}
+.cdu.rfo .c-msg{left:calc(50% + 12rem);max-width:38rem}.cdu.rfo-poker .c-msg{left:calc(50% + 13rem)}

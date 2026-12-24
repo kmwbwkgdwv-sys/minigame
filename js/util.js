@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const TW = window.TW = window.TW || {};
-TW.VERSION = '3.1.1';
+TW.VERSION = '3.2.0';
 const U = TW.U = {};
 U.TAU = Math.PI * 2;
 U.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -70,4 +70,6 @@ L.apply = () => {
 };
 /* 画面座標 → ゲーム内座標(回転中は変換する) */
 L.pt = e => L.rot ? { x: e.clientY, y: L.vw - e.clientX } : { x: e.clientX, y: e.clientY };
+/* 部品 el の中の どこをさわったか(左上 0,0 〜 右下 1,1)。まん中寄せの transform や 画面の回転があっても 正しい */
+L.inn = (el, e) => { const r = el.getBoundingClientRect(); return L.rot ? [(e.clientY - r.top) / r.height, (r.right - e.clientX) / r.width] : [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 })();

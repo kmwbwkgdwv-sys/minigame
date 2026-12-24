@@ -38,7 +38,12 @@ class Ink {
 }
 
 /* ---------- CPUの絵 ---------- [色, 太さ, 形, 数…]  形: C=円(x,y,r,[はじめ,おわり]) E=だ円(x,y,rx,ry,[傾き]) L=曲線 P=折れ線 S=ぬる(だ円の中を ジグザグ x,y,rx,ry) */
-const enc = D => { let s = ''; const ln = (c, w, p) => { let q = p[0].map(Math.round); s += '!' + A64[c] + A64[w] + P2(U.clamp(q[0], 0, W)) + P2(U.clamp(q[1], 0, H)); q = [U.clamp(q[0], 0, W), U.clamp(q[1], 0, H)]; for (const r of p.slice(1)) { const x = U.clamp(Math.round(r[0]), 0, W), y = U.clamp(Math.round(r[1]), 0, H); while (q[0] !== x || q[1] !== y) { const m = Math.max(Math.abs(x - q[0]), Math.abs(y - q[1])), n = Math.ceil(m / 16), dx = Math.round((x - q[0]) / n), dy = Math.round((y - q[1]) / n); s += A64[dx + 31] + A64[dy + 31]; q[0] += dx; q[1] += dy; } } };
+/* 1本の線 → 文字列 */
+const ln1 = (c, w, p) => { let s = ''; let q = p[0].map(Math.round); s += '!' + A64[c] + A64[w] + P2(U.clamp(q[0], 0, W)) + P2(U.clamp(q[1], 0, H)); q = [U.clamp(q[0], 0, W), U.clamp(q[1], 0, H)]; for (const r of p.slice(1)) { const x = U.clamp(Math.round(r[0]), 0, W), y = U.clamp(Math.round(r[1]), 0, H); while (q[0] !== x || q[1] !== y) { const m = Math.max(Math.abs(x - q[0]), Math.abs(y - q[1])), n = Math.ceil(m / 16), dx = Math.round((x - q[0]) / n), dy = Math.round((y - q[1]) / n); s += A64[dx + 31] + A64[dy + 31]; q[0] += dx; q[1] += dy; } } return s; };
+/* 文字列 → [{c:色, w:太さ, p:[点…]}] と その逆 */
+const dec = s => { const L = []; let i = 0; while (i < s.length) { const c = s[i]; if (c === '!') { if (s.length < i + 7) break; L.push({ c: IX[s[i + 1]], w: IX[s[i + 2]], p: [[IX[s[i + 3]] * 64 + IX[s[i + 4]], IX[s[i + 5]] * 64 + IX[s[i + 6]]]] }); i += 7; } else if (c === '(') { L.pop(); i++; } else if (c === ')') { L.length = 0; i++; } else { if (s.length < i + 2) break; const l = L[L.length - 1]; if (l) { const q = l.p[l.p.length - 1]; l.p.push([q[0] + IX[c] - 31, q[1] + IX[s[i + 1]] - 31]); } i += 2; } } return L; };
+const encL = L => L.map(l => ln1(l.c, l.w, l.p)).join('');
+const enc = D => { let s = ''; const ln = (c, w, p) => { s += ln1(c, w, p); };
   for (const [c, w, k, ...v] of D) { if (k === 'C' || k === 'E') { const e = k === 'E', rx = v[2], ry = e ? v[3] : v[2], ro = e ? v[4] || 0 : 0, a0 = e ? -1.6 : v[3] === undefined ? -1.6 : v[3], a1 = e || v[4] === undefined ? a0 + TAU + .12 : v[4], n = Math.max(8, Math.ceil(Math.abs(a1 - a0) * Math.max(rx, ry) / 14)), p = []; for (let i = 0; i <= n; i++) { const a = U.lerp(a0, a1, i / n), x = Math.cos(a) * rx, y = Math.sin(a) * ry; p.push([v[0] + x * Math.cos(ro) - y * Math.sin(ro), v[1] + x * Math.sin(ro) + y * Math.cos(ro)]); } ln(c, w, p); } else if (k === 'S') { const [x, y, rx, ry] = v, st = WID[w] * .8, p = []; let d = 1; for (let q = -ry + st * .5; q < ry - st * .3; q += st) { const h = rx * Math.sqrt(Math.max(0, 1 - q * q / (ry * ry))) - st * .5; if (h < 2) continue; p.push([x - h * d, y + q], [x + h * d, y + q]); d = -d; } if (p.length) ln(c, w, p); } else { const p = []; for (let i = 0; i < v.length; i += 2) p.push([v[i], v[i + 1]]); if (k === 'L' && p.length > 2) { const o = []; for (let i = 0; i < p.length - 1; i++) { const a = p[i - 1] || p[i], b = p[i], q = p[i + 1], e = p[i + 2] || q; for (let j = 0; j < 6; j++) { const t = j / 6, t2 = t * t, t3 = t2 * t; o.push([0, 1].map(z => .5 * (2 * b[z] + (q[z] - a[z]) * t + (2 * a[z] - 5 * b[z] + 4 * q[z] - e[z]) * t2 + (3 * b[z] - a[z] - 3 * q[z] + e[z]) * t3))); } } o.push(p[p.length - 1]); ln(c, w, o); } else ln(c, w, p); } }
   return s; };
 
@@ -78,5 +83,7 @@ class Kana {
     for (;;) { if (RO[r] && !(r === 'n')) { this.v += RO[r]; this.nn = r === 'nn'; r = ''; break; } if (r.length > 1 && r[0] === r[1] && !'aiueon'.includes(r[0])) { this.v += 'っ'; r = r.slice(1); continue; } if (r[0] === 'n' && r.length > 1 && !'aiueoyn'.includes(r[1])) { this.v += 'ん'; r = r.slice(1); continue; } if (r.length > 3) { r = r.slice(1); continue; } if (r.length > 1 && !Object.keys(RO).some(k => k.startsWith(r))) { r = r.slice(1); continue; } break; } this.ro = r; TW.Audio.play('tick'); this.draw(); return true;
   }
 }
-TW.Pen = { Ink, enc, COL, WID, W, H, norm, Kana, kata };
+/* その文字は どのキーにあるか(ルール映像で キーを光らせる) */
+const keyOf = c => { const b = (CYC.find(g => g.includes(c)) || [c])[0]; return KEY.findIndex(k => k[0] === b || k[1].includes(b)); };
+TW.Pen = { Ink, enc, dec, encL, keyOf, CYC, COL, WID, W, H, norm, Kana, kata };
 })();

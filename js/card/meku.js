@@ -12,12 +12,9 @@ class Meku extends Table {
   /* 机の向き。どの端末でも「同じ人の前」に見えるように、自分の席の分だけ回す */
   ang() { const G = this.G, W = this.W, k = W.ph === 'spin' ? sm(.1, 1.15, this.el) : 1; return U.lerp(G.r0, G.rot, k) + this.slots.indexOf(this.seatK) * TAU / this.n; }
   at(i) { const [r, a] = this.pos[i], q = a + this.ang(); return [Math.sin(q) * r, Math.cos(q) * r]; }
-  camAim() { return this.t < 0 ? null : { eye: [0, 3.3, 2.15], at: [0, TY, .1], k: 3, f: 1.06 }; }
-  /* さわった所(マウスなら 指している所)を見る */
-  myGaze() { if (this.gz && this.t - this.gzT < 1.6) return this.aim(this.me, this.gz); return super.myGaze(); }
-  look2(p) { const g = R.ground(p.x, p.y, TY); if (g && Math.hypot(g[0], g[1]) < 2) { this.gz = [g[0], TY, g[1]]; this.gzT = this.t; } }
-  hover(p, e) { this.look2(p); super.hover(p, e); }
-  tapAt(p) { this.look2(p); super.tapAt(p); }
+  camAim() { const c = Meku.CAM; return this.t < 0 ? null : { eye: [0, c[0], c[1]], at: [0, TY, c[2]], k: 3, f: c[3] }; }
+  /* めくった札を 見る */
+  myGaze() { if (this.gz && this.t - this.gzT < 1.6 && this.vw.id === null) return this.aim(this.me, this.gz); return super.myGaze(); }
   focus(s) { const W = this.W, G = this.G; if (G.up.length && (W.ph === 'pick' || W.ph === 'cmp')) { const p = this.at(G.up[G.up.length - 1]); return [p[0], TY, p[1]]; } if (W.ph === 'pick' && W.s === s) { const i = Math.floor(U.hash(Math.floor(this.t / .6), s) * this.N), p = this.at(i); return [p[0], TY, p[1]]; } return null; }
   badge(s) { return this.G.pt[s] + '組'; }
   dirN() { return 0; }
@@ -33,6 +30,7 @@ class Meku extends Table {
     const G = this.G, W = this.W, me = this.me, my = W.ph === 'pick' && this.mine(), nm = s => esc(this.nm(s)); this.hand(null); let m = '', c = ''; if (my) { m = G.up.length ? 'おなじ絵は <b>どこだ？</b>' : '札を <b>2枚</b> めくろう'; c = 'my'; } else if (W.ph === 'pick') m = nm(W.s) + ' の番'; else if (W.ph === 'cmp' && this.el > .5) m = W.d.ok ? '<b>そろった！</b> もう一度 めくれる' : 'ざんねん…'; else if (W.ph === 'spin') m = 'ぐるぐるぐる…'; this.tell(m, c); const left = G.w.filter(w => w < 0).length / 2; this.round('のこり <b>' + left + '</b>組'); this.mePl(this.in && this.t > 0 ? '取った数<b>' + G.pt[me] + '組</b>' : ''); this.btns([]); this.info('');
   }
 }
+Meku.CAM = [2.35, 2.72, .06, .93];
 Meku.PH = {
   deal: { t: g => g.N * .035 + .9, out: (g, d, s) => g.go('pick', s) },
   pick: {
@@ -50,6 +48,6 @@ Meku.PH = {
   spin: { on: () => A.play('whoosh'), t: 1.3, out(g, d, s) { g.G.r0 = g.G.rot; g.go('pick', s); } }, end: { on: () => A.play('fan'), t: 1.3, out: g => g.finish(g.G.pt.slice(), '') }
 };
 const seg = (o, k, d, L2) => '<div class="seg" data-o="' + k + '">' + L2.map(q => '<button data-v="' + q[0] + '" class="' + ((o[k] || d) === q[0] ? 'on' : '') + '">' + q[1] + '</button>').join('') + '</div>';
-TW.defCard({ id: 'meku', n: 'まわる神経衰弱', sub: 'めくるたびに 机が ぐるり', cols: ['#e06a2a', '#fff0c2'], cls: Meku, bgm: 'cardA', score: v => v + '組', ctl: (t, touch) => touch ? [['タップ', '札を めくる'], ['なぞる', 'まわりを 見る']] : [['クリック', '札を めくる'], ['← → ↑ ↓', '札を えらぶ'], ['Enter', 'めくる']],
+TW.defCard({ id: 'meku', n: 'まわる神経衰弱', sub: 'めくるたびに 机が ぐるり', cols: ['#e06a2a', '#fff0c2'], cls: Meku, bgm: 'cardA', score: v => v + '組', ctl: (t, touch) => touch ? [['タップ', '札を めくる'], ['なぞる', '指の所を 見る']] : [['クリック', '札を めくる'], ['← → ↑ ↓', '札を えらぶ'], ['Enter', 'めくる']],
   opts: o => '<span>枚数</span>' + seg(o, 'n', '32', [['24', '24枚'], ['32', '32枚'], ['40', '40枚']]) + '<span>机</span>' + seg(o, 'r', '1', [['0', 'まわらない'], ['1', 'ゆっくり'], ['2', '大回転']]), pack: o => ({ n: ['24', '32', '40'].includes(o.n) ? o.n : '32', r: ['0', '1', '2'].includes(o.r) ? o.r : '1' }), note: () => '約5分' });
 })();

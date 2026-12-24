@@ -175,7 +175,7 @@ class Race extends TW.Game {
     this.gs = []; G.forEach((L, k) => { if (L) this.gs.push({ k, s: R.makeStatic(() => L.forEach(f => f())) }); });
   }
   dispose() { (this.gs || []).forEach(g => R.freeStatic(g.s)); }
-  foc() { const m = this.A[this.me]; return m && this.cfg.pl[this.me] && !this.cfg.pl[this.me].b || !TW.Net.online ? this.A[this.me] || this.A[this.slots[0]] : this.A[this.slots[0]]; }
+  foc() { const m = this.A[this.me]; return m && this.cfg.pl[this.me] && !this.cfg.pl[this.me].b || !this.onl ? this.A[this.me] || this.A[this.slots[0]] : this.A[this.slots[0]]; }
   camera(dt) {
     const a = this.foc(), t = this.t, fin = a.fn && t > a.fn + .9; const ty = Math.max(-.5, a.rs > 0 ? 0 : a.gr ? a.y : Math.min(a.y, this.cy + 1.1)); if (!this.ci || Math.abs(a.z - this.cz) > 14) { this.ci = 1; this.cx = a.x; this.cz = a.z; this.cy = ty; } this.cx = U.damp(this.cx, a.x, 6, dt); this.cz = a.rs > 0 ? this.cz : U.damp(this.cz, a.z, 13, dt); this.cy = U.damp(this.cy, ty, 5, dt);
     this.fk = U.damp(this.fk || 0, fin || this.W.ov ? 1 : 0, 2.6, dt); const f = this.fk, G = this.C.goal, x = this.cx, z = this.cz, y = this.cy, L = (p, q) => U.lerp(p, q, U.smooth(0, 1, f)); let eye = [L(x * .72, 2.6), L(y + 4.5, 3.2), L(z + 7.4, -G - 20)], at = [L(x * .86, .9), L(y + .75, 1.3), L(z - 4.6, -G - 10)];

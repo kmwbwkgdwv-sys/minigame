@@ -50,7 +50,7 @@ const P = `海/プール:しょっぱい,なみがある,かいがら,さかな�
 お正月/お盆:おもち,ふゆ,ねんがじょう/なつ,おはか,おどり/しんせきがあつまる,やすみ,いなかにかえる,1ねんに1かい`.split('\n').map(l => { const i = l.indexOf(':'), [a, b] = l.slice(0, i).split('/'), [x, y, z] = l.slice(i + 1).split('/').map(s => s.split(',')); return { w: [a, b], h: [x, y], c: z }; });
 /* 逆転の答えとして みとめる ひらがな */
 const YO = { 海: 'うみ', 犬: 'いぬ', 電車: 'でんしゃ', 野球: 'やきゅう', 雪: 'ゆき', 雨: 'あめ', 夏休み: 'なつやすみ', 冬休み: 'ふゆやすみ', 誕生日: 'たんじょうび', 飛行機: 'ひこうき', 遊園地: 'ゆうえんち', 動物園: 'どうぶつえん', かき氷: 'かきごおり', 富士山: 'ふじさん', 東京タワー: 'とうきょうたわー', お寿司: 'おすし|すし', 刺身: 'さしみ|おさしみ', 太陽: 'たいよう|おひさま', 月: 'つき', 自転車: 'じてんしゃ', お風呂: 'おふろ|ふろ', 温泉: 'おんせん', 図書館: 'としょかん', 本屋: 'ほんや|ほんやさん', 節分: 'せつぶん', お金: 'おかね|かね', 宝石: 'ほうせき', 歯みがき: 'はみがき', 手洗い: 'てあらい', 宿題: 'しゅくだい', 警察官: 'けいさつかん|けいさつ', 消防士: 'しょうぼうし', 紅茶: 'こうちゃ', 花火: 'はなび', たき火: 'たきび', 帽子: 'ぼうし', お正月: 'おしょうがつ|しょうがつ', お盆: 'おぼん|ぼん', おにぎり: 'おにぎり|おむすび' };
-const yom = w => (YO[w] || Pen.kata(w)).split('|'), yomi = w => yom(w).map(norm), VW = [0, 5.4];
+const yom = w => (YO[w] || Pen.kata(w)).split('|'), yomi = w => yom(w).map(norm);
 
 class Wolf extends BT {
   setup2() { const o = this.cfg.opt; this.N = +(o.n || 3); this.V = o.m === 'v'; this.LP = 2; this.TT = +(o.t || 120); this.lt = {}; if (!this.G.pt) this.W.G = { rd: 0, q: -1, mj: 0, wf: -1, lg: [], pt: [0, 0, 0, 0], used: [], dg: 0, st: 0 }; }
@@ -68,19 +68,19 @@ class Wolf extends BT {
   seeMe() { return this.t > 0 && !['fin'].includes(this.W.ph); }
   person(s, dt) { if (s === this.my) return; super.person(s, dt); }
   focus(s) { const W = this.W; if (W.ph === 'say' && s !== W.s) return this.eyeOf(W.s); if (W.ph === 'open' && this.el > 1) return this.eyeOf(W.d.c >= 0 ? W.d.c : this.others(s)[0]); if (W.ph === 'rev' && s !== W.s) return this.eyeOf(W.s); return null; }
-  camAim() { const W = this.W; if (this.t < 0 || !W.ph || W.ph === 'fin') return null; /* 自分が 打つときは、右のキーに かくれないように 左へよせる */ if (this.kon) return { eye: [1.12, 2.55, 4.75], at: [1.12, .92, -.2], k: 5, f: .96 }; return { eye: [0, 2.35, 3.95], at: [0, .98, -.2], k: 5, f: .93 }; }
-  bpos(s) { const q = this.seat(s); return s === this.my ? { w: 1.0, x: 0, z: 1.02, y: .98, to: [0, 9], tilt: -.3 } : { w: q.uz < -.5 ? 1.16 : 1.0, x: q.x * .93, z: q.z * .93 + .5, y: q.uz < -.5 ? 1.2 : 1.06, to: VW }; }
-  tgP(s) { const q = this.seat(s); return [q.x, q.uz < -.5 ? 2.32 : 2.2, q.z]; }
+  camAim() { const W = this.W; if (this.t < 0 || !W.ph || W.ph === 'fin') return null; /* 自分が 打つときは、右のキーに かくれないように 左へよせる */ return this.cam4(this.kon ? 1.12 : 0); }
+  bpos(s) { return this.b4(s); }
+  tgP(s) { const q = this.seat(s); return [q.x, this.op4(s) ? 2.62 : 2.2, q.z]; }
   tagOff(s) { return ['word', 'vote', 'fin'].includes(this.W.ph) || this.t < .1; }
-  tagAt(s) { const b = this.bpos(s); return [b.x, b.y - .44, b.z + .04]; }
+  tagAt(s) { return this.tag4(s); }
   badge(s) { return this.G.pt[s] + '点'; }
-  pose(s) { const W = this.W, d = W.d, el = this.el, q = this.seat(s), ry = Math.atan2(VW[0] - q.x, VW[1] - q.z), o = { ry, y: SIT + .42, armL: [.6, 1.1], armR: [.6, 1.1] }; if (W.ph === 'open' && el > 3) { if (d.c === s) Object.assign(o, d.wf ? { eye: 'x', mouth: 'o' } : { eye: 'c' }); else if (d.c >= 0) o.eye = d.wf ? 'h' : 'w'; } if (W.ph === 'res') Object.assign(o, d.win.includes(s) ? { eye: 'h', y: SIT + .42 + Math.abs(Math.sin(el * 7 + s)) * .16 } : { eye: 'c', htilt: Math.sin(el * 3) * .1 }); return o; }
+  pose(s) { const W = this.W, d = W.d, el = this.el, o = this.pose4(s); if (W.ph === 'open' && el > 3) { if (d.c === s) Object.assign(o, d.wf ? { eye: 'x', mouth: 'o' } : { eye: 'c' }); else if (d.c >= 0) o.eye = d.wf ? 'h' : 'w'; } if (W.ph === 'res') Object.assign(o, d.win.includes(s) ? { eye: 'h', y: o.y + Math.abs(Math.sin(el * 7 + s)) * .16 } : { eye: 'c', htilt: Math.sin(el * 3) * .1 }); return o; }
   cards() {
     const W = this.W, d = W.d, el = this.el, G = this.G; this.sync(); if (this.t < 0 || !W.ph || W.ph === 'fin') return; const p = P[G.q];
     for (const s of this.slots) { const k = this.ink(s); if (W.ph === 'res') k.lines([p.w[this.side(s)]], s === G.wf ? Pen.COL[1] : Pen.COL[0]); else { const a = this.says(s); if (this.V) k.lines(a.length ? a.slice(-2) : ['？'], a.length ? Pen.COL[0] : '#c9c2dc'); else k.lines(a.length ? a : ['？'], a.length ? Pen.COL[0] : '#c9c2dc'); } const b = this.bpos(s), o = Object.assign({}, b), hot = (W.ph === 'say' || W.ph === 'rev') && W.s === s; if (hot) o.y += Math.sin(this.t * 5) * .025; if (W.ph === 'open' && el > 3 && d.c === s) o.fr = d.wf ? '#e5352d' : '#8f86a8'; if (W.ph === 'res') { const q = sm(0, .4, el); o.turn = (1 - q) * PI; } this.board3(s, o); }
     /* 投票の矢印 */ if (W.ph === 'open') { d.v.forEach(([a, b], i) => { const t = (el - .4 - i * .45) / .35; if (t <= 0) return; const A0 = this.tip(a), B0 = this.tip(b), k = sm(0, 1, t), e = [0, 1, 2].map(j => U.lerp(A0[j], B0[j], k)); const c = this.col(a), m = [(A0[0] + e[0]) / 2, Math.max(A0[1], e[1]) + .25, (A0[2] + e[2]) / 2]; let q = A0; for (let j = 1; j <= 8; j++) { const u = j / 8, z = [0, 1, 2].map(x => (1 - u) * (1 - u) * A0[x] + 2 * u * (1 - u) * m[x] + u * u * e[x]); R.limb(q[0], q[1], q[2], z[0], z[1], z[2], .035, c, { e: .5, r: 0, ns: true }); q = z; } R.at('sphl', e[0], e[1], e[2], .1, .1, .1, c, { e: .6, r: 0 }); }); }
   }
-  tip(s) { const q = this.seat(s); return s === this.my ? [0, 1.4, 1.1] : [q.x * .98, q.uz < -.5 ? 2.2 : 2.1, q.z * .98 + .1]; }
+  tip(s) { const q = this.seat(s); return s === this.my ? [0, 1.12, 1.55] : [q.x * .98, this.op4(s) ? 2.54 : 2.1, q.z * .98 + .1]; }
   paint() {
     const G = this.G, W = this.W, d = W.d, me = this.me, el = this.el, ip = this.in && this.t > -.2 && !W.ov, nm = s => esc(this.nm(s)), my = W.s === me && ip; this.hand(null); let m = '', c = '', B = [], tm = ''; const say = W.ph === 'say', wd = ip && G.q >= 0 ? this.myW(me) : '';
     if (say) { if (my) { m = 'あなたのことばに ついて <b>ひとこと</b>'; c = 'my'; } else m = nm(W.s) + ' が 考えています…'; } else if (W.ph === 'talk') { tm = Math.max(0, Math.ceil(this.TT - el)); m = 'ことばを 言わないように <b>声で</b> 話しあおう'; if (ip && d.rd && !d.rd.includes(me)) B = [{ k: 'rd', h: 'もう 投票する' }]; else if (ip) m = 'みんなが 押すのを まっています'; } else if (W.ph === 'vote') { if (ip && !d.v.some(q => q[0] === me)) { m = 'おおかみは <b>だれだ？</b>'; c = 'my'; } else m = 'ほかの人の 投票を まっています　<b>' + d.v.length + '／' + this.n + '</b>'; } else if (W.ph === 'open' && el > 3) m = d.c < 0 ? (d.fin ? '票が 割れた…！ <b>おおかみは にげきった</b>' : '同じ票数！ <b>もう一度 投票</b>') : '<b>' + nm(d.c) + '</b> は ' + (d.wf ? '<b>おおかみ でした！</b>' : 'おおかみでは <b>ありませんでした…</b>'); else if (W.ph === 'rev') { if (my) { m = '逆転の チャンス！ <b>みんなのことば</b>は なに？'; c = 'my'; } else m = nm(W.s) + ' の 逆転チャンス！ みんなのことばを 当てられる？'; }
@@ -107,6 +107,7 @@ Wolf.PH = {
   fin: { on: () => A.play('end'), t: 1, out: g => g.finish(g.G.pt.slice(), '') }
 };
 const seg = (o, k, df, L2) => '<div class="seg" data-o="' + k + '">' + L2.map(q => '<button data-v="' + q[0] + '" class="' + ((o[k] || df) === q[0] ? 'on' : '') + '">' + q[1] + '</button>').join('') + '</div>';
+TW.WOLF = { P, yom, yomi }; /* ことばと ヒントの表は ほかのゲームでも使う */
 TW.defCard({ id: 'wolf', tab: 'talk', n: 'ワードウルフ', sub: '1人だけ ちがうことば。だれだ？', cols: ['#4a3f86', '#ffb35c'], cls: Wolf, bgm: 'cardC', big: 1, all4: 1, score: v => v + '点', ctl: (t, touch, o) => o && o.m === 'v' ? [['声', 'ことばを 言わずに 話す'], [touch ? '▼' : 'クリック', '投票する']] : touch ? [['ひらがなキー', 'ひとことを 打つ'], ['▼', '投票する']] : [['ローマ字', 'ひとことを 打つ'], ['Enter', '言う'], ['クリック', '投票する']],
   opts: o => '<span>話しかた</span>' + seg(o, 'm', 't', [['t', '文字で 順番に'], ['v', '声で 自由に']]) + '<span>回数</span>' + seg(o, 'n', '3', [['1', '1回'], ['3', '3回'], ['5', '5回']]) + (o.m === 'v' ? '<span>話す時間</span>' + seg(o, 't', '120', [['60', '1分'], ['120', '2分'], ['180', '3分']]) : ''), pack: o => ({ m: o.m === 'v' ? 'v' : 't', n: ['1', '3', '5'].includes(o.n) ? o.n : '3', t: ['60', '120', '180'].includes(o.t) ? o.t : '120' }), note: o => '約' + Math.round(+(o.n || 3) * (o.m === 'v' ? (+(o.t || 120)) / 60 + 1 : 2.3)) + '分' });
 TW.Wolf = Wolf; TW.WOLF_P = P;

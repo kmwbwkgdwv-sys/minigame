@@ -9,7 +9,7 @@ const nmv = v => '<b>' + v + ' ' + TEN[v].n + '</b>';
 
 class Junin extends Table {
   setup() { this.back = 'b0'; this.RN = +(this.cfg.opt.n || 3); this.pk = {}; if (!this.G.h) this.W.G = { dk: [], rb: -1, h: [[], [], [], []], dis: [], out: [0, 0, 0, 0], gd: [0, 0, 0, 0], sg: [0, 0, 0, 0], kn: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]), rd: 0, pt: [0, 0, 0, 0], st: -1 };
-    this.uC = document.createElement('button'); this.uC.className = 'c-cnt'; this.uC.setAttribute('aria-label', '札の説明'); this.ui.appendChild(this.uC); this.uC.onclick = () => { if (this.demo) return; A.play('ui'); this.def.help(); }; }
+    this.uC = document.createElement('button'); this.uC.className = 'c-cnt'; this.uC.setAttribute('aria-label', '札の説明'); this.ui.appendChild(this.uC); this.uC.onclick = () => { if (this.demo) return; A.play('ui'); this.refT(!this.rfO); }; }
   hs(s) { return this.G.h[s]; }
   out(s) { return !!this.G.out[s]; }
   alive() { return this.slots.filter(s => !this.G.out[s]); }

@@ -9,7 +9,7 @@ App.sel = Object.assign({ mode: 'ffa', lv: 1 }, U.store.get('sel', {}));
 App.mps = U.store.get('mps', {}); const lastMp = {}; /* 種目ごとにえらんだマップ(-1 か無し = おまかせ) */
 const MODES = { ffa: '個人戦', team: '2対2' }, LV = ['よわい', 'ふつう', 'つよい'];
 /* ロビーのしぼりこみ */
-const NEW6 = ['boom', 'snake', 'sky', 'gold', 'shot', 'tower'], CATS = [['ぜんぶ', []], ['NEW', NEW6], ['すすむ', ['race', 'river', 'sky', 'spin', 'golf']], ['たたかう', ['boom', 'snake', 'ice', 'bomb', 'robo', 'ball', 'pillow', 'daru']], ['あつめる', ['gold', 'shot', 'egg', 'paint', 'cook', 'grav']], ['あたま・わざ', ['tower', 'nise', 'ghost', 'choux', 'flag', 'quiz', 'taiko']]];
+const NEWT = ['mane', 'kake', 'jiwa', 'nisee', 'usot', 'monst', 'dengon', 'giri', 'kabu', 'mono', 'hira', 'shiri'], NEW6 = ['boom', 'snake', 'sky', 'gold', 'shot', 'tower'], CATS = [['ぜんぶ', []], ['NEW', NEW6], ['すすむ', ['race', 'river', 'sky', 'spin', 'golf']], ['たたかう', ['boom', 'snake', 'ice', 'bomb', 'robo', 'ball', 'pillow', 'daru']], ['あつめる', ['gold', 'shot', 'egg', 'paint', 'cook', 'grav']], ['あたま・わざ', ['tower', 'nise', 'ghost', 'choux', 'flag', 'quiz', 'taiko']]];
 const STAMPS = App.STAMPS = ['やりたい！', 'いいね', 'まって', 'もう一回！', 'わらった', 'くやしい', 'すごい！', 'がんばれ！', 'やめて〜', 'ありがとう']; /* ロビーに出すのは はじめの6つ */
 TW.colOf = (g, s) => { if (g.mode !== 'team') return TW.FFA[s]; let i = 0; for (let k = 0; k < s; k++) if (g.pl[k] && g.tm[k] === g.tm[s]) i++; return TW.TEAMC[g.tm[s]][i]; };
 let tt = 0;
@@ -34,7 +34,7 @@ const pick = d => { A.unlock(); A.play('pop'); App.setSp((App.prof.sp + d + Mo.S
 
 /* ---------- ロビー ---------- */
 App.slots = () => [0, 1, 2, 3].map(k => {
-  const m = N.online ? N.mem[k] : (k === 0 ? prof() : null); if (!m) return null;
+  const m = N.online ? N.mem[k] : (k === 0 ? Object.assign(prof(), (App.prof.nm || '').trim() ? null : { nm: 'あなた' }) : null); if (!m) return null; /* 一人のとき、名前がなければ「あなた」 */
   return { nm: m.nm, sp: m.sp, me: k === N.slot, host: N.online && k === N.hostSlot(), away: !!m.a, v: m.v === undefined ? -1 : m.v, hop: App.hops[k], bub: App.bubs[k] };
 });
 App.lobby = () => {
@@ -54,7 +54,7 @@ App.lobby = () => {
   if (cdT) {
     const L2 = TW.CARDS.map((d, i) => [d, i]).filter(q => (q[0].tab || 'card') === App.tab);
     if (box.dataset.k !== App.tab) {
-      box.dataset.k = App.tab; box.innerHTML = L2.map(([d, i]) => '<button class="stall cg" data-i="' + i + '" style="--c1:' + d.cols[0] + ';--c2:' + d.cols[1] + '"><span class="awn"></span><img class="pic" alt="" src="img/cd_' + d.id + '.jpg"><span class="nmx">' + d.n + '<small>' + d.sub + '</small></span><span class="vt"></span></button>').join('');
+      box.dataset.k = App.tab; box.innerHTML = L2.map(([d, i]) => '<button class="stall cg" data-i="' + i + '" style="--c1:' + d.cols[0] + ';--c2:' + d.cols[1] + '"><span class="awn"></span><img class="pic" alt="" src="img/cd_' + d.id + '.jpg">' + (NEWT.includes(d.id) ? '<em class="nw">NEW</em>' : '') + '<span class="nmx">' + d.n + '<small>' + d.sub + '</small></span><span class="vt"></span></button>').join('');
       box.querySelectorAll('.cg').forEach(b => { b.onclick = () => { A.unlock(); A.play('ui'); App.openRule(TW.CARDS[+b.dataset.i].id); }; const im = b.querySelector('img'); im.onerror = () => { im.style.visibility = 'hidden'; }; });
     }
     box.querySelectorAll('.cg .vt').forEach((v, j) => { const s = sl.map((m, k) => m && m.v === VCD + L2[j][1] ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; }); return;
@@ -80,7 +80,7 @@ function invite() {
 /* ---------- ふきだし窓 ---------- */
 App.modal = (html, cls = '') => { const m = $('modal'); m.innerHTML = '<div class="sheet ' + cls + '">' + html + '</div>'; m.hidden = false; m.onclick = e => { if (e.target === m && !App.sticky) App.closeModal(); }; const x = m.querySelector('.x'); if (x) x.onclick = () => { A.play('back'); App.closeModal(); };
   /* 下に続きがあるときだけ「つづき」の印を出す */ const sh = m.firstChild, y = m.querySelector('.in'); if (y) { const f = () => sh.classList.toggle('more', y.scrollHeight - y.clientHeight - y.scrollTop > 6); y.addEventListener('scroll', f, { passive: true }); requestAnimationFrame(f); setTimeout(f, 300); } return sh; };
-App.closeModal = () => { $('modal').hidden = true; $('modal').innerHTML = ''; App.sticky = false; App.open = null; if (App.paused) { const d = N.now() - App.paused; App.paused = 0; if (M.cur && !N.online) { M.cur.cfg.t0 += d; } I.block = false; } };
+App.closeModal = () => { joinT++; $('modal').hidden = true; $('modal').innerHTML = ''; App.sticky = false; App.open = null; if (App.paused) { const d = N.now() - App.paused; App.paused = 0; if (M.cur && !N.online) { M.cur.cfg.t0 += d; } I.block = false; } };
 const X = '<button class="x" aria-label="閉じる">✕</button>';
 
 App.mpOf = d => { const v = App.mps[d.id]; return d.maps && v >= 0 && v < d.maps.length ? v : -1; };
@@ -249,12 +249,13 @@ function hello() { App.prof.nm = $('nm').value.trim().slice(0, 8); U.store.set('
 async function make() { hello(); A.unlock(); A.play('ok'); wait('パーティーを作っています…'); try { await N.create(prof()); App.closeModal(); App.show('lobby'); } catch (e) { N.leave(true); fail(e); } }
 function wait(t) { App.modal(awn({ cols: ['#ffc21a', '#ffffff'] }) + '<div class="in"><h3>' + t + '</h3><p style="padding:.6rem 0 1.4rem">少しだけまってね</p></div>'); App.sticky = true; }
 function fail(e) { console.warn('net', e); A.play('ng'); App.sticky = false; App.modal(awn({ cols: ['#e5352d', '#ffffff'] }) + X + '<div class="in"><h3>つながりませんでした</h3><p style="margin:.8rem 0">' + U.esc(N.explain(e)) + '</p></div><div class="foot"><button class="btn sm" id="fO">ひとりで遊ぶ</button><button class="btn sm red" id="fC">もどる</button></div>'); $('fC').onclick = App.closeModal; $('fO').onclick = () => { App.closeModal(); solo(); }; }
+let joinT = 0; /* 参加の途中で やめたかどうか */
 App.joinModal = (code = '') => {
   hello(); A.unlock(); const m = App.modal(awn({ cols: ['#2672ff', '#ffffff'] }) + X + '<div class="in"><h3>コードで参加</h3><p style="margin:.4rem 0 .8rem">友だちの画面に出ている5けたの数字を入れてね</p><input class="codein" id="cd" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="パーティーコード" value="' + U.esc(code) + '"><p class="err" id="cE"></p></div><div class="foot"><button class="btn red" id="cG">参加する</button></div>');
-  const go = async () => { const c = $('cd').value.replace(/[０-９]/g, x => String.fromCharCode(x.charCodeAt(0) - 65248)).replace(/\D/g, ''); if (c.length !== 5) { $('cE').textContent = '5けたの数字を入れてください'; A.play('ng'); return; } $('cG').disabled = true; $('cE').textContent = 'つないでいます…'; $('cd').blur(); try { await N.join(c, prof()); App.closeModal(); if (App.scr !== 'game' && App.scr !== 'result' && App.scr !== 'edit') App.show('lobby'); } catch (e) { N.leave(true); console.warn('net', e); if ($('cG')) { $('cG').disabled = false; $('cE').textContent = N.explain(e); } A.play('ng'); } };
+  const go = async () => { const c = $('cd').value.replace(/[０-９]/g, x => String.fromCharCode(x.charCodeAt(0) - 65248)).replace(/\D/g, ''); if (c.length !== 5) { $('cE').textContent = '5けたの数字を入れてください'; A.play('ng'); return; } $('cG').disabled = true; $('cE').textContent = 'つないでいます…'; $('cd').blur(); const my = ++joinT; try { await N.join(c, prof()); if (my !== joinT) { /* 待っているあいだに 閉じた・一人で始めた */ N.leave(); return; } App.closeModal(); if (App.scr !== 'game' && App.scr !== 'result' && App.scr !== 'edit') App.show('lobby'); } catch (e) { if (my !== joinT) return; N.leave(true); console.warn('net', e); if ($('cG')) { $('cG').disabled = false; $('cE').textContent = N.explain(e); } A.play('ng'); } };
   $('cG').onclick = go; $('cd').onkeydown = e => { if (e.key === 'Enter') go(); }; if (!code) setTimeout(() => $('cd') && $('cd').focus(), 60); return m;
 };
-function solo() { hello(); A.unlock(); A.play('ok'); App.g = App.newG(); App.show('lobby'); }
+function solo() { joinT++; hello(); if (N.online) N.leave(); A.unlock(); A.play('ok'); App.g = App.newG(); App.show('lobby'); }
 App.openEdit = () => { if (!isHost()) { App.toast('コース作りを始められるのはリーダーだけです'); return; } const g = clone(App.g); g.st = 'edit'; App.setG(g); };
 
 N.cb = {
@@ -268,7 +269,7 @@ N.cb = {
 let last = 0, errs = 0, chk = 0;
 App.step = (dt, draw = true) => {
   if (App.hop > 0) App.hop = Math.max(0, App.hop - dt * 1.9); App.hops = App.hops.map(v => Math.max(0, v - dt));
-  N.tick(M.cur); if (App.scr === 'game' && M.cur) { if (!App.paused) M.tick(dt); if (!M.cur) return; if (draw) { R.begin(App.paused ? 0 : dt); M.draw(App.paused ? 0 : dt); R.end(); } }
+  N.tick(M.cur && M.cur.onl ? M.cur : null); if (App.scr === 'game' && M.cur) { if (!App.paused) M.tick(dt); if (!M.cur) return; if (draw) { R.begin(App.paused ? 0 : dt); M.draw(App.paused ? 0 : dt); R.end(); } }
   else if (HW.on && App.scr === 'lobby') { ruleTick(dt); D.step(dt, draw); }
   else if (App.scr === 'edit' && TW.Edit.on) { if (draw) { R.begin(dt); TW.Edit.draw(dt); R.end(); } }
   else if (draw && App.scr) { const g = App.g; if (App.scr === 'result' && !(g && g.res)) return; R.begin(dt); TW.Scene.draw(App.scr, dt, App.scr === 'title' ? { sp: App.prof.sp, hop: App.hop } : App.scr === 'lobby' ? { slots: App.slots(), crown: App.crown(), tot: g && g.tot.some(Boolean) ? g.tot : null } : (App.resO = App.resO && App.resO.g === g ? App.resO : { g })); R.end(); }

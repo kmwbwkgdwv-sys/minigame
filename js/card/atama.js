@@ -12,7 +12,7 @@ const DECK = { a: DA, l: DL, z: DZ }, HN = { a: 4, l: 5, z: 3 }, MN = { a: ['た
 const size = a => 1 + .17 * a, risk = a => 6 - a;
 
 class Atama extends Table {
-  setup() { this.back = 'b2'; this.wh = null; if (!this.G.h) this.W.G = { m: '', air: [0, 0, 0, 0], out: [0, 0, 0, 0], od: [], h: [[], [], [], []], dk: [], rd: 0, dir: 1, q: [] }; this.uN = document.createElement('div'); this.uN.className = 'c-big'; this.uN.style.fontSize = '3.4rem'; this.ui.appendChild(this.uN); this.uC = document.createElement('div'); this.uC.className = 'c-chk'; this.ui.insertBefore(this.uC, this.ui.firstChild); }
+  setup() { this.tgx = 1.06; this.back = 'b2'; this.wh = null; if (!this.G.h) this.W.G = { m: '', air: [0, 0, 0, 0], out: [0, 0, 0, 0], od: [], h: [[], [], [], []], dk: [], rd: 0, dir: 1, q: [] }; this.uN = document.createElement('div'); this.uN.className = 'c-big'; this.uN.style.fontSize = '3.4rem'; this.ui.appendChild(this.uN); this.uC = document.createElement('div'); this.uC.className = 'c-chk'; this.ui.insertBefore(this.uC, this.ui.firstChild); }
   hs(s) { return this.G.h[s]; }
   key(id) { return typeof id === 'string' && !/^\d+$/.test(id) ? super.key(id) : DECK[this.G.m][id]; }
   kv(id) { return DECK[this.G.m][id].slice(1); }

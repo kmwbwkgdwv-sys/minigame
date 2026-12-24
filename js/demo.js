@@ -13,7 +13,7 @@ const inn = f => {
   const o = [N.online, N.slot, N.now, A.mute]; N.online = false; N.slot = 0; N.now = () => vt; A.mute = !(D.g && D.g.snd);
   try { return f(); } finally { N.online = o[0]; N.slot = o[1]; N.now = o[2]; A.mute = o[3]; }
 };
-const pic = o => { const d = TW.GAMES[o.id]; return d.pic ? d.pic(o.mp) : o.id; }, veil = (v, id) => { const e = $('veil'); if (id) { const s = 'img/' + id + '.jpg', i = e.firstElementChild; if (i.getAttribute('src') !== s) i.setAttribute('src', s); } e.classList.toggle('on', !!v); };
+const pic = o => { const d = TW.GAMES[o.id]; return d.pic ? d.pic(o.mp) : (d.card ? 'cd_' : '') + o.id; }, veil = (v, id) => { const e = $('veil'); if (id) { const s = 'img/' + id + '.jpg', i = e.firstElementChild; if (i.getAttribute('src') !== s) i.setAttribute('src', s); } e.classList.toggle('on', !!v); };
 
 /* 映像を置く場所(#vid)に合わせて #stage を縮める */
 D.place = () => {
@@ -52,8 +52,9 @@ function show(dt) {
 }
 /* 指のしるし。x,y は映像の中の座標 */
 function finger(x, y, dn = true, hold = 0) { const f = $('finger'); if (x === null) { f.className = ''; tapT = 0; return; } f.style.transform = 'translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px)'; f.className = 'on' + (dn ? ' dn' : ''); if (hold) tapT = hold; }
-const mid = e => { let x = e.offsetWidth / 2, y = e.offsetHeight / 2, p = e; while (p && p.id !== 'stage') { x += p.offsetLeft; y += p.offsetTop; p = p.offsetParent; } return [x, y]; };
+const mid = e => { const r = e.getBoundingClientRect(), s = $('stage').getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; return L.rot ? [(y - s.top) / s.height * L.w, (s.right - x) / s.width * L.h] : [(x - s.left) / s.width * L.w, (y - s.top) / s.height * L.h]; };
 const press = (e, hold = .34) => { if (!e) return; const [x, y] = mid(e); finger(x, y, true, hold); e.classList.add('on'); setTimeout(() => e.classList.remove('on'), 150); };
+/* 部品 e の中の (u,v)=0〜1 の点に 指をおく */ D.on2 = (e, u, v, h = .12) => { const r = e.getBoundingClientRect(), s = $('stage').getBoundingClientRect(), x = L.rot ? r.right - v * r.width : r.left + u * r.width, y = L.rot ? r.top + u * r.height : r.top + v * r.height; if (L.rot) finger((y - s.top) / s.height * L.w, (s.right - x) / s.width * L.h, true, h); else finger((x - s.left) / s.width * L.w, (y - s.top) / s.height * L.h, true, h); };
 D.press = press; D.tap = (x, y, h = .5) => finger(x, y, true, h);
 const spy = (g, f) => { const em = g.emit; g.emit = function (s, t, ...a) { em.call(this, s, t, ...a); if (s === 0) f(t, a); }; };
 

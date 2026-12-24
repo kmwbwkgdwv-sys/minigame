@@ -75,23 +75,22 @@ const Q = `赤い くだものと いえば？:りんご,いちご,さくらん�
 外で する 遊びと いえば？:おにごっこ,かくれんぼ,サッカー
 宝箱の 中身と いえば？:金,ほうせき,お金`.split('\n').map(l => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1).split(',')]; });
 
-const VW = [0, 5.4]; /* 見せるときに 向く先(カメラのほう) */
 class Itchi extends BT {
   setup2() { this.N = +(this.cfg.opt.n || 5); if (!this.G.log) this.W.G = { qn: 0, ok: 0, used: [], dg: 0, log: [] }; }
   begin() { this.next1(); }
   next1() { const G = this.G; if (G.qn >= this.N) { this.go('fin', this.slots[0]); return; } const q = TW.pickN(Q.length, G.used, 1)[0]; G.used.push(q); G.qn++; G.dg++; this.go('q', this.slots[0], { q }); }
   cpuA(q) { const L2 = Q[q][1], w = [.62, .24, .1, .04], r = Math.random() * (L2.length > 2 ? 1 : .86); let a = 0; for (let i = 0; i < L2.length; i++) { a += w[i]; if (r < a) return L2[i]; } return L2[0]; }
-  hostS() { return this.demo ? this.me : N.online ? N.hostSlot() : this.me; }
+  hostS() { return this.demo ? this.me : this.onl ? N.hostSlot() : this.me; }
   dn(s) { const d = this.W.d; return !!(d.dn && d.dn.includes(s)); }
   seeMe() { return ['open', 'res'].includes(this.W.ph); }
   focus(s) { const W = this.W; if (W.ph === 'wr') { const q = this.seat(s); return this.dn(s) ? null : [q.ux * 1.3, .7, q.uz * 1.3]; } if (W.ph === 'open') { const O = this.others(s), k = O[Math.floor(this.el / 1.1 + s) % O.length]; return this.eyeOf(k); } return null; }
   /* 見せ合うときは 机の上から 4人の ボードを いっぺんに見る */
-  camAim() { const W = this.W; if (this.t < 0) return null; if (W.ph === 'open' || W.ph === 'res') return { eye: [0, 2.35, 3.95], at: [0, .98, -.2], k: 5, f: .93 }; return null; }
-  bpos(s) { const q = this.seat(s), op = this.seeMe(); return op ? (s === this.my ? { w: 1.0, x: 0, z: 1.02, y: .98, to: [0, 9], tilt: -.3 } : { w: q.uz < -.5 ? 1.16 : 1.0, x: q.x * .93, z: q.z * .93 + .5, y: q.uz < -.5 ? 1.2 : 1.06, to: VW }) : { w: .7, r: 1.5, y: .84, to: [0, 0], back: 1, tilt: .5 }; }
+  camAim() { const W = this.W; if (this.t < 0) return null; if (W.ph === 'open' || W.ph === 'res') return this.cam4(); return null; }
+  bpos(s) { const op = this.seeMe(); return op ? this.b4(s) : { w: .7, r: 1.5, y: .84, to: [0, 0], back: 1, tilt: .5 }; }
   badge(s) { const W = this.W; return W.ph === 'wr' ? (this.dn(s) ? '<em>できた！</em>' : 'かいています…') : ''; }
   tagOff() { return this.W.ph === 'q'; }
-  tagAt(s) { const q = this.seat(s); if (this.seeMe()) { const b = this.bpos(s); return [b.x, b.y - .44, b.z + .04]; } return Math.abs(q.ux) < .3 ? [.82, .74, q.uz * RT] : [q.ux * (RT - .27), TY, q.uz * (RT - .27)]; }
-  pose(s) { const W = this.W, d = W.d, el = this.el; if (W.ph === 'wr' || W.ph === 'rdy') return this.dn(s) || W.ph === 'rdy' ? { armL: [.5, 1.1], armR: [.5, 1.1], eye: 'h' } : { armL: [.5, 1.05], armR: [.35 + Math.sin(this.t * 9 + s) * .12, 1.2 + Math.cos(this.t * 7 + s) * .1] }; const q = this.seat(s), ry = Math.atan2(VW[0] - q.x, VW[1] - q.z); if (W.ph === 'open') return { ry, y: SIT + .42, armL: [.6, 1.1], armR: [.6, 1.1] }; if (W.ph === 'res') return d.v ? { ry, y: SIT + (s === this.my ? 0 : .42) + Math.abs(Math.sin(el * 7 + s)) * .16, eye: 'h', armL: [.6, 1.1], armR: [.6, 1.1] } : { ry, y: SIT + (s === this.my ? 0 : .42), eye: 'c', htilt: Math.sin(el * 3 + s) * .12, armL: [.6, 1.1], armR: [.6, 1.1] }; return null; }
+  tagAt(s) { const q = this.seat(s); return this.seeMe() ? this.tag4(s) : Math.abs(q.ux) < .3 ? [.9, .8, q.uz * RS] : [q.ux * RS, .5, q.uz * RS]; }
+  pose(s) { const W = this.W, d = W.d, el = this.el; if (W.ph === 'wr' || W.ph === 'rdy') return this.dn(s) || W.ph === 'rdy' ? { armL: [.5, 1.1], armR: [.5, 1.1], eye: 'h' } : { armL: [.5, 1.05], armR: [.35 + Math.sin(this.t * 9 + s) * .12, 1.2 + Math.cos(this.t * 7 + s) * .1] }; if (W.ph === 'open') return this.pose4(s); if (W.ph === 'res') return d.v ? this.pose4(s, { eye: 'h' }, Math.abs(Math.sin(el * 7 + s)) * .16) : this.pose4(s, { eye: 'c', htilt: Math.sin(el * 3 + s) * .12 }); return null; }
   person(s, dt) { if (s === this.my) return; super.person(s, dt); }
   cards() {
     const W = this.W, d = W.d, el = this.el; this.sync(); if (this.t < 0 || !W.ph || W.ph === 'q') return; const op = W.ph === 'open' || W.ph === 'res';
@@ -102,7 +101,7 @@ class Itchi extends BT {
     if (W.ph === 'wr') { const wt = d.nd.filter(s => !this.dn(s)); if (ip && !this.dn(me)) { /* かく画面に お題を出す */ } else m = 'ほかの人を まっています　<b>' + (this.n - wt.length) + '／' + this.n + '</b>'; } else if (W.ph === 'rdy') top = '<div class="q"><b>' + qt + '</b></div>'; else if (op) { if (W.ph === 'open') top = '<div class="q"><b>' + qt + '</b></div>'; if (W.ph === 'open' && el > .9) { if (ih && !this.demo) { m = '全員 おなじ答え？ <b>リーダーが 決めてね</b>'; c = 'my'; B = [{ k: 'y', h: '◯ 一致！', c: 'red' }, { k: 'n', h: '✕ ちがう', c: 'gry' }]; } else m = '合っているか、<b>' + esc(this.nm(hs)) + '</b> が 決めます'; } }
     this.tell(m, c); this.set1(this.uBg, 'bg', top, 'bt-top' + (top ? ' on' : '')); this.btns(B, k => { H.vib(30); this.send('jd', k === 'y' ? 1 : 0); });
     const wr = ip && W.ph === 'wr' && !this.dn(me) && !this.demo; this.pen(wr ? { on: 1, cols: [0, 1, 5], ttl: qt, done: 'できた！', go: () => { if (!this.ink(me).L.length) { A.play('ng'); H.banner('まだ 何も 書いていません', 'sub', 1200); return; } A.play('ok'); this.send('ok'); } } : null);
-    if (ip && W.ph === 'wr' && this.dn(me) && !this.demo) this.btns([{ k: 'rd', h: '書きなおす' }], () => { this.sent = ''; this.send('rd', 0, 1); });
+    if (ip && W.ph === 'wr' && this.dn(me) && !this.demo) this.btns([{ k: 'rd', h: '書きなおす' }], () => { this.snt = ''; this.send('rd', 0, 1); });
     this.round(G.qn ? '<b>' + G.qn + '</b>／' + this.N + '問<br>一致 <b>' + G.ok + '</b>' : ''); this.mePl(''); this.info('');
     /* お題と 秒読み */ const big = W.ph === 'q' && el > .15 ? '<div class="iq"><small>第' + G.qn + '問</small><b>' + qt + '</b></div>' : W.ph === 'rdy' ? '<div class="cnt" data-n="' + (3 - Math.floor(el)) + '">' + Math.max(1, 3 - Math.floor(el)) + '</div>' : W.ph === 'res' ? '<div class="rs ' + (d.v ? 'ok' : 'ng') + '">' + (d.v ? '全員一致！' : 'ざんねん…') + '</div>' : ''; if (this.kk.iq !== big) { this.kk.iq = big; if (!this.uIq) { this.uIq = document.createElement('div'); this.uIq.className = 'iqb'; this.ui.appendChild(this.uIq); } this.uIq.innerHTML = big; }
   }

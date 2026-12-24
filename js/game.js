@@ -26,19 +26,21 @@ class Game {
     this.slots = [0, 1, 2, 3].filter(s => cfg.pl[s]);
     this.A = [0, 1, 2, 3].map(s => cfg.pl[s] ? { s, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, kx: 0, kz: 0, kd: 5, dir: 0, vdir: 0, mv: 0, run: s, stun: 0, fl: 0, pt: 0, ev: [], en: 0, evok: false, nt: null, ex: 0, ey: 0, ez: 0, buf: [], mine: false, inp: NOIN } : null);
     this.W = { o: [0, 1, 2, 3].map(s => !cfg.pl[s] ? '-' : cfg.pl[s].b ? 'b' : 'h').join(''), sc: [0, 0, 0, 0], en: 0, ev: [], ov: null };
+    this.onl = TW.Net.online; /* この試合が オンラインかどうか(とちゅうで 通信の状態が変わっても 変わらない) */
     this.lastWev = 0; this.gotW = false; this.over = false; this.brain = [{}, {}, {}, {}]; this.cam = null; this.camKey = ''; this.cdn = 9;
   }
   /* ---- だれが だれ ---- */
-  get me() { return TW.Net.slot; }
-  get host() { return !TW.Net.online || TW.Net.isHost(); }
+  /* 自分の席。一人で遊ぶ試合では かならず 0番(まえに入ったパーティーの席番号が 残っていても、ほかの人の席には すわらない) */
+  get me() { return this.onl ? TW.Net.slot : 0; }
+  get host() { return !this.onl || TW.Net.isHost(); }
   col(s) { return this.team ? TW.TEAMC[this.cfg.tm[s]][this.ix[s]] : TW.FFA[s]; }
   same(a, b) { return a === b || (this.team && this.cfg.tm[a] === this.cfg.tm[b]); }
   mate(s) { return this.team ? this.slots.find(k => k !== s && this.cfg.tm[k] === this.cfg.tm[s]) : undefined; }
   foes(s) { return this.slots.filter(k => !this.same(k, s)); }
-  who(s) { const N = TW.Net, m = N.online && N.mem[s]; return m && this.W.o[s] === 'h' ? { nm: m.nm, sp: m.sp } : this.cfg.pl[s] || { nm: '', sp: 0 }; }
+  who(s) { const N = TW.Net, m = this.onl && N.online && N.mem[s]; return m && this.W.o[s] === 'h' ? { nm: m.nm, sp: m.sp } : this.cfg.pl[s] || { nm: '', sp: 0 }; }
   nm(s) { return this.who(s).nm; }
   isMe(s) { return s === this.me && this.W.o[s] === 'h'; }
-  own(s) { const N = TW.Net; if (!N.online) return true; return this.W.o[s] === 'h' ? s === N.slot : N.isHost(); }
+  own(s) { const N = TW.Net; if (!this.onl) return true; return this.W.o[s] === 'h' ? s === N.slot : N.isHost(); }
   live() { return this.simT >= 0 && !this.W.ov; }
 
   /* ---- 毎フレーム ---- */
@@ -51,7 +53,7 @@ class Game {
     for (const a of this.A) if (a && !a.mine) this.ghost(a, dt);
     if (this.W.ov && !this.over) { this.over = true; this.onOver(); }
   }
-  owners() { const N = TW.Net; let o = ''; for (let s = 0; s < 4; s++) { if (!this.cfg.pl[s]) o += '-'; else if (!N.online) o += s === 0 ? 'h' : 'b'; else o += N.human(s, this.t < 5) ? 'h' : 'b'; } this.W.o = o; }
+  owners() { const N = TW.Net; let o = ''; for (let s = 0; s < 4; s++) { if (!this.cfg.pl[s]) o += '-'; else if (!this.onl) o += s === 0 ? 'h' : 'b'; else o += N.human(s, this.t < 5) ? 'h' : 'b'; } this.W.o = o; }
   fixed(h) {
     const live = this.live();
     for (const a of this.A) { if (!a || !a.mine) continue; let inp = NOIN; if (live) inp = this.isMe(a.s) ? I.read() : Object.assign({}, NOIN, this.bot(a, this.brain[a.s], h)); a.inp = inp; if (this.demo && a.s === 0) TW.Demo.see(inp); this.step(a, inp, h, live); }

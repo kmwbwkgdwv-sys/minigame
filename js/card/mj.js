@@ -6,13 +6,14 @@
 'use strict';
 const TW = window.TW, { U, R, FX, CD, Table, shuf, MJ } = TW, A = TW.Audio, H = TW.HUD, L = TW.Layout, PI = Math.PI, TAU = PI * 2, { TY, EZ, RS, HY } = Table, esc = U.esc, at = R.at, sm = U.smooth, cl = U.clamp, N0 = { r: 0 };
 const K = MJ.kind, TURN = 10, WN = ['東', '南', '西', '北'], S4 = [0, 1, 2, 3], w3 = .137, h3 = .186, d3 = .08, IV = '#fbf6e6', BK = '#2aa37a', fmt = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+const RVS = 1.12, GAP = .085, HT1 = .75, HT2 = 1.1; /* 河の牌の大きさ・ツモ牌のすき間・手出しの すき間を見せる時間 */
 const HAND = { t: 'ポン', p: 'ポン', c: 'チー', k: 'カン', a: 'カン' };
 
 class Mj extends Table {
   setup() {
     const o = this.cfg.opt; this.back = 'jb'; this.O = { n: { 0: 1, 1: 4, 2: 8 }[o.l] || 4, t: +(o.t || 10), box: o.b === '1', aka: o.a !== '0', ura: o.u !== '0', dbl: o.w !== '0', ab: o.r !== '0', loc: o.c === '1' }; this.R0 = { aka: this.O.aka, kui: o.k !== '0', loc: this.O.loc }; this.wc = {}; this.nc = false; this.rcm = false; this.env.sh = [0, .6, 0, 3.4];
     if (!this.G.sc) this.W.G = { rd: 0, hb: 0, kb: 0, e0: -1, sc: [25000, 25000, 25000, 25000], wl: [], dw: [], kn: 0, h: [[], [], [], []], rv: [[], [], [], []], md: [[], [], [], []], ri: [0, 0, 0, 0], rt: [0, 0, 0, 0], ip: [0, 0, 0, 0], fu: [0, 0, 0, 0], fr: [0, 0, 0, 0], bk: [0, 0, 0, 0], fst: 1, lg: [], pr: -1, kf: 0 };
-    this.ui.classList.add('mjx'); const mk = (c, first) => { const e = document.createElement('div'); e.className = c; first ? this.ui.insertBefore(e, this.ui.firstChild) : this.ui.appendChild(e); return e; }; this.uMid = mk('mj-mid', 1); this.uDo = mk('mj-do'); this.uMd = mk('mj-md'); this.uTm = mk('mj-tm'); this.uWt = mk('mj-wt'); this.uSh = mk('mj-show'); this.uPy = mk('mj-pay'); this.uYk = mk('mj-ykm');
+    this.ui.classList.add('mjx'); const mk = (c, first) => { const e = document.createElement('div'); e.className = c; first ? this.ui.insertBefore(e, this.ui.firstChild) : this.ui.appendChild(e); return e; }; const tp = mk('mj-top', 1); this.uMid = document.createElement('div'); this.uDo = document.createElement('div'); tp.append(this.uMid, this.uDo); this.hx = [null, null, null, null]; this.uMd = mk('mj-md'); this.uTm = mk('mj-tm'); this.uWt = mk('mj-wt'); this.uSh = mk('mj-show'); this.uPy = mk('mj-pay'); this.uYk = mk('mj-ykm');
     this.uNc = document.createElement('button'); this.uNc.className = 'mj-nc'; this.ui.appendChild(this.uNc); this.uNc.onclick = () => { if (this.demo) return; this.nc = !this.nc; A.play('ui'); }; if (this.demo) this.uNc.remove();
   }
   /* つぎの人は 右どなり(反時計回り) */
@@ -60,7 +61,7 @@ class Mj extends Table {
 
   /* ---------- 捨てる ---------- */
   cut(s, id, ri) {
-    const G = this.G, d = this.W.d, tg = id === d.t; G.h[s].splice(G.h[s].indexOf(id), 1); this.sort(s); G.rv[s].push([id, (ri ? 1 : 0) | (tg ? 4 : 0)]); G.lg.push(id); G.ip[s] = 0; const kf = d.rs ? 1 : 0; if (ri) { G.ri[s] = G.fst && G.rv[s].length === 1 ? 2 : 1; G.pr = s; } this.go('disc', s, { c: id, r: ri ? 1 : 0, tg: tg ? 1 : 0, kf });
+    const G = this.G, d = this.W.d, tg = id === d.t; G.h[s].splice(G.h[s].indexOf(id), 1); this.sort(s); G.rv[s].push([id, (ri ? 1 : 0) | (tg ? 4 : 0)]); G.lg.push(id); G.ip[s] = 0; const kf = d.rs ? 1 : 0; if (ri) { G.ri[s] = G.fst && G.rv[s].length === 1 ? 2 : 1; G.pr = s; } this.go('disc', s, { c: id, r: ri ? 1 : 0, tg: tg ? 1 : 0, dr: d.t >= 0 ? 1 : 0, kf });
   }
   /* 捨て牌(や 加カンした牌)に 声をかけられる人を さがす */
   react(f, c, ch) {
@@ -116,9 +117,9 @@ class Mj extends Table {
   focus(s) { const W = this.W; if (W.ph === 'show' || W.ph === 'ykm' || W.ph === 'win') return s === W.s ? null : this.headPos(W.s); if (W.ph === 'disc' || W.ph === 'call') { const p = this.front(W.s, .7); return [p[0], TY, p[1]]; } if (W.ph === 'turn' && W.s !== s && U.hash(Math.floor(this.t / 2.3), s) < .5) return this.handPos(s); return null; }
   camAim(el) {
     if (this.t < 0) return null; const W = this.W; if (W.ph === 'ykm' || W.ph === 'show') { const q = this.seat(W.s), sw = W.ph === 'show', e = RS - (sw ? 1.94 : 1.72 * (1 - .25 * sm(0, 3, el))); return { eye: [q.ux * e, 1.42, q.uz * e], at: [q.ux * RS, 1.12, q.uz * RS], k: 8, f: 1.02, sh: sw ? this.showX() : 0 }; }
-    return { eye: [0, 2.78, 2.74], at: [0, TY, .27], k: 4.5, f: 1 };
+    const c = Mj.CAM; return { eye: [0, c[0], c[1]], at: [0, TY, c[2]], k: 4.5, f: c[3] };
   }
-  tagAt(s) { const q = this.seat(s); return q.j === 2 ? [1.2, .98, -1.75] : [q.ux * 1.86, .56, .1]; }
+  tagAt(s) { const q = this.seat(s); return q.j === 2 ? [.98, 1.0, -1.75] : [q.ux * 1.95, .86, .1]; }
   tagOff() { return ['ykm', 'show', 'pay', 'fin'].includes(this.W.ph); }
   acts() { return this.W.ph === 'call' ? [] : super.acts(); }
   badge(s) { const G = this.G; return G.e0 < 0 ? '' : '<em>' + WN[this.wind(s)] + '</em> ' + fmt(G.sc[s]) + (G.ri[s] ? ' <em class="ri">リーチ</em>' : ''); }
@@ -131,20 +132,34 @@ class Mj extends Table {
 
   /* ---------- 牌の絵(机の上) ---------- */
   tile3(x, z, yaw, k, o = {}) {
-    R.save(); R.move(x, TY + (o.y || 0), z); R.ry(yaw + (o.side ? PI / 2 : 0)); if (o.pit) R.rx(o.pit);
+    R.save(); R.move(x, TY + (o.y || 0), z); R.ry(yaw + (o.side ? PI / 2 : 0)); if (o.pit) R.rx(o.pit); if (o.sc) R.scl(o.sc);
     if (o.st) { at('rbox', 0, h3 / 2, .015, w3 * .9, h3, d3 * .6, IV); at('rbox', 0, h3 / 2, -.022, w3 * .9, h3, d3 * .5, BK); R.restore(); return; }
     at('rbox', 0, d3 * .56, 0, w3 * .97, d3 * .88, h3 * .97, IV); at('box', 0, .012, 0, w3 * .93, .024, h3 * .93, BK); if (o.hi) at('rbox', 0, d3 * .5, 0, w3 * 1.12, d3 * .7, h3 * 1.1, o.hi, { e: 1, r: 0, ns: true }); R.move(0, d3 + .0025, 0); R.rx(-PI / 2); R.decal(CD.tex(k), w3 * .9, h3 * .92, 1, o.dim ? [.72, .72, .76] : null); R.restore();
   }
   cards() {
     const G = this.G, W = this.W, el = this.el, d = W.d, me = this.my; if (this.t < 0 || !W.ph) return; const DL = W.ph === 'deal', shw = W.ph === 'show' || W.ph === 'ykm'; 
     for (const s of S4) {
-      const q = this.seat(s); /* 河 */ const V = G.rv[s].filter(r => !(r[1] & 2)); let row = -1, x = 0; V.forEach((r, i) => { const rw = Math.min(2, i / 6 | 0); if (rw !== row) { row = rw; x = -3 * (w3 + .004); } const wd = r[1] & 1 ? h3 : w3, o = x + wd / 2; x += wd + .004; let p = this.front(s, .53 + rw * (h3 + .006) - (r[1] & 1 ? (h3 - w3) / 2 : 0), o), y = 0, pit = 0; const nw = i === V.length - 1 && r === G.rv[s][G.rv[s].length - 1] && W.s === s; if (nw && W.ph === 'disc' && el < .24) { const f = this.front(s, 1.2, .3), k = sm(0, .24, el); p = [U.lerp(f[0], p[0], k), U.lerp(f[1], p[1], k)]; y = Math.sin(k * PI) * .16; } this.tile3(p[0], p[1], q.th, this.face1(r[0]), { side: r[1] & 1, y, pit, hi: nw && (W.ph === 'call' || (W.ph === 'disc' && el > .24)) ? '#ffd23f' : null, dim: r[1] & 4 && !(nw) }); });
+      const q = this.seat(s); /* 河 */ const V = G.rv[s].filter(r => !(r[1] & 2)); let row = -1, x = 0; V.forEach((r, i) => { const rw = Math.min(2, i / 6 | 0), wk = w3 * RVS, hk = h3 * RVS; if (rw !== row) { row = rw; x = -3 * (wk + .004); } const wd = r[1] & 1 ? hk : wk, o = x + wd / 2; x += wd + .004; let p = this.front(s, .59 + rw * (hk + .006) - (r[1] & 1 ? (hk - wk) / 2 : 0), o), y = 0, pit = 0; const nw = i === V.length - 1 && r === G.rv[s][G.rv[s].length - 1] && W.s === s; if (nw && W.ph === 'disc' && el < .3) { /* 手牌の 抜けた所から 飛んでくる */ const q0 = this.hx[s], f = this.front(s, 1.24, q0 ? q0.o : .3), k = sm(0, .3, el); p = [U.lerp(f[0], p[0], k), U.lerp(f[1], p[1], k)]; y = Math.sin(k * PI) * .2; } this.tile3(p[0], p[1], q.th, this.face1(r[0]), { sc: RVS, side: r[1] & 1, y, pit, hi: nw && (W.ph === 'call' || (W.ph === 'disc' && el > .3)) ? '#ffd23f' : null, dim: r[1] & 4 && !(nw) }); });
       /* リーチ棒 */ if (G.ri[s] && G.pr !== s) { const p = this.front(s, .41); R.save(); R.move(p[0], TY + .012, p[1]); R.ry(q.th); at('rbox', 0, 0, 0, .46, .022, .034, '#fffaf0'); at('sphl', 0, .008, 0, .012, .008, .012, '#e5352d', N0); R.restore(); }
-      /* 手牌と 鳴いた牌 */ if (s === me && !(shw && W.s === s)) continue; const h = G.h[s], M = G.md[s], open = (W.ph === 'show' && W.s === s) || (W.ph === 'ryu' && d.tp.includes(s) && el > .7 + this.wind(s) * .3) || (W.ph === 'ykm' && W.s === s) || (W.ph === 'pay' && d.w.includes(s)), dr = W.ph === 'turn' && W.s === s && d.t >= 0 ? 1 : 0, cw = w3 * .9, mw = M.map(m => this.meldT(m, s).reduce((a, t) => a + (t[2] ? 0 : t[1] ? h3 : w3), .03)), n = h.length, vis = DL ? Math.min(n, Math.floor(el / .07)) : n, tot = n * cw + mw.reduce((a, b) => a + b, 0) + (dr ? .04 : 0) + (M.length ? .05 : 0); let o = -tot / 2; if (s === me) continue; const hr = M.length ? 1.13 : 1.2;
+      /* 手牌と 鳴いた牌 */ if (s === me && !(shw && W.s === s)) continue; const h = G.h[s], M = G.md[s], open = (W.ph === 'show' && W.s === s) || (W.ph === 'ryu' && d.tp.includes(s) && el > .7 + this.wind(s) * .3) || (W.ph === 'ykm' && W.s === s) || (W.ph === 'pay' && d.w.includes(s)), dr = W.ph === 'turn' && W.s === s && d.t >= 0 ? 1 : 0, cw = w3 * .9, mw = M.map(m => this.meldT(m, s).reduce((a, t) => a + (t[2] ? 0 : t[1] ? h3 : w3), .03)), n = h.length, vis = DL ? Math.min(n, Math.floor(el / .07)) : n, tot = n * cw + mw.reduce((a, b) => a + b, 0) + (dr ? .04 : 0) + (M.length ? .05 : 0); let o = -tot / 2; if (s === me) continue; const hr = 1.24; if (!open && !DL) { this.hide1(s, hr); continue; }
       for (let i = 0; i < n; i++) { if (i >= vis) break; const p = this.front(s, hr, o + cw / 2 + (dr && i === n - 1 ? .04 : 0)); o += cw; if (open) this.tile3(p[0], p[1], q.th, this.face1(h[i]), {}); else this.tile3(p[0], p[1], q.th, 'jb', { st: 1 }); } if (dr) o += .04; if (M.length) o += .05;
       M.forEach(m => { this.meldT(m, s).forEach(([id, side, up]) => { const wd = side ? h3 : w3; const p = this.front(s, hr + (side ? .02 : 0) - (up ? w3 : 0), o + (up ? -h3 / 2 : wd / 2)); this.tile3(p[0], p[1], q.th, id < 0 ? 'jb' : this.face1(id), { side }); if (!up) o += wd; }); o += .03; });
     }
   }
+  /* 相手の手牌(うら向き)。ツモった牌は 少し右に はなして立てる
+   *   ツモ切り … 右の牌だけが 消える。手牌は うごかない
+   *   手出し   … 手牌の中から 1枚 消えて すき間があく。少しして 右の牌が そこへ入る(抜ける場所は 毎回ばらばら。中身の ヒントには ならない) */
+  hide1(s, hr) {
+    const G = this.G, W = this.W, d = W.d, q = this.seat(s), M = G.md[s], n = G.h[s].length, n0 = 13 - 3 * M.length, cw = w3 * .9, mw = M.map(m => this.meldT(m, s).reduce((a, t) => a + (t[2] ? 0 : t[1] ? h3 : w3), .03)), L0 = this.hl0(n0, mw), dr = W.ph === 'turn' && W.s === s && d.t >= 0, x = this.hx[s], a = x ? this.t - x.t : 9, at1 = i => L0 + (i + .5) * cw, od = L0 + n0 * cw + GAP + cw / 2; const put = (o, y = 0, yaw = 0) => { const p = this.front(s, hr, o); this.tile3(p[0], p[1], q.th + yaw, 'jb', { st: 1, y }); };
+    if (dr) { for (let i = 0; i < n0; i++) put(at1(i)); const k = sm(0, .16, this.el); put(od, (1 - k) * .14); }
+    else if (a < HT2 && W.ph !== 'meld' && !(W.ph === 'turn' && W.s === s)) {
+      if (x.tg) for (let i = 0; i < n0; i++) put(at1(i)); else { const m = sm(HT1, HT2, a), hole = x.p; if (x.dr) { for (let i = 0; i < n0; i++) if (i !== hole) put(at1(i)); put(U.lerp(od, at1(hole), m), Math.sin(m * PI) * .22); } else for (let i = 0; i <= n0; i++) if (i !== hole) put(at1(i) - (i > hole ? m * cw : 0)); }
+    } else for (let i = 0; i < n; i++) put(at1(i));
+    let o = L0 + n0 * cw + GAP + cw + .05; M.forEach(m => { this.meldT(m, s).forEach(([id, side, up]) => { const wd = side ? h3 : w3, p = this.front(s, hr + (side ? .02 : 0) - (up ? w3 : 0), o + (up ? -h3 / 2 : wd / 2)); this.tile3(p[0], p[1], q.th, id < 0 ? 'jb' : this.face1(id), { side }); if (!up) o += wd; }); o += .03; });
+  }
+  hl0(n0, mw) { return -(n0 * w3 * .9 + GAP + w3 * .9 + (mw.length ? .05 : 0) + mw.reduce((a, b) => a + b, 0)) / 2; }
+  /* 捨てた瞬間: どこから 抜けたかを おぼえる */
+  cutFx(s, d) { const M = this.G.md[s], n0 = 13 - 3 * M.length, mw = M.map(m => this.meldT(m, s).reduce((a, t) => a + (t[2] ? 0 : t[1] ? h3 : w3), .03)), L0 = this.hl0(n0, mw), p = Math.floor(U.hash(this.W.pn, s * 7 + 3) * (d.dr ? n0 : n0 + 1)), cw = w3 * .9; this.hx[s] = { t: this.t, tg: d.tg, dr: d.dr, p, o: d.tg ? L0 + n0 * cw + GAP + cw / 2 : L0 + (p + .5) * cw }; }
   /* 鳴きの ならび: [牌, 横向き, 上に重ねる]。だれから鳴いたかで 横向きの場所が変わる */
   meldT(m, s) { if (m.t === 'a') return [[-1], [m.i[1]], [m.i[2]], [-1]]; const j = (m.f - s + 4) % 4, own = m.i.filter(i => i !== m.c && i !== m.ad), o = own.map(i => [i]); if (m.t === 'c') o.sort((a, b) => a[0] - b[0]); const at0 = j === 3 ? 0 : j === 2 ? 1 : o.length; o.splice(at0, 0, [m.c, 1]); if (m.ad !== undefined) o.splice(at0 + 1, 0, [m.ad, 1, 1]); return o; }
 
@@ -168,7 +183,7 @@ class Mj extends Table {
     if (!my) this.rcm = false; const dk = this.doraI().map(i => MJ.next(K(i))), h = ip ? G.h[me] : [], n0 = W.ph === 'deal' ? Math.min(h.length, Math.floor(el / .07)) : h.length, dr = my && d.t >= 0, ids = dr ? h.filter(i => i !== d.t).concat(d.t) : h.slice(0, n0), big = ip && (play || W.ph === 'deal' || W.ph === 'ryu'); [...this.sel].forEach(i => { if (!h.includes(i)) this.sel.delete(i); });
     /* 自分の鳴いた牌 */ const mh = big ? G.md[me].map(m => '<span class="m">' + this.meldT(m, me).map(([id, sd, up]) => '<i class="' + (sd ? 'sd' : '') + (up ? ' up' : '') + '"><img src="' + src(id < 0 ? 'jb' : this.face1(id)) + '"></i>').join('') + '</span>').join('') : ''; if (this.set1(this.uMd, 'md', mh, 'mj-md') || this.mwk !== L.w + mh.length) { this.mwk = L.w + mh.length; this.mw = mh ? this.uMd.offsetWidth : 0; }
     this.hand(big ? { ids, gap: dr, mw: this.mw, on: my && !G.ri[me] ? i => this.okCut(i) : null, hot: i => dk.includes(K(i)) || (this.O.aka && MJ.isRed(i)) } : null);
-    /* 真ん中と ドラ */ const z = R.project(0, TY, 0), mid = this.t > 0 && G.e0 >= 0 && !this.tagOff() ? '<b>' + this.rn() + '</b><span>' + [G.hb ? G.hb + '本場' : '', G.kb ? '供託' + G.kb : ''].filter(Boolean).join('　') + '</span><u>のこり <b>' + G.wl.length + '</b></u>' : ''; this.set1(this.uMid, 'mid', mid, 'mj-mid' + (mid ? ' on' : '')); if (mid) this.uMid.style.transform = 'translate(' + z.x.toFixed(0) + 'px,' + z.y.toFixed(0) + 'px) translate(-50%,-50%)';
+    /* 局と のこり・ドラ(左上) */ const mid = this.t > 0 && G.e0 >= 0 && !this.tagOff() ? '<b>' + this.rn() + '</b><span>' + [G.hb ? G.hb + '本場' : '', G.kb ? '供託' + G.kb : ''].filter(Boolean).join(' ') + '</span><u>のこり<b>' + G.wl.length + '</b></u>' : ''; this.set1(this.uMid, 'mid', mid, 'mj-mid' + (mid ? ' on' : ''));
     this.set1(this.uDo, 'do', this.t > 0 && G.e0 >= 0 && !this.tagOff() ? '<small>ドラ表示</small>' + S4.concat(4).map(i => i <= G.kn ? '<img src="' + src(this.dKey(i)) + '">' : '').join('') : '', 'mj-do'); this.round(''); this.mePl(ip && !this.tagOff() && G.e0 >= 0 ? '<em class="wd' + (this.wind(me) ? '' : ' oya') + '">' + WN[this.wind(me)] + '</em>' + fmt(G.sc[me]) + (G.ri[me] ? '<em class="ri">リーチ</em>' : '') : '');
     /* 待ち */ let wt = ''; if (ip && play && W.ph !== 'win') { const s1 = my && this.sel.size === 1 ? [...this.sel][0] : undefined; let w = [], fz = false; if (my && s1 !== undefined) { const c = h.filter(i => i !== s1), q = c.join(); if (this.wq !== q) { this.wq = q; this.wv = MJ.waits(MJ.cnt(c), G.md[me].length); } w = this.wv; fz = w.length && (this.furi(me, w) || w.includes(K(s1))); } else if (!my) { w = this.waits(me); fz = w.length && this.furi(me, w); } if (w.length) { const v = this.vis(me); wt = '<small>待ち</small>' + w.map(k => '<span><img src="' + src('j' + k) + '">' + Math.max(0, 4 - v[k]) + '</span>').join('') + (fz ? '<em>フリテン</em>' : ''); } } this.set1(this.uWt, 'wt', wt, 'mj-wt' + (wt ? ' on' : ''));
     /* 持ち時間 */ const nd = ip && this.need(me) && this.isMe(me) && !this.demo; let tm = ''; if (nd && !(W.ph === 'turn' && G.ri[me] && !d.ts && !d.ak.length)) { const a = TURN - (el - (d.wt || 0)), b = G.bk[me]; tm = a > 0 ? '<b>' + Math.ceil(a) + '</b>' + (b > 0 ? '<span>＋' + Math.ceil(b) + '</span>' : '') : '<b class="hot">' + Math.max(0, Math.ceil(b + a)) + '</b>'; const lf = a > 0 ? 99 : Math.ceil(b + a); if (lf < 6 && lf !== this.lsc) { this.lsc = lf; A.play('tick'); } } this.set1(this.uTm, 'tm', tm, 'mj-tm' + (tm ? ' on' : ''));
@@ -216,6 +231,8 @@ const cpuCall = (g, d, s) => {
   let best = null, bv = b; const tr = (t, list) => (list || []).forEach((p, i) => { const h2 = h.filter(x => !p.includes(x)), ng = g.kuikae(p, kc), c2 = MJ.cnt(h2); let m = 99; for (let q = 0; q < 34; q++) { if (!c2[q] || ng.includes(q)) continue; c2[q]--; m = Math.min(m, MJ.shN(c2, k + 1)); c2[q]++; } if (m >= bv) return; const pl = MJ.plan({ h: h2, m: G.md[s].concat({ t, i: p.concat(d.c) }), vis, rw, sw, o: g.R0, lv: g.lv, hot: -1 }); if (!pl) return; if (pl !== 'y' && b < 2 && !k && g.lv > 1) return; bv = m; best = [t, i]; }); tr('p', o.p); tr('c', o.c); return best || ['no'];
 };
 
+/* 目の高さ・手前からの距離・見る所・画角 */
+Mj.CAM = [1.85, 2.95, .2, .9];
 /* ---------- 場面 ---------- */
 Mj.PH = {
   deal: { on(g) { A.play('tiles'); g.sel.clear(); g.wc = {}; H.banner(g.rn() + (g.G.hb ? '　' + g.G.hb + '本場' : ''), 'cbn', 1500); g.cue(1.0, () => A.play('tiles')); }, t: 2.3, out: g => g.draw1(g.dealer()) },
@@ -230,7 +247,7 @@ Mj.PH = {
       if (k !== 'd' && k !== 'ri') return; if (!h.includes(v) || d.ng.includes(K(v)) || (G.ri[s] && v !== d.t)) return; if (k === 'ri' && (!d.rc.includes(K(v)) || G.ri[s])) return; g.use(s, el); g.cut(s, v, k === 'ri');
     }, demoCard: (g, a) => a[0] === 'd' || a[0] === 'ri' ? a[1] : undefined, demoBtn: (g, a) => a[0]
   },
-  disc: { on(g, d, s) { g.cue(.2, () => A.play('tile')); if (d.r) { A.play('stick'); g.cue(.15, () => { g.hon_mj(['r', s]); H.banner('リーチ！', 'cbn', 1100); A.play('big'); }); } }, t: (g, d) => d.r ? 1.25 : g.demo ? .42 : .36, out: (g, d, s) => g.react(s, d.c) },
+  disc: { on(g, d, s) { g.cutFx(s, d); g.cue(.24, () => A.play('tile')); if (d.r) { A.play('stick'); g.cue(.15, () => { g.hon_mj(['r', s]); H.banner('リーチ！', 'cbn', 1100); A.play('big'); }); } }, t: (g, d) => d.r ? 1.25 : .44, out: (g, d, s) => g.react(s, d.c) },
   call: { strict: 1, who: (g, d) => Object.keys(d.o).map(Number).filter(s => d.a[s] === undefined), lim: (g, d, s) => TURN + g.G.bk[s], over: () => ['no'], think: (g, d, s) => d.o[s] && d.o[s].r ? .35 : .3 + g.rnd01(s) * .45, on(g, d) { if (d.o[g.me] && g.isMe(g.me) && !(g.nc && !d.o[g.me].r)) A.play(d.o[g.me].r ? 'big' : 'turn'); }, cpu: cpuCall, act(g, s, k, v, d, el) { const o = d.o[s]; if (!o || d.a[s] !== undefined) return; if (k === 'r' ? !o.r : k === 'p' ? !o.p : k === 'k' ? !o.k : k === 'c' ? !o.c : k !== 'no') return; g.use(s, el - (d.wt || 0)); d.a[s] = [k, v | 0]; if (k === 'no' && o.r) { if (g.G.ri[s]) g.G.fr[s] = 1; else g.G.fu[s] = 1; } g.settle(); }, demoBtn: (g, a) => a[0] },
   meld: { on(g, d, s) { A.play('tile'); g.cue(.06, () => { g.hon_mj([d.k === 'a' ? 'k' : d.k, s]); A.play(d.k === 'p' ? 'use' : d.k === 'c' ? 'pop' : 'dodon'); if (d.k !== 'p' && d.k !== 'c') g.cue(.4, () => A.play('kira')); }); }, t: (g, d) => d.k === 'a' || d.k === 'k' ? 1.0 : .75, out(g, d, s) { const G = g.G; if (d.ad !== undefined) { g.react(s, d.ad, 1); return; } if (d.k === 'a' || d.k === 'k') { g.rin(s); return; } g.go('turn', s, { t: -1, rs: 0, ts: 0, ak: [], kk: [], rc: [], k9: 0, ng: d.ng }); void G; } },
   win: { on(g, d, s) { A.play('dodon'); R.shake(.12); H.vib(60); d.w.forEach(k => { if (k !== g.my) g.bub(k, d.ts ? 'ツモ！' : 'ロン！', 2000); }); H.banner(d.ts ? 'ツモ' : d.w.length > 1 ? 'ダブロン' : 'ロン', 'mjbn ' + (d.ts ? 'ts' : 'rn'), 1700); if (A.say) A.say(d.ts ? 'ツモ' : 'ロン', 1); g.cue(.5, () => { const p = d.f >= 0 ? g.front(d.f, .7) : g.front(s, .9); FX.burst(p[0], TY + .3, p[1], 22, { col: ['#ffe14a', '#ffffff', '#ff8a3d'], sp: 3.6, k: 3, s: .17, life: .7, g: 4 }); }); }, t: (g, d) => d.y ? 1.5 : 1.9 },
@@ -248,7 +265,8 @@ const YL = [['1翻', [['リーチ', '鳴かずに あと1枚で 宣言。1000点
   ['3翻', [['混一色（ホンイツ）', '1種類の数牌と 字牌だけ（鳴くと2翻）'], ['純チャン', '全部の組に 1か9（鳴くと2翻）'], ['二盃口', '一盃口が 2つ（鳴くとダメ）']]], ['6翻', [['清一色（チンイツ）', '1種類の数牌だけ（鳴くと5翻）']]],
   ['役満', [['国士無双', '1・9・字牌を 全種類'], ['四暗刻', '自分で そろえた3枚組が 4つ'], ['大三元', '白・發・中を 全部3枚'], ['四喜和', '東南西北を そろえる'], ['字一色', '字牌だけ'], ['清老頭', '1と9だけ'], ['緑一色', '緑の牌だけ'], ['九蓮宝燈', '1種類で 1112345678999＋1枚'], ['四槓子', 'カンを 4つ'], ['天和・地和', 'はじめの1枚で もう 上がり']]],
   ['ローカル役（「あり」のとき）', [['人和 5翻', '自分の番が来る前に ロン'], ['三連刻 2翻', '続いた数字の3枚組が 3つ'], ['一色三順 3翻', '同じ順番の組が 3つ（鳴くと2翻）'], ['五門斉 2翻', '萬・筒・索・風・三元を 全部使う'], ['燕返し 1翻', 'リーチの宣言牌で ロン'], ['槓振り 1翻', 'カンのあとの捨て牌で ロン'], ['十三不塔 役満', '配られた14枚が 頭1つ以外 バラバラ'], ['大車輪 役満', '筒子の2〜8を 2枚ずつ'], ['四連刻 役満', '続いた数字の3枚組が 4つ'], ['紅孔雀 役満', '索子の1579と 中だけ'], ['大七星 役満', '字牌だけの 七対子'], ['石の上にも三年 役満', 'ダブルリーチで 最後の牌で 上がる']]]];
-const help = () => { const App = TW.App, m = App.modal('<span class="awn" style="--c1:#1d6b4f;--c2:#ffe08a"></span><button class="x" aria-label="閉じる">✕</button><div class="in mjh"><h3>役の一覧</h3><p>4組（3枚ずつ）と 頭（2枚）で <b>14枚</b>そろえると 上がり。役が 1つは いります。</p>' + YL.map(q => '<h5>' + q[0] + '</h5><dl>' + q[1].map(y => '<dt>' + y[0] + '</dt><dd>' + y[1] + '</dd>').join('') + '</dl>').join('') + '</div>', 'mjm'); return m; };
+TW.MJYL = YL;
+const help = () => { const App = TW.App, m = App.modal('<span class="awn" style="--c1:#1d6b4f;--c2:#ffe08a"></span><button class="x" aria-label="閉じる">✕</button><div class="in mjh"><h3>役の一覧</h3><p>4組（3枚ずつ）と 頭（2枚）で <b>14枚</b>そろえると 上がり。役が 1つは いります。</p><div class="rfb"></div></div>', 'mjm'); TW.Ref.fill(m.querySelector('.rfb'), 'mj', null, false); return m; };
 
 const seg = (o, k, df, L2) => '<div class="seg" data-o="' + k + '">' + L2.map(q => '<button data-v="' + q[0] + '" class="' + ((o[k] === undefined ? df : o[k]) === q[0] ? 'on' : '') + '">' + q[1] + '</button>').join('') + '</div>', YN = [['1', 'あり'], ['0', 'なし']];
 const DF = { l: '1', t: '10', b: '0', a: '1', k: '1', u: '1', w: '1', r: '1', c: '0' }, OKV = { l: '012', b: '01', a: '01', k: '01', u: '01', w: '01', r: '01', c: '01' };

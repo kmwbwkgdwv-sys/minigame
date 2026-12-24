@@ -17,7 +17,7 @@ Object.assign(cp, {
     bd.N.forEach(n => { if (n.k === '$' || n.k === 'K' || n.k === 'k') this.side[n.i] = SG.side(bd, n); });
     H.ui('<div id="sg"><div class="sg-ttl"></div><div class="sg-tot"></div><div class="sg-low"><div class="sg-msg"></div><div class="sg-pan"></div></div><div class="sg-cho"></div><button class="sg-r" id="sgMap" aria-label="マップ">🗺️</button><button class="sg-r" id="sgEm" aria-label="スタンプ">💬</button><div class="sg-em"></div></div>');
     const r = this.root = $('sg'); this.uT = r.querySelector('.sg-ttl'); this.uN = r.querySelector('.sg-tot'); this.uM = r.querySelector('.sg-msg'); this.uP = r.querySelector('.sg-pan'); this.uE = r.querySelector('.sg-em'); this.uC = r.querySelector('.sg-cho');
-    $('sgMap').onclick = () => { A.play('ui'); this.mapT(); }; $('sgEm').hidden = !N.online; $('sgEm').onclick = () => { A.play('ui'); this.stamps(); };
+    $('sgMap').onclick = () => { A.play('ui'); this.mapT(); }; $('sgEm').hidden = !this.onl; $('sgEm').onclick = () => { A.play('ui'); this.stamps(); };
     this.chipInit(); this.I0 = I.block; I.onKey = c => this.key(c); I.onTap = p => this.tap(p); I.onPtr = (k, p, e) => this.mptr(k, p, e); this.whl = e => { if (this.mapOn) { this.mzoom(e.deltaY < 0 ? 1.18 : 1 / 1.18); e.preventDefault(); } }; window.addEventListener('wheel', this.whl, { passive: false }); I.set('none');
     if (!this.demo) A.music(this.B.ls ? 'sgl' : bd.d.bgm);
   },
@@ -206,7 +206,7 @@ Object.assign(cp, {
       if (n.k === 'k' && !wide && Math.hypot(n.x - this.cg.at[0], n.z - this.cg.at[2]) < 9) { R.save(); R.move(q[0], n.y + 1.95, q[1]); R.ry(this.yaw || 0); R.decal(R.label(B.bk + '枚', { c: '#ffd23f', o: '#2a2033', w: 256, h: 96, fs: 66 }), 1.5, .56); R.restore(); } }
   },
   /* のこり時間(オンラインで自分の番のとき) */
-  limit() { const p = SG.PH[this.W.ph]; let t = ''; if (N.online && p && p.act && !this.W.ov) { const l = (p.lim || 20) - (this.t - this.W.pt - (this.W.d.wt || 0)); if (l < 10 && l > 0 && (this.mine() || (this.W.ph === 'ord' && !this.W.d.v[this.me]))) t = Math.ceil(l) + '秒'; } if (this.lmt !== t) { this.lmt = t; let e = this.root.querySelector('.sg-lim'); if (!e) { e = document.createElement('div'); e.className = 'sg-lim'; this.root.appendChild(e); } e.textContent = t; if (t) A.play('tick'); } }
+  limit() { const p = SG.PH[this.W.ph]; let t = ''; if (this.onl && p && p.act && !this.W.ov) { const l = (p.lim || 20) - (this.t - this.W.pt - (this.W.d.wt || 0)); if (l < 10 && l > 0 && (this.mine() || (this.W.ph === 'ord' && !this.W.d.v[this.me]))) t = Math.ceil(l) + '秒'; } if (this.lmt !== t) { this.lmt = t; let e = this.root.querySelector('.sg-lim'); if (!e) { e = document.createElement('div'); e.className = 'sg-lim'; this.root.appendChild(e); } e.textContent = t; if (t) A.play('tick'); } }
 });
 /* 店・木・ブタを置く場所: 道から離れた、なるべく奥がわ */
 SG.side = (bd, n) => { let b = [n.x, n.z - 2.7], bs = -1e9; for (let i = 0; i < 28; i++) { const a = i / 28 * TAU, x = n.x + Math.sin(a) * 2.75, z = n.z + Math.cos(a) * 2.75; let c = 9; bd.L.forEach(l => l.kind || l.pts.forEach(p => { if (Math.abs(p[1] - n.y) < 1.5) c = Math.min(c, Math.hypot(p[0] - x, p[2] - z)); })); const v = Math.min(c, 2.6) * 3 - Math.cos(a) * 1.4; if (v > bs) { bs = v; b = [x, z, c]; } } return b; };

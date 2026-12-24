@@ -50,7 +50,7 @@ class Sugo extends TW.Game {
     const W = this.W; if (!W.ph) { this.begin(); return; }
     const p = PH[W.ph], d = W.d, el = Math.max(0, this.simT - W.pt) * (W.B.v || 1); if (p.step && p.step(this, d, el)) return;
     if (p.act) { /* 入力まち */
-      for (const s of p.who ? p.who(this, d) : [W.s]) { const hu = W.o[s] === 'h' && !this.demo, w = p.think ? p.think(this, d, s) : 1.1; if (hu ? N.online && this.simT - W.pt - (d.wt || 0) > (p.lim || 20) : el - (d.wt || 0) > w) { const a = p.cpu(this, d, s); if (this.demo && !s) this.show1(a); p.act(this, s, a[0], a[1], d, el); if (W.ph !== p.id) return; } }
+      for (const s of p.who ? p.who(this, d) : [W.s]) { const hu = W.o[s] === 'h' && !this.demo, w = p.think ? p.think(this, d, s) : 1.1; if (hu ? this.onl && this.simT - W.pt - (d.wt || 0) > (p.lim || 20) : el - (d.wt || 0) > w) { const a = p.cpu(this, d, s); if (this.demo && !s) this.show1(a); p.act(this, s, a[0], a[1], d, el); if (W.ph !== p.id) return; } }
       return;
     }
     if (el >= (typeof p.t === 'function' ? p.t(this, d) : p.t)) { if (p.out) p.out(this, d, W.s); else this.next(); }

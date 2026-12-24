@@ -8,7 +8,7 @@ const KEY = []; for (let c = 0; c < 4; c++) { KEY.push(c + '0'); for (const v of
 const wild = id => KEY[id].length === 1, col = id => wild(id) ? 9 : +KEY[id][0], vl = id => wild(id) ? KEY[id] : KEY[id][1], ACT = 'srd', SEA = CD.SEA;
 
 class Shiki extends Table {
-  setup() { this.back = 'b4'; this.RN = +(this.cfg.opt.n || 2); if (!this.G.h) this.W.G = { h: [[], [], [], []], dk: [], top: [], c: 0, v: '0', dir: 1, dr: 0, rc: -1, say: [0, 0, 0, 0], rd: 0, pt: [0, 0, 0, 0], cd: -1 }; }
+  setup() { this.tgx = 1; this.back = 'b4'; this.RN = +(this.cfg.opt.n || 2); if (!this.G.h) this.W.G = { h: [[], [], [], []], dk: [], top: [], c: 0, v: '0', dir: 1, dr: 0, rc: -1, say: [0, 0, 0, 0], rd: 0, pt: [0, 0, 0, 0], cd: -1 }; }
   hs(s) { return this.G.h[s]; }
   ok(id) { const G = this.G, v = vl(id); if (G.dr) return v === 'f' || (G.v === 'd' && v === 'd'); return wild(id) || col(id) === G.c || v === G.v; }
   begin() { this.deal(); }
