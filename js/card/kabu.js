@@ -40,6 +40,6 @@ Kabu.PH = {
   res: { on(g, d) { A.play('taiko'); g.cue(.5, () => { A.play(d.ok ? 'fan' : 'drop'); if (d.ok) FX.confetti(0, 2.2, 0, 44, 3, 6); }); }, t: 3.6, out: g => g.next1() },
   fin: { on: () => A.play('end'), t: 1, out(g) { const k = g.G.ok / g.N, v = [0, 1, 2, 3].map(s => g.slots.includes(s) ? g.G.ok : 0); g.finish(v, g.N + '問中 ' + g.G.ok + '問 せいかい！ ' + (k === 1 ? '息ぴったり！' : k >= .7 ? 'いいチーム！' : k >= .4 ? 'なかなか' : 'つぎは がんばろう')); } }
 };
-TW.defCard({ id: 'kabu', tab: 'talk', n: 'かぶっちゃダメヒント', sub: 'みんなで 協力。おなじヒントは 消える', cols: ['#1f827f', '#fff0a8'], cls: Kabu, bgm: 'cardA', big: 1, all4: 1, coop: 1, score: v => v + '問', ctl: (t, touch) => [['ひらがな', 'ヒントを ひとこと'], ['答える人', '残ったヒントで 当てる']],
+TW.defCard({ id: 'kabu', tab: 'talk', n: 'かぶっちゃダメヒント', sub: 'みんなで 協力。おなじヒントは 消える', cols: ['#1f827f', '#fff0a8'], cls: Kabu, bgm: 'cardA', big: 1, all4: 1, coop: 1, score: v => v + '問', ctl: (t, touch) => [[touch ? 'ひらがなキー' : 'キーボード', 'ヒントを ひとこと'], ['答える人', '残ったヒントで 当てる']],
   opts: o => '<span>問題の数</span>' + seg(o, 'n', '6', [['4', '4問'], ['6', '6問'], ['10', '10問']]), pack: o => ({ n: okv(o, 'n', '6', ['4', '6', '10']) }), note: o => '約' + Math.round(+(o.n || 6) * .8) + '分' });
 })();

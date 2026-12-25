@@ -57,10 +57,45 @@ for (const g of ['かが', 'きぎ', 'くぐ', 'けげ', 'こご', 'さざ', '�
 const mark = c => { const g = CYC.find(g => g.includes(c)); return g ? g[(g.indexOf(c) + 1) % g.length] : c; };
 const RO = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お', nn: 'ん', '-': 'ー' }; 'k:かきくけこ s:さしすせそ t:たちつてと n:なにぬねの h:はひふへほ m:まみむめも r:らりるれろ g:がぎぐげご z:ざじずぜぞ d:だぢづでど b:ばびぶべぼ p:ぱぴぷぺぽ l:ぁぃぅぇぉ x:ぁぃぅぇぉ c:かしくせこ q:くくくくく'.split(' ').forEach(q => { const [c, s] = q.split(':'); [...s].forEach((k, i) => { RO[c + 'aiueo'[i]] = k; }); });
 Object.assign(RO, { ya: 'や', yu: 'ゆ', yo: 'よ', wa: 'わ', wo: 'を', shi: 'し', chi: 'ち', tsu: 'つ', fu: 'ふ', ji: 'じ', ja: 'じゃ', ju: 'じゅ', jo: 'じょ', je: 'じぇ', sha: 'しゃ', shu: 'しゅ', sho: 'しょ', she: 'しぇ', cha: 'ちゃ', chu: 'ちゅ', cho: 'ちょ', che: 'ちぇ', fa: 'ふぁ', fi: 'ふぃ', fe: 'ふぇ', fo: 'ふぉ', va: 'ゔぁ', vi: 'ゔぃ', vu: 'ゔ', ve: 'ゔぇ', vo: 'ゔぉ', wi: 'うぃ', we: 'うぇ', ti: 'ち', tu: 'つ', thi: 'てぃ', dhi: 'でぃ', ltu: 'っ', xtu: 'っ', lya: 'ゃ', lyu: 'ゅ', lyo: 'ょ', xya: 'ゃ', xyu: 'ゅ', xyo: 'ょ' }); for (const [c, k] of Object.entries({ k: 'き', s: 'し', t: 'ち', n: 'に', h: 'ひ', m: 'み', r: 'り', g: 'ぎ', z: 'じ', j: 'じ', d: 'ぢ', b: 'び', p: 'ぴ' })) { RO[c + 'ya'] = k + 'ゃ'; RO[c + 'yu'] = k + 'ゅ'; RO[c + 'yo'] = k + 'ょ'; }
-/* e=置く場所  o={max, on(text), go(text), ok:ボタンの文字} */
+const ROK = Object.keys(RO), VW = 'aiueo';
+/* ローマ字まじりの文 → ひらがな。とちゅうの字(k, sh など)は そのまま のこす。fin=おわり(のこった n は「ん」にして、ほかは けす)。ひらがなに できない字(漢字・記号)は けす。kj=漢字も そのまま のこす */
+const rom = (s, fin, kj) => {
+  let o = ''; s = kj ? String(s).replace(/[ａ-ｚＡ-Ｚ]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)) : kata(String(s).normalize('NFKC')).toLowerCase();
+  for (let i = 0; i < s.length;) {
+    if (!/[a-z]/.test(s[i])) { const c = s[i++]; if (kj) o += /[<>&\n]/.test(c) ? '' : c === '-' ? 'ー' : c; else if (/[ぁ-ゖ]/.test(c)) o += c; else if (/[ー〜~\-‐−―]/.test(c)) o += 'ー'; continue; }
+    let j = i; while (j < s.length && /[a-z]/.test(s[j])) j++; let r = s.slice(i, j); const end = j >= s.length; i = j;
+    while (r) {
+      if (r[0] === 'n' && r[1] !== undefined && !(VW + 'y').includes(r[1])) { o += 'ん'; r = r.slice(r[1] === 'n' && !(r[2] && VW.includes(r[2])) ? 2 : 1); continue; }
+      if (r.length > 1 && r[0] === r[1] && !(VW + 'n').includes(r[0])) { o += 'っ'; r = r.slice(1); continue; }
+      let n = 3; for (; n; n--) if (r.length >= n && RO[r.slice(0, n)] && r.slice(0, n) !== 'nn') break; if (n) { o += RO[r.slice(0, n)]; r = r.slice(n); continue; }
+      if (end && ROK.some(k => k.startsWith(r))) { if (!fin) o += r; else if (r === 'n') o += 'ん'; r = ''; } else r = r.slice(1);
+    }
+  }
+  return o;
+};
+/* e=置く場所  o={max, on(text), go(text), ok:ボタンの文字, pc:1=パソコン(キーボードで打つ), ro:1=見せるだけ} */
 class Kana {
+  /* パソコン: ふつうの入力らん。ローマ字のまま打っても、日本語入力で変換しても、ひらがなで入る */
+  pc1(e, o) {
+    e.innerHTML = '<div class="kv"><input type="text" lang="ja" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"' + (o.ro ? ' readonly tabindex="-1"' : '') + '><button class="kx" data-x="del" aria-label="ぜんぶ けす" tabindex="-1">✕</button></div><button class="kg btn red" tabindex="-1">' + (o.ok || '決定') + '</button><p class="kh"></p>'; const f = this.inp = e.querySelector('input'); f.placeholder = o.ph || ''; f.setAttribute('aria-label', o.ph || 'こたえ'); this.kh = e.querySelector('.kh'); this.say(); if (o.ro) return;
+    const keep = ev => ev.preventDefault(); e.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', keep)); e.querySelector('.kg').onclick = () => { if (this.cmp) f.blur(); this.go(); f.focus(); }; e.querySelector('[data-x=del]').onclick = () => { TW.Audio.play('tick'); this.clear(); f.focus(); };
+    /* 日本語入力の とちゅうは さわらない。漢字に変換されたら、打ったときの よみに もどす */
+    f.addEventListener('compositionstart', () => { this.cmp = { v: f.value, a: f.selectionStart, b: f.selectionEnd, r: '' }; }); f.addEventListener('compositionupdate', ev => { const c = this.cmp, d = ev.data || ''; if (c && /^[ぁ-ゖァ-ヶー〜a-zａ-ｚＡ-Ｚ]*$/i.test(d) && d) c.r = d; });
+    f.addEventListener('compositionend', ev => { this.cw = [this.cmp, ev.data || '']; this.cmp = null; setTimeout(() => this.cend(), 0); });
+    f.addEventListener('input', ev => { if (this.cmp || ev.isComposing) return; TW.Audio.play('tick'); this.fix(); }); f.addEventListener('focus', () => { TW.Input.keys = {}; });
+    f.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.isComposing || ev.keyCode === 229) return; if (ev.key === 'Enter') { ev.preventDefault(); if (!ev.repeat) this.go(); } else if (ev.key === 'Escape') { ev.preventDefault(); f.blur(); if (TW.Input.onKey) TW.Input.onKey('Escape'); } else if (ev.key === 'Tab') ev.preventDefault(); }); f.focus({ preventScroll: true });
+  }
+  /* 変換が おわった: 漢字なら よみに もどす */
+  cend() { if (!this.cw || this.cmp) return; const [c, d] = this.cw, f = this.inp; this.cw = null; if (c && c.r && !this.o.kj && /[^ぁ-ゖァ-ヶー〜a-zａ-ｚＡ-Ｚ\s　]/i.test(d)) { f.value = c.v.slice(0, c.a) + c.r + c.v.slice(c.b); const p = c.a + c.r.length; try { f.setSelectionRange(p, p); } catch (x) { /* */ } } this.fix(); }
+  say(t) { this.kh.innerHTML = t || 'キーボードで 打って <b>Enter</b>'; this.kh.classList.toggle('er', !!t); clearTimeout(this.kt); if (t) this.kt = setTimeout(() => { if (this.inp) this.say(); }, 2600); }
+  /* 打った字を ひらがなに そろえる */
+  fix() {
+    const f = this.inp, s = f.value; let c = f.selectionStart === null ? s.length : f.selectionStart, h = s.slice(0, c), t = s.slice(c); /* 「konna」と打っても「こんな」になる */ if (this.nn === c - 1 && /[aiueo]$/i.test(h) && h[c - 2] === 'ん') h = h.slice(0, -1) + 'n' + h.slice(-1); const n2 = /n$/.test(this.pv || '') && /nn$/i.test(h);
+    const kj = this.o.kj; let a = rom(h, 0, kj), b = rom(t, 0, kj); const m = this.o.max, lost = !kj && /[^ぁ-ゖァ-ヶー〜a-zａ-ｚＡ-Ｚ\s　\-]/i.test(s), cnt = q => [...q.replace(/[a-z]/g, '')].length; if (cnt(a + b) > m) { while (cnt(a + b) > m && a) a = [...a].slice(0, -1).join(''); TW.Audio.play('ng'); this.say('<b>' + m + '文字</b>まで'); } else if (lost) this.say('<b>ひらがな</b>で 打ってね');
+    this.nn = n2 ? a.length : -1; this.pv = a; if (f.value !== a + b) { f.value = a + b; try { f.setSelectionRange(a.length, a.length); } catch (x) { /* */ } } this.v = (a + b).replace(/[a-z]/g, ''); if (this.o.on) this.o.on(this.v);
+  }
   constructor(e, o) {
-    this.e = e; this.o = o; this.v = ''; this.ro = ''; this.last = null; e.innerHTML = '<div class="kv"><b></b><i></i><button class="kx kn1" data-x="nx" aria-label="つぎの文字へ">▶</button><button class="kx" data-x="del" aria-label="1文字けす">⌫</button></div><div class="kk">' + KEY.map((k, i) => '<button data-i="' + i + '">' + (k[0].length > 1 ? '<small>゛゜<br>小</small>' : k[0]) + '</button>').join('') + '</div><button class="kg btn red">' + (o.ok || '決定') + '</button><div class="kp"></div>'; this.b = e.querySelector('.kv b'); this.q = e.querySelector('.kv i'); this.pop = e.querySelector('.kp');
+    this.e = e; this.o = o; this.v = ''; this.ro = ''; this.last = null; e.classList.toggle('pc', !!o.pc); if (o.pc) { this.pc1(e, o); return; } e.innerHTML = '<div class="kv"><b></b><i></i><button class="kx kn1" data-x="nx" aria-label="つぎの文字へ">▶</button><button class="kx" data-x="del" aria-label="1文字けす">⌫</button></div><div class="kk">' + KEY.map((k, i) => '<button data-i="' + i + '">' + (k[0].length > 1 ? '<small>゛゜<br>小</small>' : k[0]) + '</button>').join('') + '</div><button class="kg btn red">' + (o.ok || '決定') + '</button><div class="kp"></div>'; this.b = e.querySelector('.kv b'); this.q = e.querySelector('.kv i'); this.pop = e.querySelector('.kp');
     e.querySelector('.kg').onclick = () => this.go(); e.querySelector('[data-x=del]').addEventListener('pointerdown', ev => { ev.preventDefault(); this.del(); }); /* 「なな」のように 同じキーを 続けて打つとき */ this.n1 = e.querySelector('.kn1'); this.n1.addEventListener('pointerdown', ev => { ev.preventDefault(); TW.Audio.play('tick'); this.last = null; this.draw(); }); e.querySelectorAll('.kk button').forEach(b => { const i = +b.dataset.i; let p0 = null, id = null; const dir = ev => { const p = TW.Layout.pt(ev), dx = p.x - p0.x, dy = p.y - p0.y, r = TW.Layout.rem * 1.5; return Math.hypot(dx, dy) < r ? 0 : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 3) : dy < 0 ? 2 : 4; };
       b.addEventListener('pointerdown', ev => { ev.preventDefault(); TW.Audio.unlock(); id = ev.pointerId; p0 = TW.Layout.pt(ev); try { b.setPointerCapture(id); } catch (x) { /* */ } b.classList.add('on'); this.show(b, i, 0); }); b.addEventListener('pointermove', ev => { if (ev.pointerId === id && p0) this.show(b, i, dir(ev)); });
       const up = ev => { if (ev.pointerId !== id) return; const d = p0 && ev.type === 'pointerup' ? dir(ev) : -1; id = null; b.classList.remove('on'); this.pop.className = 'kp'; if (d >= 0) this.key(i, d); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', ev => ev.preventDefault()); b.addEventListener('touchstart', ev => ev.preventDefault(), { passive: false }); }); this.draw();
@@ -72,18 +107,18 @@ class Kana {
     /* 同じキーを すばやく たたくと あ→い→う… */ const q = this.last; if (!d && q && q.i === i && now - q.t < 900 && KEY[i][1] && this.v) { const row = [KEY[i][0], ...KEY[i][1]].filter(x => x !== ' '); q.n = (q.n + 1) % row.length; this.v = this.v.slice(0, -1) + row[q.n]; q.t = now; this.draw(); return; } if ([...this.v].length >= this.o.max) { A.play('ng'); return; } this.v += c; this.last = d ? null : { i, n: 0, t: now }; this.draw();
   }
   del() { TW.Audio.play('tick'); if (this.ro) this.ro = this.ro.slice(0, -1); else this.v = this.v.slice(0, -1); this.last = null; this.draw(); }
-  go() { if (this.ro === 'n') this.v += 'ん'; this.ro = ''; const v = this.v; if (!v) { TW.Audio.play('ng'); return; } this.v = ''; this.last = null; this.draw(); this.o.go(v); }
+  go() { if (this.inp) { this.cend(); const v = [...rom(this.inp.value, true, this.o.kj).trim()].slice(0, this.o.max).join(''); if (!v) { TW.Audio.play('ng'); return; } this.clear(); this.o.go(v); return; } if (this.ro === 'n') this.v += 'ん'; this.ro = ''; const v = this.v; if (!v) { TW.Audio.play('ng'); return; } this.v = ''; this.last = null; this.draw(); this.o.go(v); }
   clear() { this.v = this.ro = ''; this.draw(); }
   /* 打ったばかりの字(もう一度 押すと 変わる字)に 下線 */
-  tick() { const on = !!this.last && performance.now() - this.last.t < 900; if (on !== this.pd) { this.pd = on; this.b.classList.toggle('pd', on); this.n1.classList.toggle('on', on); } }
-  draw() { this.tick(); const c = [...this.v], l = c.pop() || ''; this.b.innerHTML = c.join('') + '<u>' + l + '</u>'; this.q.textContent = this.ro || (this.v ? '' : this.o.ph || ''); if (this.o.on) this.o.on(this.v); }
+  tick() { if (this.inp) { /* ほかの所を さわったあとも、そのまま 打てるように */ if (!this.o.ro && !TW.Input.block && document.activeElement !== this.inp && (!document.activeElement || !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) this.inp.focus({ preventScroll: true }); return; } const on = !!this.last && performance.now() - this.last.t < 900; if (on !== this.pd) { this.pd = on; this.b.classList.toggle('pd', on); this.n1.classList.toggle('on', on); } }
+  draw() { if (this.inp) { this.inp.value = this.v; this.nn = -1; this.pv = this.v; return; } this.tick(); const c = [...this.v], l = c.pop() || ''; this.b.innerHTML = c.join('') + '<u>' + l + '</u>'; this.q.textContent = this.ro || (this.v ? '' : this.o.ph || ''); if (this.o.on) this.o.on(this.v); }
   /* パソコンのキー(ローマ字) */
   type(c) {
-    if (c === 'Backspace') { this.del(); return true; } if (c === 'Enter' || c === 'NumpadEnter') { this.go(); return true; } if (c === 'Minus') { if ([...this.v].length < this.o.max) this.v += 'ー'; this.draw(); return true; } const m = /^Key([A-Z])$/.exec(c); if (!m) return false; if ([...this.v].length >= this.o.max) { TW.Audio.play('ng'); return true; } const lc = m[1].toLowerCase(); let r = this.nn && 'aiueoy'.includes(lc) ? 'n' + lc : this.ro + lc; this.nn = false; this.last = null;
+    if (this.inp) { this.inp.focus({ preventScroll: true }); return true; } if (c === 'Backspace') { this.del(); return true; } if (c === 'Enter' || c === 'NumpadEnter') { this.go(); return true; } if (c === 'Minus') { if ([...this.v].length < this.o.max) this.v += 'ー'; this.draw(); return true; } const m = /^Key([A-Z])$/.exec(c); if (!m) return false; if ([...this.v].length >= this.o.max) { TW.Audio.play('ng'); return true; } const lc = m[1].toLowerCase(); let r = this.nn && 'aiueo'.includes(lc) ? 'n' + lc : this.ro + lc; this.nn = false; this.last = null;
     for (;;) { if (RO[r] && !(r === 'n')) { this.v += RO[r]; this.nn = r === 'nn'; r = ''; break; } if (r.length > 1 && r[0] === r[1] && !'aiueon'.includes(r[0])) { this.v += 'っ'; r = r.slice(1); continue; } if (r[0] === 'n' && r.length > 1 && !'aiueoyn'.includes(r[1])) { this.v += 'ん'; r = r.slice(1); continue; } if (r.length > 3) { r = r.slice(1); continue; } if (r.length > 1 && !Object.keys(RO).some(k => k.startsWith(r))) { r = r.slice(1); continue; } break; } this.ro = r; TW.Audio.play('tick'); this.draw(); return true;
   }
 }
 /* その文字は どのキーにあるか(ルール映像で キーを光らせる) */
 const keyOf = c => { const b = (CYC.find(g => g.includes(c)) || [c])[0]; return KEY.findIndex(k => k[0] === b || k[1].includes(b)); };
-TW.Pen = { Ink, enc, dec, encL, keyOf, CYC, COL, WID, W, H, norm, Kana, kata };
+TW.Pen = { Ink, enc, dec, encL, keyOf, CYC, COL, WID, W, H, norm, Kana, kata, rom };
 })();

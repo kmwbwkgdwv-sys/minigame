@@ -16,6 +16,8 @@
 .kn .kg{height:4.2rem;font-size:1.8rem;padding:0}
 .kp{position:absolute;width:0;height:0;pointer-events:none;display:none;z-index:4}.kp.on{display:block}.kp b{position:absolute;width:4.6rem;height:4.2rem;margin:-2.1rem 0 0 -2.3rem;display:grid;place-items:center;border-radius:1rem;background:#5a4d86;color:#fff;font-family:var(--disp);font-weight:900;font-size:2.1rem;box-shadow:0 .3rem .9rem rgba(10,4,30,.4)}.kp b.on{background:#ffc21a;color:var(--sumi)}.kp .d1{left:-4.8rem}.kp .d2{top:-4.4rem}.kp .d3{left:4.8rem}.kp .d4{top:4.4rem}
 .mouse .kn.on .kk{opacity:.92}
+/* パソコン: キーボードで打つ */
+#gameui.btx>.kn.pc.on{width:30rem;gap:.7rem;padding:1rem}.kn.pc .kv{height:4.8rem;padding-left:1.4rem;box-shadow:inset 0 0 0 .25rem #cbbfe0}.kn.pc .kv:focus-within{box-shadow:inset 0 0 0 .3rem #ffc21a}.kn.pc .kv input{flex:1;min-width:0;width:100%;height:100%;border:0;outline:0;background:none;font-family:var(--disp);font-weight:900;font-size:2.2rem;color:var(--sumi);-webkit-user-select:text;user-select:text}.kn.pc .kv input::placeholder{color:#a89dbd;font-size:1.6rem}.kn.pc .kx{font-size:1.5rem;width:3.6rem}.kh{text-align:center;color:#d8d0ee;font-size:1.25rem;line-height:1.3}.kh b{color:#fff}.kh.er{color:#ffd95a}.kh.er b{color:#ffd95a}
 /* 全員一致 */
 #gameui.btx>.iqb{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}.iqb .iq{background:rgba(43,34,80,.92);color:#fff;border-radius:2rem;padding:1.6rem 3.4rem 2rem;text-align:center;font-family:var(--disp);font-weight:900;border-top:.6rem solid var(--yama);animation:iqin .35s cubic-bezier(.2,1.5,.4,1)}.iqb .iq small{display:block;font-size:1.5rem;color:#ffd95a}.iqb .iq b{font-size:3.2rem;line-height:1.35}@keyframes iqin{from{transform:scale(.5);opacity:0}}
 .iqb .cnt{font-family:var(--disp);font-weight:900;font-size:15rem;line-height:1;color:#fff;-webkit-text-stroke:2.2rem var(--beni);paint-order:stroke fill;animation:iqcn .5s cubic-bezier(.2,1.5,.4,1)}@keyframes iqcn{from{transform:scale(2);opacity:0}}
@@ -60,7 +62,7 @@
 /* 大喜利: 反応のボタン */
 .cdu.btx .c-act.n3.gr{width:14rem;bottom:calc(var(--sb) + 3.4rem);gap:1.1rem}.cdu.btx .c-act.n3.gr .cbt{min-height:5.6rem;font-size:1.7rem;line-height:1.25}
 .iqb .iq.gq b{font-size:2.5rem;line-height:1.45;display:block;max-width:46rem;word-break:keep-all;text-wrap:balance}.bt-top .q b.sm{font-size:1.55rem}.gqt{font-size:1.6rem}
-.cdu.btx .c-ask.bk{left:calc(var(--sl) + 7rem);bottom:calc(var(--sb) + 1rem);transform:none;padding:.4rem;background:none;box-shadow:none}
+.cdu.btx .c-ask.bk{left:calc(var(--sl) + 10rem);bottom:calc(var(--sb) + 1rem);transform:none;padding:.4rem;background:none;box-shadow:none}
 .iqb .gz1{align-self:end;margin-bottom:calc(var(--sb) + 2rem);font-family:var(--disp);font-weight:900}.iqb .gz1 b{display:block;font-size:5rem;line-height:1;color:#fff;-webkit-text-stroke:1.4rem #a8322a;paint-order:stroke fill;animation:iqcn .35s cubic-bezier(.2,1.5,.4,1)}
 .iqb .wr>b.md{-webkit-text-stroke-color:#c77d00}.iqb .wr>b>i{font-style:normal;font-size:.62em;margin-left:.7rem}.bt-top .q small{white-space:nowrap}
 .iqb .iq.gq p b{display:inline;font-size:1.7rem}
@@ -72,3 +74,10 @@
 /* しりとり爆弾: 出たことば */
 .sh{position:absolute;left:calc(var(--sl) + 6rem);top:calc(var(--st) + .8rem);display:none;flex-direction:column;gap:.25rem;pointer-events:none}.sh.on{display:flex}.sh b{align-self:flex-start;background:rgba(43,34,80,.78);color:#fff;border-left:.45rem solid var(--c);border-radius:.8rem;font-family:var(--disp);font-weight:900;font-size:1.15rem;line-height:1.3;padding:.1rem .8rem .15rem;opacity:.75}.sh b:first-child{opacity:1;font-size:1.3rem}
 .bt-top .q u.tl{text-decoration:none;color:#ffc21a}
+
+/* ---------- 切り欠きのある横画面 ---------- 右の道具・左のまるいボタンの あいだに 入れる */
+.land #gameui.btx>.pn.on{left:auto;transform:none;right:max(calc(var(--sr) + .8rem),calc(50% - 31.7rem - max(0rem,var(--sl) - 2rem)))}
+.land #gameui.btx>.pn.on.n1{right:max(calc(var(--sr) + .8rem),calc(50% - 29.2rem))}
+.land #gameui.pnon .c-me{min-width:0;padding:.25rem .7rem .35rem;font-size:1rem}.land #gameui.pnon .c-me b{font-size:1.4rem}
+.land .btx.kon .bt-top{left:calc((100% + var(--sl) - var(--sr) - 23.6rem)/2);transform:translateX(-50%) scale(var(--nk,1));transform-origin:50% 0}
+.land .btx.kon .c-msg{left:calc((100% + var(--sl) - var(--sr) - 18.4rem)/2)}

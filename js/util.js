@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const TW = window.TW = window.TW || {};
-TW.VERSION = '3.3.0';
+TW.VERSION = '3.4.0';
 const U = TW.U = {};
 U.TAU = Math.PI * 2;
 U.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -45,23 +45,31 @@ U.sess = {
  * 1rem をスマホ基準で約10pxにして、PCでは同じ比率のまま拡大する。
  * ------------------------------------------------------------------ */
 const L = TW.Layout = { w: 844, h: 390, rot: false, want: 'any', touch: false, rem: 10, port: false, cbs: [] };
-L.touch = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window && navigator.maxTouchPoints > 0);
+/* mob=スマホ・タブレット。さわれる画面の ノートパソコンは マウスとキーボードがあるので パソコンとして始める(画面にさわったら 指の操作にかわる) */
+const mq = q => !!(window.matchMedia && matchMedia(q).matches), tp = navigator.maxTouchPoints || 0;
+L.mob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && tp > 1);
+L.touch = L.mob || mq('(pointer: coarse)') || (tp > 0 && !mq('(pointer: fine)'));
+/* キーボードで 文字を打てる機械か */
+L.kb = () => !L.touch || (!L.mob && mq('(any-pointer: fine)'));
 L.on = f => L.cbs.push(f);
 L.setWant = w => { if (L.want !== w) { L.want = w; L.apply(); } };
 /* 向きを変えた直後は、大きさの知らせが おくれたり 来なかったりする端末がある。ときどき 自分でも確かめる */
 L.check = () => { if (window.innerWidth !== L.vw || window.innerHeight !== L.vh) L.apply(); };
+let pb = null; const inset = rot => { if (!pb) { if (!document.body) return [0, 0, 0, 0]; pb = document.createElement('div'); pb.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--it) var(--ir) var(--ib) var(--il)'; document.body.appendChild(pb); } const c = getComputedStyle(pb), v = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(c['padding' + k]) || 0); return rot ? [v[1], v[2], v[3], v[0]] : v; };
 L.apply = () => {
   const vw = L.vw = window.innerWidth, vh = L.vh = window.innerHeight, de = document.documentElement, st = de.style;
   const rot = L.touch && L.want === 'land' && vh > vw * 1.05;
   const W = rot ? vh : vw, HH = rot ? vw : vh, P = HH > W * 1.05; L.rot = rot; L.rport = P;
   const rem = P ? Math.min(W / 39, HH / 66) : Math.min(W / 80, HH / 36);
   L.rem = U.clamp(rem, 7.4, 30);
+  /* 切り欠き・角の丸みで 使えない はば(px)。[上, 右, 下, 左] は 今の向きに 合わせる */
+  L.ins = inset(rot);
   /* ルール説明の映像を流しているあいだは、種目には「横長の小さな画面」に見せる */
   if (L.demo) { L.w = Math.round(L.demo.w * L.rem); L.h = Math.round(L.demo.h * L.rem); L.port = false; } else { L.w = W; L.h = HH; L.port = P; }
   st.fontSize = L.rem.toFixed(3) + 'px';
   const app = document.getElementById('app');
   if (app) {
-    app.style.width = W + 'px'; app.style.height = HH + 'px';
+    app.style.width = W + 'px'; app.style.height = HH + 'px'; app.style.setProperty('--aw', W + 'px'); app.style.setProperty('--nk', U.clamp((W - L.ins[1] - L.ins[3]) / L.rem / 80, .8, 1).toFixed(3));
     app.style.transform = rot ? 'translateX(' + vw + 'px) rotate(90deg)' : '';
     app.classList.toggle('port', L.port); app.classList.toggle('land', !L.port); app.classList.toggle('rport', P); app.classList.toggle('rland', !P); app.classList.toggle('rot', rot);
     app.classList.toggle('touch', L.touch); app.classList.toggle('mouse', !L.touch);

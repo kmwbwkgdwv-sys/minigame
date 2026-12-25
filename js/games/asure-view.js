@@ -50,8 +50,10 @@ Object.assign(G.prototype, {
   /* ---- カメラ: 進む向きの うしろから。曲がり角では ゆっくり まわる ---- */
   camera(dt) {
     const a = this.foc(), t = this.t, C = this.C, S = C.sg[a.sg], c = this.cp3, far = Math.hypot(a.x - c[0], a.z - c[2]) > 16; const base = a.gr ? a.y : Math.max(Math.min(a.y, c[1] + 1.3), a.vy < -9 || a.can || a.cn2 ? a.y : c[1] - .4);
-    if (far) { c[0] = a.x; c[2] = a.z; c[1] = base; this.yw = YAW(S.h); } if (a.rs <= 0) { c[0] = U.damp(c[0], a.x, 11, dt); c[2] = U.damp(c[2], a.z, 11, dt); c[1] = U.damp(c[1], base, a.can || a.cn2 ? 9 : 4.6, dt); }
-    this.yw = U.angDamp(this.yw, YAW(S.h), 2.5, dt); this.fk = U.damp(this.fk, a.fn && t > a.fn + .8 || this.W.ov ? 1 : 0, 2.4, dt);
+    if (far) { c[0] = a.x; c[2] = a.z; c[1] = base; this.yw = YAW(S.h); this.yv = 0; } if (a.rs <= 0) { c[0] = U.damp(c[0], a.x, 11, dt); c[2] = U.damp(c[2], a.z, 11, dt); c[1] = U.damp(c[1], base, a.can || a.cn2 ? 9 : 4.6, dt); }
+    /* いつも コースの進む向きを 正面にする。曲がり角では なめらかに 回りはじめて、0.5秒ほどで むき終わる */
+    { const w = 7.6, d = U.wrap(this.yw - YAW(S.h)), n = Math.max(1, Math.ceil(dt / .02)), e = dt / n; let x = d, v = this.yv || 0; for (let i = 0; i < n; i++) { v += (-w * w * x - 2 * w * v) * e; x += v * e; } this.yv = v; this.yw = YAW(S.h) + x; }
+    this.fk = U.damp(this.fk, a.fn && t > a.fn + .8 || this.W.ov ? 1 : 0, 2.4, dt);
     const k = U.smooth(0, 1, this.fk), y = this.yw, fx = Math.sin(y), fz = -Math.cos(y), L = U.lerp, g = C.goal, gn = YAW(g.h) + 2.6 + Math.sin(this.t * .25) * .35;
     let eye = [c[0] - fx * 7.1, c[1] + 4.9, c[2] - fz * 7.1], at = [c[0] + fx * 2.7, c[1] + .5, c[2] + fz * 2.7];
     if (t < 0 && t > -90) { const q = 1 - U.smooth(-3.4, -.4, t), a1 = y + q * 1.5; eye = [c[0] - Math.sin(a1) * (7.1 + q * 4), c[1] + 4.9 + q * 3, c[2] + Math.cos(a1) * (7.1 + q * 4)]; at = [at[0], at[1], at[2]]; }

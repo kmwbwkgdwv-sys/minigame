@@ -172,7 +172,7 @@
 #tabs button i{font-style:normal;font-size:1.9rem;line-height:1}
 .port #tabs button{flex-direction:column;gap:.1rem;height:5.6rem;font-size:1.3rem;padding:.2rem .3rem 0}.port #tabs button i{font-size:2rem}
 #tabs button.on{background:var(--beni);box-shadow:0 .4rem 0 #9e1c1c}
-.land #tabs button{height:3.7rem;font-size:1.45rem}.land #tabs button i{font-size:1.7rem}.land .ltop{margin-bottom:.5rem}.land #tabs{margin-bottom:.8rem}
+.land #tabs{--tf:min(1.45rem,calc((var(--aw,80rem) - 29.8rem - var(--sl) - var(--sr))*.0285))}.land #tabs button{height:3.7rem;font-size:var(--tf);padding:0 .3rem}.land #tabs button i{font-size:1.17em}.land .ltop{margin-bottom:.5rem}.land #tabs{margin-bottom:.8rem}
 .port #lobby .lmain{top:calc(var(--st) + 26.8rem)}
 .stall.bd .nmx{font-size:1.7rem}.stall.bd .nmx em{position:absolute;right:.8rem;top:3.3rem;font-style:normal;font-family:var(--body);font-size:1.15rem;line-height:1.5;color:#ffd23f;letter-spacing:.05em;background:rgba(43,34,80,.8);border-radius:1rem;padding:.1rem .7rem}
 .stall.sv{background:#ffe9a8}.stall.hp{background:#d8ccf4}.stall.hp small{color:#4a3a7a}

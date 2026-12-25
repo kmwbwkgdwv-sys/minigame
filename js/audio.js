@@ -63,6 +63,12 @@ const S = {
   dodon() { for (const d of [0, .16]) { tone(118, 44, .5, 'sine', 1.1, d); noise(.07, 'lowpass', 900, 200, .7, d); } }, kira() { for (let i = 0; i < 9; i++) tone(1568 + i * 170, 1568 + i * 170, .3, 'sine', .12, i * .05); },
   buzz() { tone(150, 142, .3, 'square', .16); tone(101, 97, .32, 'sawtooth', .16); }, gong() { tone(196, 188, 1.5, 'sine', .55); tone(311, 303, 1.2, 'triangle', .3); tone(523, 510, .9, 'sine', .22); noise(.09, 'bandpass', 1600, 700, .6); },
   belt() { for (let i = 0; i < 6; i++) { noise(.08, 'bandpass', 420, 300, .32, i * .2, 2); tone(130, 118, .1, 'square', .07, i * .2); } }, ufo() { for (let i = 0; i < 7; i++) tone(500 + (i % 2) * 260, 760 - (i % 2) * 260, .13, 'sine', .2, i * .13); }, wave() { noise(1.5, 'lowpass', 300, 1500, .5, 0, .5); noise(1.3, 'bandpass', 1500, 400, .24, .8, .5); },
+  /* ボウリング */
+  bowl() { noise(1.5, 'lowpass', 260, 170, .5, 0, .8); tone(74, 62, .16, 'sine', .7); noise(.05, 'lowpass', 1200, 300, .4); }, pins(v = 1) { for (let i = 0; i < 9; i++) { const d = i * .028 + Math.random() * .03; noise(.05, 'bandpass', 1700 + Math.random() * 1500, 1100, .5 * v, d, 2.4); tone(900 + Math.random() * 900, 620, .07, 'triangle', .13 * v, d); } noise(.4, 'lowpass', 1300, 200, .5 * v, .02); }, pin1(v = 1) { noise(.045, 'bandpass', 1900 + Math.random() * 1400, 1200, .3 * v, 0, 2.6); tone(1100 + Math.random() * 600, 700, .05, 'triangle', .1 * v); },
+  /* 釣り */
+  plop() { tone(420, 110, .14, 'sine', .5); noise(.16, 'bandpass', 1100, 400, .3, .03); }, bite() { tone(1320, 1320, .07, 'square', .14); tone(1760, 1760, .16, 'square', .14, .08); tone(300, 90, .2, 'sine', .5); }, reel() { noise(.02, 'bandpass', 2600, 2000, .2, 0, 2); tone(520, 480, .02, 'square', .05); }, win1() { [659, 880, 1175].forEach((f, i) => tone(f, f, i === 2 ? .3 : .1, 'triangle', .3, i * .08)); },
+  /* カート */
+  siren() { for (let i = 0; i < 4; i++) tone(i % 2 ? 990 : 740, i % 2 ? 990 : 740, .13, 'square', .11, i * .14); },
   /* FPS */
   cork() { noise(.045, 'highpass', 2600, 1100, .34); tone(640, 150, .075, 'triangle', .34); noise(.09, 'lowpass', 1300, 240, .2, .01); },
   corks() { noise(.16, 'lowpass', 3600, 260, .62); tone(230, 62, .2, 'sine', .6); for (let i = 0; i < 4; i++) tone(700 + Math.random() * 500, 260, .05, 'triangle', .1, .02 + i * .022); },
@@ -70,6 +76,14 @@ const S = {
   mame() { tone(1020, 330, .045, 'triangle', .24); noise(.03, 'bandpass', 2700, 1400, .24, 0, 1.2); },
   rel0() { noise(.03, 'bandpass', 2100, 1300, .5, 0, 2); tone(420, 300, .05, 'square', .07); noise(.05, 'lowpass', 1500, 500, .3, .11); }, rel1() { noise(.03, 'bandpass', 2700, 1800, .5, 0, 2); tone(620, 930, .06, 'triangle', .24, .03); noise(.03, 'highpass', 3200, 2400, .24, .07); },
   ouch() { tone(250, 120, .1, 'triangle', .42); noise(.05, 'lowpass', 1800, 500, .36); }, hitm() { tone(1500, 1250, .035, 'triangle', .3); }, hith() { tone(1960, 1960, .05, 'triangle', .32); tone(2620, 2620, .1, 'triangle', .24, .035); }, kil() { [1047, 1568, 2093].forEach((f, i) => tone(f, f, .12, 'triangle', .3, i * .055)); }
+};
+/* つづいて鳴る音: 車のエンジン(高さ f・大きさ v)と タイヤのすべる音 sk。毎フレーム呼ぶ。呼ばれなくなると すぐ消える */
+let mt = null;
+/* だんごパズル: れんさが つづくほど 音が高くなる */
+A.chain = k => { if (!ctx || ctx.state !== 'running') return; const f = 440 * Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.min(9, k - 1)] / 12); tone(f, f, .22, 'triangle', .42); tone(f * 1.5, f * 1.5, .2, 'triangle', .26, .05); tone(f * 2, f * 2, .3, 'sine', .22, .1); noise(.06, 'highpass', 5000, 7000, .1); if (k > 2) [1, 1.25, 1.5, 2].forEach((m, i) => tone(f * m, f * m, .1, 'square', .07, .16 + i * .045)); };
+A.motor = (f, v, sk) => {
+  if (!ctx || ctx.state !== 'running') return; if (!mt) { if (!v) return; const o = ctx.createOscillator(), o2 = ctx.createOscillator(), l = ctx.createBiquadFilter(), g = ctx.createGain(), n = ctx.createBufferSource(), nf = ctx.createBiquadFilter(), ng = ctx.createGain(); o.type = 'sawtooth'; o2.type = 'square'; l.type = 'lowpass'; l.frequency.value = 520; g.gain.value = 0; o.connect(l); o2.connect(l); l.connect(g); g.connect(gS); o.start(); o2.start(); n.buffer = nbuf; n.loop = true; nf.type = 'bandpass'; nf.frequency.value = 1500; nf.Q.value = 3; ng.gain.value = 0; n.connect(nf); nf.connect(ng); ng.connect(gS); n.start(); mt = { o, o2, g, l, ng }; }
+  if (A.mute) v = sk = 0; const t = ctx.currentTime, to = (p, x, k) => { p.cancelScheduledValues(t); p.setTargetAtTime(x, t, k); }; if (f > 0) { to(mt.o.frequency, f, .05); to(mt.o2.frequency, f * .502, .05); to(mt.l.frequency, 300 + f * 3.4, .06); } to(mt.g.gain, v, .05); to(mt.ng.gain, sk, .04); mt.g.gain.setTargetAtTime(0, t + .3, .08); mt.ng.gain.setTargetAtTime(0, t + .3, .05);
 };
 A.play = (n, v) => { if (A.mute || !ctx || ctx.state !== 'running' || A.se <= 0 || !S[n]) return; try { S[n](v); } catch (e) { /* 音が出なくても続行 */ } };
 

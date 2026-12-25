@@ -91,7 +91,7 @@ Oeka.PH = {
   miss: { on() { A.play('drop'); }, t: 3.2, out: g => g.next1() }, fin: { on: () => A.play('end'), t: 1, out: g => g.finish(g.G.pt.slice(), '') }
 };
 const seg = (o, k, df, L2) => '<div class="seg" data-o="' + k + '">' + L2.map(q => '<button data-v="' + q[0] + '" class="' + ((o[k] || df) === q[0] ? 'on' : '') + '">' + q[1] + '</button>').join('') + '</div>';
-TW.defCard({ id: 'oeka', tab: 'talk', n: 'お絵かきクイズ', sub: 'かいて 当てて。ホワイトボードで 生中継', cols: ['#2f7cf6', '#ffe14a'], cls: Oeka, bgm: 'cardA', big: 1, score: v => v + '点', ctl: (t, touch) => touch ? [['なぞる', '絵を かく'], ['ひらがなキー', '答えを 打つ']] : [['マウス', '絵を かく'], ['ローマ字', '答えを 打つ'], ['Enter', 'こたえる']],
+TW.defCard({ id: 'oeka', tab: 'talk', n: 'お絵かきクイズ', sub: 'かいて 当てて。ホワイトボードで 生中継', cols: ['#2f7cf6', '#ffe14a'], cls: Oeka, bgm: 'cardA', big: 1, score: v => v + '点', ctl: (t, touch) => touch ? [['なぞる', '絵を かく'], ['ひらがなキー', '答えを 打つ']] : [['マウス', '絵を かく'], ['キーボード', '答えを 打つ'], ['Enter', 'こたえる']],
   opts: o => '<span>何周</span>' + seg(o, 'n', '2', [['1', '1周'], ['2', '2周'], ['3', '3周']]) + '<span>かく時間</span>' + seg(o, 't', '90', [['60', '60秒'], ['90', '90秒'], ['120', '120秒']]), pack: o => ({ n: ['1', '2', '3'].includes(o.n) ? o.n : '2', t: ['60', '90', '120'].includes(o.t) ? o.t : '90' }), note: o => '4人で 約' + Math.round((+(o.n || 2)) * 4 * (+(o.t || 90)) * .55 / 60 + 1) + '分' });
 TW.Oeka = Oeka; TW.OEKA_D = D;
 })();

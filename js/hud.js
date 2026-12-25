@@ -13,7 +13,7 @@ H.timerText = v => { if (cache.tm !== v) { cache.tm = v; const e = $('timer'); e
 /* chips: [{slot,nm,e,col,sc,me,team}] */
 H.chips = (list, team) => {
   const key = list.map(c => c.nm + c.sc + c.col + c.e + (c.sub || '') + (c.off ? 1 : 0) + (c.me ? 'm' : '')).join('|') + team; if (key === lastChips) return; const old = $('chips').querySelectorAll('.chip b'); const prev = [...old].map(b => b.textContent); lastChips = key;
-  const one = c => '<div class="chip' + (c.me ? ' me' : '') + (c.off ? ' off' : '') + '" style="--c:' + c.col + '"><i>' + c.e + '</i><span>' + U.esc(c.nm) + '</span><b>' + c.sc + '</b>' + (c.sub ? '<em>' + c.sub + '</em>' : '') + '</div>', hf = Math.ceil(list.length / 2);
+  const one = c => '<div class="chip' + (c.me ? ' me' : '') + (c.off ? ' off' : '') + '" style="--c:' + c.col + '"><i>' + c.e + '</i><span>' + U.esc(c.nm) + '</span><b' + (String(c.sc).length > 3 ? ' class="l4"' : '') + '>' + c.sc + '</b>' + (c.sub ? '<em>' + c.sub + '</em>' : '') + '</div>', hf = Math.ceil(list.length / 2);
   $('chips').className = team ? 'team' : ''; $('chips').innerHTML = '<div class="cs">' + list.slice(0, hf).map(one).join('') + '</div><div class="cs">' + list.slice(hf).map(one).join('') + '</div>';
   $('chips').querySelectorAll('.chip b').forEach((b, i) => { if (prev[i] !== undefined && prev[i] !== b.textContent && !/位$/.test(b.textContent)) b.classList.add('bump'); });
 };

@@ -133,11 +133,13 @@ class Asure extends TW.Game {
   step(a, inp, h, live) {
     const C = this.C, t = this.simT; a.cj -= h; a.jb -= h; a.iv -= h; if (a.tb > 0) a.tb -= h; if (a.rs > 0) { a.rs -= h; if (a.rs <= 0) this.respawn(a); return; }
     if (a.can) { this.fly(a, h, t); return; }
-    if (inp.ap) a.jb = .16; let I = !live || a.tb > 0 ? NO : inp; if (I !== NO && (this.isMe(a.s) || (this.demo && a.s === 0))) { const c = Math.cos(this.yw), s = Math.sin(this.yw); I = Object.assign({}, inp, { x: c * inp.x + s * inp.y, y: c * inp.y - s * inp.x }); }
+    if (inp.ap) a.jb = .16; let I = !live || a.tb > 0 ? NO : inp; if (I !== NO && (this.isMe(a.s) || (this.demo && a.s === 0))) { const w = this.iyaw(a, inp), c = Math.cos(w), s = Math.sin(w); I = Object.assign({}, inp, { x: c * inp.x + s * inp.y, y: c * inp.y - s * inp.x }); }
     if (a.fn) { const g = C.goal, p = this.spot(g, a.s); I = { x: U.clamp((p[0] - a.x) * 1.4, -1, 1), y: U.clamp(-(p[1] - a.z) * 1.4, -1, 1) }; }
     const f = a.gr ? a.fb : null, ic = f && f.ic; a.kd = a.gr ? 4 : 1.2; this.walk(a, I, h, SP, a.gr ? (ic ? 2.3 : 13) : 6.5);
     /* 足場といっしょに動く */
     if (f) { if (f.mv) { const p = f.mv(t), q = f.mv(t - h); a.x += p[0] - q[0]; a.z += p[2] - q[2]; a.y += p[1] - q[1]; } if (f.vf) { const w = FW(f.S.h); a.x += w[0] * f.vf * h; a.z += w[1] * f.vf * h; } if (f.vs) { const w = SD(f.S.h); a.x += w[0] * f.vs * h; a.z += w[1] * f.vs * h; } }
+    /* 曲がり角で 視点が回りきるまでは、台のはしから 歩いて落ちない(ジャンプは できる) */
+    if (f && f.cp && live && this.isMe(a.s) && !this.demo && Math.abs(U.wrap(this.yw - YAW(C.sg[a.sg].h))) > .03) { a.x = U.clamp(a.x, f.x - f.w, f.x + f.w); a.z = U.clamp(a.z, f.z - f.d, f.z + f.d); }
     const S = C.sg[a.sg]; if (S.wind && live) { const l = C.local(S, a.x, a.z)[1]; if (l > C.hc && l < S.len - C.hc) { const w = SD(S.h), v = S.wind(t) * (a.gr ? .55 : 1); a.x += w[0] * v * h; a.z += w[1] * v * h; } }
     if (a.jb > 0 && (a.gr || a.cj > 0) && live && !a.fn && a.tb <= 0) { a.vy = JV; a.gr = false; a.cj = a.jb = 0; if (this.isMe(a.s)) A.play('jump'); }
     const y0 = a.y; a.vy = Math.max(-19, a.vy - GR * h); a.y += a.vy * h; C.solid(a, t);
@@ -149,10 +151,19 @@ class Asure extends TW.Game {
       else if (b.k === 'can' && live && !a.fn && Math.hypot(a.x - b.x, a.z - b.z) < .75) { a.can = { b, t: 0, x: a.x, z: a.z, y: b.y }; this.emit(a.s, 'cn'); }
       if (b.cp && b.cp.i > a.cp && live) { const c = b.cp; if (c.fl || c.goal) a.cp = c.i; if (c.goal) { if (!a.fn) { a.fn = U.q(t); this.emit(a.s, 'go', a.fn); } } else if (c.fl) this.emit(a.s, 'cp', c.i); }
     } else { if (a.gr) a.gr = false; a.fb = a.fb && a.cj > 0 ? a.fb : null; }
-    /* いまいる しかけの番号 */
-    const q = C.local(S, a.x, a.z)[1]; if (q > S.len - .01 && a.sg < C.sg.length - 1 && a.gr) a.sg++; else if (q < -.4 && a.sg > 1) a.sg--;
+    /* いまいる しかけの番号。休める台に 乗ったら すぐ つぎの しかけになる(視点も そこで つぎの向きへ回る)。どこから乗っても・どこから出ても 変わりそこねない */
+    const fb = a.gr ? a.fb : null; if (fb) a.sg = Math.min(C.sg.length - 1, fb.cp ? fb.cp.i + 1 : fb.S ? fb.S.i + 1 : a.sg);
     if (live && !a.fn) this.hazard(a, t);
     if (a.y < C.cps[a.cp].y - 9 || a.y < Math.min(S.y, S.y + S.u) - 8) { a.rs = .7; a.fl++; this.emit(a.s, 'dr'); }
+  }
+  /* 指の「上」が 世界の どちらか。ふだんは 視点の向き。
+   * 曲がり角で 視点が回っているあいだに、もう つぎの道のほうへ 指をたおしていた人は、その道を まっすぐ進む(回る視点に ひきずられて もどったり 落ちたりしない) */
+  iyaw(a, inp) {
+    const H1 = YAW(this.C.sg[a.sg].h), y = this.yw; if (this.demo) return y; const m = Math.hypot(inp.x, inp.y), ph = Math.atan2(inp.x, inp.y); if (this.hy === undefined) this.hy = H1;
+    if (this.hy !== H1) { const g = Math.sign(U.wrap(H1 - this.hy)) || 1, q = ph * g; this.tn = m > .3 && q > .55 && q < 2.3 ? g : 0; this.hy = H1; }
+    if (!this.tn) return y; const q = ph * this.tn, PH = Math.PI / 2, up = Math.abs(U.wrap(H1 - y)) < .12;
+    if (m < .25 || q < -.5 || q > 2.4 || (up && q < .6)) { this.tn = 0; return y; }
+    return H1 + this.tn * (q < 0 ? q : q > PH ? q - PH : 0) - ph;
   }
   respawn(a) { const c = this.C.cps[a.cp], p = this.spot(c, a.s); Object.assign(a, { x: p[0], z: p[1], y: c.y + 1.6, vy: 0, wx: 0, wz: 0, kx: 0, kz: 0, vx: 0, vz: 0, gr: false, fb: null, rs: 0, tb: 0, iv: 1, can: null, sg: Math.min(this.C.sg.length - 1, c.i + 1), dir: Math.PI - YAW(c.h) }); a.vdir = a.dir; a.cr.clear(); }
   /* 大砲で とんでいるあいだ */

@@ -116,7 +116,7 @@
 .cdu.big .c-hand{height:12.4rem;bottom:calc(var(--sb) + .1rem)}
 .cdu.big .c-info{bottom:calc(var(--sb) + 15.3rem)}
 .cdu.big .c-ask{bottom:calc(var(--sb) + 2rem);z-index:20}
-.c-cnt{position:absolute;left:calc(var(--sl) + 1rem);bottom:calc(var(--sb) + 7.4rem);width:12.4rem;display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem;background:rgba(43,34,80,.7);border-radius:1.1rem;padding:.5rem .6rem .6rem;color:#fff}
+.c-cnt{position:absolute;left:calc(var(--sl) + 1rem);bottom:calc(var(--sb)*.55 + 7.4rem);width:12.4rem;display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem;background:rgba(43,34,80,.7);border-radius:1.1rem;padding:.5rem .6rem .6rem;color:#fff}
 .c-cnt u{grid-column:1/-1;text-decoration:none;font-size:1.1rem;line-height:1.3;text-align:center}
 .c-cnt span{background:var(--c);border-radius:.5rem;font-family:var(--disp);font-weight:900;font-size:1.2rem;line-height:1.25;text-align:center;padding-bottom:.2rem}
 .c-cnt span.z{opacity:.3}

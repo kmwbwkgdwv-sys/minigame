@@ -61,6 +61,6 @@ Mono.PH = {
   fin: { on: () => A.play('end'), t: 1, out(g) { const mx = g.N * (g.n + 1), k = g.G.ok / mx, v = [0, 1, 2, 3].map(s => g.slots.includes(s) ? g.G.ok : 0); g.finish(v, mx + '点中 ' + g.G.ok + '点！ ' + (k >= .9 ? '心が 通じあってる！' : k >= .65 ? 'いい感じ！' : k >= .4 ? 'まずまず' : 'ものさしが バラバラ')); } }
 };
 Mono.prototype.hon_pk = function () { A.play('pop'); };
-TW.defCard({ id: 'mono', tab: 'talk', n: 'ものさしトーク', sub: '1〜100を ものに たとえて ならべる', cols: ['#2b6fc0', '#ffe9a8'], cls: Mono, bgm: 'cardA', big: 1, coop: 1, score: v => v + '点', ctl: (t, touch) => [['ひらがな', '数を ものに たとえる'], ['▼名前', '小さい順に えらぶ']],
+TW.defCard({ id: 'mono', tab: 'talk', n: 'ものさしトーク', sub: '1〜100を ものに たとえて ならべる', cols: ['#2b6fc0', '#ffe9a8'], cls: Mono, bgm: 'cardA', big: 1, coop: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? 'ひらがなキー' : 'キーボード', '数を ものに たとえる'], ['▼名前', '小さい順に えらぶ']],
   opts: o => '<span>回数</span>' + seg(o, 'n', '4', [['3', '3回'], ['4', '4回'], ['8', '8回']]), pack: o => ({ n: okv(o, 'n', '4', ['3', '4', '8']) }), note: o => '約' + Math.round(+(o.n || 4) * 1.2) + '分' });
 })();

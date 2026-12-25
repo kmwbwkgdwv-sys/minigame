@@ -24,13 +24,15 @@ function back(dt) {
   for (const c of crowd) { c.z += c.d * c.v * dt; if (c.z > -4.6) c.d = -1; if (c.z < -27) c.d = 1; Mo.fan(c.x, 0, c.z, c.d > 0 ? 0 : Math.PI, c.sp, c.c, Math.abs(Math.sin(R.t * 5 + c.x)) * .06); }
   fw -= dt; if (fw < 0) { fw = 1.5 + Math.random() * 2.2; FX.firework(U.rr(-15, 15), U.rr(11, 17), -34, U.pick(['#ff6b8a', '#ffd34d', '#6be0ff', '#9dff8a', '#ff9a4d', '#c59bff']), 1.7 + Math.random() * .7, 30); }
 }
+/* 横画面のタイトル: キャラは 名前の欄の 真上に立つ(画面の大きさや 切り欠きで 欄が動いても ずれない) */
+let wx = .5, wk = '', wn = 0; const whoX = () => { const k = L.w + 'x' + L.h + L.rot; if (k !== wk || ++wn > 40) { wk = k; wn = 0; const e = document.querySelector('#title .who'), f = e && e.offsetParent; if (e && e.offsetWidth) wx = 2 * (e.offsetLeft + (f && f.classList.contains('tft') ? f.offsetLeft : 0) + e.offsetWidth / 2) / L.w - 1; } return wx; };
 S.dispose = () => {};
 /* kind: title / lobby / result */
 S.draw = (kind, dt, o) => {
   R.setEnv(ENV); const P = L.port, bob = Math.sin(R.t * .4) * .06; let cam;
   /* 横画面では、メニューに隠れない「空いている側」の幅に4人が収まるまでカメラを引く */
   const wr = L.w / L.rem, asp = R.w / R.h, fit = (half, free, min) => Math.max(min, half / (.3443 * asp * free));
-  if (kind === 'title') { cam = P ? { eye: [0, 1.75, 7.2], at: [0, 1.55, 0], fov: 46 } : { eye: [bob, 1.75, 6.4], at: [0, 1.5, 0], fov: 38 }; R.shift = P ? [0, .06] : [1 - 2 * 19.8 / wr, .1]; }
+  if (kind === 'title') { cam = P ? { eye: [0, 1.75, 7.2], at: [0, 1.55, 0], fov: 46 } : { eye: [bob, 1.75, 6.4], at: [0, 1.5, 0], fov: 38 }; R.shift = P ? [0, .06] : [whoX(), .1]; }
   else if (kind === 'lobby') { const hr = L.h / L.rem, D = P ? Math.max(fit(2.75, 1, 9), .214 * hr) : fit(1.66, 28.6 / wr, 9.3), y = P ? 1.12 : 1.95; cam = P ? { eye: [0, 1.2 + D * .1, D], at: [0, y, 0], fov: 38 } : { eye: [0, y + D * .114, D + .6], at: [0, y, 0], fov: 38 }; R.shift = P ? [0, 1 - 30.6 / hr] : [28.6 / wr - 1, .05]; }
   else { const pf = 38.4 / wr, D = P ? fit(3.2, 1, 9) : fit(3.15, 1 - pf, 8.6); cam = P ? { eye: [0, 1.6 + D * .1, D], at: [0, 1.25, 0], fov: 38 } : { eye: [0, 1.45 + D * .122, D], at: [0, 1.45, 0], fov: 38 }; R.shift = P ? [0, .42] : [-pf, -.04]; }
   R.camera(cam); R.shift = [0, 0]; back(dt);

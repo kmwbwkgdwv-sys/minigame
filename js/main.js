@@ -9,7 +9,7 @@ App.sel = Object.assign({ mode: 'ffa', lv: 1 }, U.store.get('sel', {}));
 App.mps = U.store.get('mps', {}); const lastMp = {}; /* 種目ごとにえらんだマップ(-1 か無し = おまかせ) */
 const MODES = { ffa: '個人戦', team: '2対2' }, LV = ['よわい', 'ふつう', 'つよい'];
 /* ロビーのしぼりこみ */
-const NEWT = ['mane', 'kake', 'jiwa', 'nisee', 'usot', 'monst', 'dengon', 'giri', 'kabu', 'mono', 'hira', 'shiri'], NEWG = ['asure', 'fps'], CATS = [['ぜんぶ', []], ['NEW', NEWG], ['すすむ', ['asure', 'race', 'river', 'sky', 'spin', 'golf']], ['たたかう', ['fps', 'boom', 'snake', 'ice', 'bomb', 'robo', 'ball', 'pillow', 'daru']], ['あつめる', ['gold', 'shot', 'egg', 'paint', 'cook', 'grav']], ['あたま・わざ', ['tower', 'nise', 'ghost', 'choux', 'flag', 'quiz', 'taiko']]];
+const NEWT = ['mane', 'kake', 'jiwa', 'nisee', 'usot', 'monst', 'dengon', 'giri', 'kabu', 'mono', 'hira', 'shiri'], NEWG = TW.NEWG = ['kart', 'smash', 'dango', 'boss', 'bowl', 'fish'], CATS = [['ぜんぶ', []], ['NEW', NEWG], ['すすむ', ['kart', 'asure', 'race', 'river', 'sky', 'spin', 'golf']], ['たたかう', ['smash', 'boss', 'fps', 'boom', 'snake', 'ice', 'bomb', 'robo', 'ball', 'pillow', 'daru']], ['あつめる', ['fish', 'gold', 'shot', 'egg', 'paint', 'cook', 'grav']], ['あたま・わざ', ['dango', 'bowl', 'tower', 'nise', 'ghost', 'choux', 'flag', 'quiz', 'taiko']]];
 const STAMPS = App.STAMPS = ['やりたい！', 'いいね', 'まって', 'もう一回！', 'わらった', 'くやしい', 'すごい！', 'がんばれ！', 'やめて〜', 'ありがとう']; /* ロビーに出すのは はじめの6つ */
 TW.colOf = (g, s) => { if (g.mode !== 'team') return TW.FFA[s]; let i = 0; for (let k = 0; k < s; k++) if (g.pl[k] && g.tm[k] === g.tm[s]) i++; return TW.TEAMC[g.tm[s]][i]; };
 let tt = 0;
@@ -147,7 +147,7 @@ D.onLoop = () => { HW.t = 0; };
  *         sc: 1人ずつの合計点, w: 1位の回数, m: ぜんぶ個人'ffa' / ぜんぶ2対2'team' / ごちゃまぜ'mix', lv, cn・cs: CPUの名前と動物 } */
 const PAIRS = [[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]], CUPC = { cols: ['#ffc21a', '#e5352d'] }, CUPM = { ffa: 'ぜんぶ個人戦', team: 'ぜんぶ2対2', mix: 'ごちゃまぜ' };
 const CUPR = { ffa: ['1位4点・2位2点・3位1点', '合計が いちばん多い人が 総合優勝'], team: ['勝ったチームに3点、負けても1点', '合計が 多いチームが 総合優勝'], mix: ['個人戦と2対2が <b>ゲームごとに変わる</b>。組む相手も変わる', '点は1人ずつ。合計が いちばん多い人が 総合優勝'] };
-const CUPT = { fps: 1.1, asure: .35, robo: 1, ball: 1, river: 1, cook: .8, pillow: .65, egg: .65, nise: .35, race: .35, quiz: .4, daru: .4, choux: .4, flag: .4, golf: .4 }; /* 2対2に向いているほど大きい */
+const CUPT = { boss: 1, smash: .8, kart: .5, bowl: .5, fish: .5, dango: .5, fps: 1.1, asure: .35, robo: 1, ball: 1, river: 1, cook: .8, pillow: .65, egg: .65, nise: .35, race: .35, quiz: .4, daru: .4, choux: .4, flag: .4, golf: .4 }; /* 2対2に向いているほど大きい */
 const cupMode = c => c.ms && c.ms[c.i] === 't' ? 'team' : 'ffa', cupMin = n => Math.max(5, Math.round(n * 1.72));
 App.cupS = Object.assign({ n: 5, m: 'ffa', lv: 1 }, U.store.get('cup', {}));
 App.cupModal = () => {

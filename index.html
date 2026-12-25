@@ -19,11 +19,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Potta+One&family=Zen+Maru+Gothic:wght@700;900&display=swap">
-<link rel="stylesheet" href="css/style.css?v=3.3.0">
-<link rel="stylesheet" href="css/sugo.css?v=3.3.0">
-<link rel="stylesheet" href="css/card.css?v=3.3.0">
-<link rel="stylesheet" href="css/mj.css?v=3.3.0">
-<link rel="stylesheet" href="css/talk.css?v=3.3.0">
+<link rel="stylesheet" href="css/style.css?v=3.4.0">
+<link rel="stylesheet" href="css/sugo.css?v=3.4.0">
+<link rel="stylesheet" href="css/card.css?v=3.4.0">
+<link rel="stylesheet" href="css/mj.css?v=3.4.0">
+<link rel="stylesheet" href="css/talk.css?v=3.4.0">
 </head>
 <body>
 <div id="app">
@@ -64,6 +64,7 @@
       <span class="lan">て</span><span class="lan">ん</span><span class="lan">や</span><span class="lan">わ</span><span class="lan">ん</span><span class="lan">や</span>
       <em>パーティー</em>
     </h1>
+    <div class="tft">
     <div class="who">
       <button id="spL" class="arr" aria-label="前のキャラ">‹</button>
       <div class="nm"><button id="spB" aria-label="キャラを えらぶ"><span id="spN">ねこ</span><i>▾</i></button><input id="nm" maxlength="8" autocomplete="off" spellcheck="false" placeholder="なまえ" aria-label="なまえ"></div>
@@ -73,6 +74,7 @@
       <button id="bMake" class="btn red">パーティーを作る</button>
       <button id="bJoin" class="btn">コードで参加</button>
       <button id="bSolo" class="btn tea">ひとりで遊ぶ</button>
+    </div>
     </div>
     <button id="bSetT" class="round" aria-label="設定">⚙</button>
   </section>
@@ -99,97 +101,111 @@
   <div id="toast"></div>
   <div id="boot"><p>屋台の準備中…</p></div>
 </div>
-<script src="js/config.js?v=3.3.0"></script>
-<script src="js/util.js?v=3.3.0"></script>
-<script src="js/engine.js?v=3.3.0"></script>
-<script src="js/models.js?v=3.3.0"></script>
-<script src="js/fx.js?v=3.3.0"></script>
-<script src="js/audio.js?v=3.3.0"></script>
-<script src="js/input.js?v=3.3.0"></script>
-<script src="js/hud.js?v=3.3.0"></script>
-<script src="js/net.js?v=3.3.0"></script>
-<script src="js/game.js?v=3.3.0"></script>
-<script src="js/kit.js?v=3.3.0"></script>
-<script src="js/howto.js?v=3.3.0"></script>
-<script src="js/demo.js?v=3.3.0"></script>
-<script src="js/games/nise.js?v=3.3.0"></script>
-<script src="js/games/ice.js?v=3.3.0"></script>
-<script src="js/games/bomb.js?v=3.3.0"></script>
-<script src="js/games/egg.js?v=3.3.0"></script>
-<script src="js/games/grav.js?v=3.3.0"></script>
-<script src="js/games/robo.js?v=3.3.0"></script>
-<script src="js/games/daru.js?v=3.3.0"></script>
-<script src="js/games/ball.js?v=3.3.0"></script>
-<script src="js/games/choux.js?v=3.3.0"></script>
-<script src="js/games/flag.js?v=3.3.0"></script>
-<script src="js/games/race.js?v=3.3.0"></script>
-<script src="js/games/paint.js?v=3.3.0"></script>
-<script src="js/games/pillow.js?v=3.3.0"></script>
-<script src="js/games/spin.js?v=3.3.0"></script>
-<script src="js/games/river.js?v=3.3.0"></script>
-<script src="js/games/cook.js?v=3.3.0"></script>
-<script src="js/games/ghost.js?v=3.3.0"></script>
-<script src="js/games/quiz.js?v=3.3.0"></script>
-<script src="js/games/taiko.js?v=3.3.0"></script>
-<script src="js/games/boom.js?v=3.3.0"></script>
-<script src="js/games/snake.js?v=3.3.0"></script>
-<script src="js/games/sky.js?v=3.3.0"></script>
-<script src="js/games/gold.js?v=3.3.0"></script>
-<script src="js/games/shot.js?v=3.3.0"></script>
-<script src="js/games/tower.js?v=3.3.0"></script>
-<script src="js/games/asure.js?v=3.3.0"></script>
-<script src="js/games/asure-view.js?v=3.3.0"></script>
-<script src="js/games/fps-map.js?v=3.3.0"></script>
-<script src="js/games/fps.js?v=3.3.0"></script>
-<script src="js/games/fps-view.js?v=3.3.0"></script>
-<script src="js/games/golf-course.js?v=3.3.0"></script>
-<script src="js/games/golf.js?v=3.3.0"></script>
-<script src="js/games/golf-edit.js?v=3.3.0"></script>
-<script src="js/sugo/data.js?v=3.3.0"></script>
-<script src="js/sugo/sugo.js?v=3.3.0"></script>
-<script src="js/sugo/board.js?v=3.3.0"></script>
-<script src="js/sugo/town.js?v=3.3.0"></script>
-<script src="js/sugo/south.js?v=3.3.0"></script>
-<script src="js/sugo/view.js?v=3.3.0"></script>
-<script src="js/sugo/pick.js?v=3.3.0"></script>
-<script src="js/card/deck.js?v=3.3.0"></script>
-<script src="js/card/rooms.js?v=3.3.0"></script>
-<script src="js/card/table.js?v=3.3.0"></script>
-<script src="js/card/ref.js?v=3.3.0"></script>
-<script src="js/card/atama.js?v=3.3.0"></script>
-<script src="js/card/junin.js?v=3.3.0"></script>
-<script src="js/card/uso.js?v=3.3.0"></script>
-<script src="js/card/mjlogic.js?v=3.3.0"></script>
-<script src="js/card/mj.js?v=3.3.0"></script>
-<script src="js/card/daifu.js?v=3.3.0"></script>
-<script src="js/card/baba.js?v=3.3.0"></script>
-<script src="js/card/shiki.js?v=3.3.0"></script>
-<script src="js/card/poker.js?v=3.3.0"></script>
-<script src="js/card/odeko.js?v=3.3.0"></script>
-<script src="js/card/meku.js?v=3.3.0"></script>
-<script src="js/card/rin.js?v=3.3.0"></script>
-<script src="js/card/pen.js?v=3.3.0"></script>
-<script src="js/card/board.js?v=3.3.0"></script>
-<script src="js/card/draw.js?v=3.3.0"></script>
-<script src="js/card/oeka.js?v=3.3.0"></script>
-<script src="js/card/itchi.js?v=3.3.0"></script>
-<script src="js/card/wolf.js?v=3.3.0"></script>
-<script src="js/card/talk.js?v=3.3.0"></script>
-<script src="js/card/mane.js?v=3.3.0"></script>
-<script src="js/card/kake.js?v=3.3.0"></script>
-<script src="js/card/jiwa.js?v=3.3.0"></script>
-<script src="js/card/nisee.js?v=3.3.0"></script>
-<script src="js/card/usot.js?v=3.3.0"></script>
-<script src="js/card/monst.js?v=3.3.0"></script>
-<script src="js/card/dengon.js?v=3.3.0"></script>
-<script src="js/card/giri.js?v=3.3.0"></script>
-<script src="js/card/kabu.js?v=3.3.0"></script>
-<script src="js/card/mono.js?v=3.3.0"></script>
-<script src="js/card/hira.js?v=3.3.0"></script>
-<script src="js/card/shiri.js?v=3.3.0"></script>
-<script src="js/scene.js?v=3.3.0"></script>
-<script src="js/main.js?v=3.3.0"></script>
-<script src="js/ctl.js?v=3.3.0"></script>
-<script src="js/sugo/app.js?v=3.3.0"></script>
+<script src="js/config.js?v=3.4.0"></script>
+<script src="js/util.js?v=3.4.0"></script>
+<script src="js/engine.js?v=3.4.0"></script>
+<script src="js/models.js?v=3.4.0"></script>
+<script src="js/fx.js?v=3.4.0"></script>
+<script src="js/audio.js?v=3.4.0"></script>
+<script src="js/input.js?v=3.4.0"></script>
+<script src="js/hud.js?v=3.4.0"></script>
+<script src="js/net.js?v=3.4.0"></script>
+<script src="js/game.js?v=3.4.0"></script>
+<script src="js/kit.js?v=3.4.0"></script>
+<script src="js/howto.js?v=3.4.0"></script>
+<script src="js/demo.js?v=3.4.0"></script>
+<script src="js/games/nise.js?v=3.4.0"></script>
+<script src="js/games/ice.js?v=3.4.0"></script>
+<script src="js/games/bomb.js?v=3.4.0"></script>
+<script src="js/games/egg.js?v=3.4.0"></script>
+<script src="js/games/grav.js?v=3.4.0"></script>
+<script src="js/games/robo.js?v=3.4.0"></script>
+<script src="js/games/daru.js?v=3.4.0"></script>
+<script src="js/games/ball.js?v=3.4.0"></script>
+<script src="js/games/choux.js?v=3.4.0"></script>
+<script src="js/games/flag.js?v=3.4.0"></script>
+<script src="js/games/race.js?v=3.4.0"></script>
+<script src="js/games/paint.js?v=3.4.0"></script>
+<script src="js/games/pillow.js?v=3.4.0"></script>
+<script src="js/games/spin.js?v=3.4.0"></script>
+<script src="js/games/river.js?v=3.4.0"></script>
+<script src="js/games/cook.js?v=3.4.0"></script>
+<script src="js/games/ghost.js?v=3.4.0"></script>
+<script src="js/games/quiz.js?v=3.4.0"></script>
+<script src="js/games/taiko.js?v=3.4.0"></script>
+<script src="js/games/boom.js?v=3.4.0"></script>
+<script src="js/games/snake.js?v=3.4.0"></script>
+<script src="js/games/sky.js?v=3.4.0"></script>
+<script src="js/games/gold.js?v=3.4.0"></script>
+<script src="js/games/shot.js?v=3.4.0"></script>
+<script src="js/games/tower.js?v=3.4.0"></script>
+<script src="js/games/asure.js?v=3.4.0"></script>
+<script src="js/games/asure-view.js?v=3.4.0"></script>
+<script src="js/games/fps-map.js?v=3.4.0"></script>
+<script src="js/games/fps.js?v=3.4.0"></script>
+<script src="js/games/fps-view.js?v=3.4.0"></script>
+<script src="js/games/kart-map.js?v=3.4.0"></script>
+<script src="js/games/kart.js?v=3.4.0"></script>
+<script src="js/games/kart-view.js?v=3.4.0"></script>
+<script src="js/games/bowl-phys.js?v=3.4.0"></script>
+<script src="js/games/bowl.js?v=3.4.0"></script>
+<script src="js/games/bowl-view.js?v=3.4.0"></script>
+<script src="js/games/fish.js?v=3.4.0"></script>
+<script src="js/games/fish-view.js?v=3.4.0"></script>
+<script src="js/games/dango.js?v=3.4.0"></script>
+<script src="js/games/dango-view.js?v=3.4.0"></script>
+<script src="js/games/smash.js?v=3.4.0"></script>
+<script src="js/games/smash-view.js?v=3.4.0"></script>
+<script src="js/games/boss.js?v=3.4.0"></script>
+<script src="js/games/boss-view.js?v=3.4.0"></script>
+<script src="js/games/golf-course.js?v=3.4.0"></script>
+<script src="js/games/golf.js?v=3.4.0"></script>
+<script src="js/games/golf-edit.js?v=3.4.0"></script>
+<script src="js/sugo/data.js?v=3.4.0"></script>
+<script src="js/sugo/sugo.js?v=3.4.0"></script>
+<script src="js/sugo/board.js?v=3.4.0"></script>
+<script src="js/sugo/town.js?v=3.4.0"></script>
+<script src="js/sugo/south.js?v=3.4.0"></script>
+<script src="js/sugo/view.js?v=3.4.0"></script>
+<script src="js/sugo/pick.js?v=3.4.0"></script>
+<script src="js/card/deck.js?v=3.4.0"></script>
+<script src="js/card/rooms.js?v=3.4.0"></script>
+<script src="js/card/table.js?v=3.4.0"></script>
+<script src="js/card/ref.js?v=3.4.0"></script>
+<script src="js/card/atama.js?v=3.4.0"></script>
+<script src="js/card/junin.js?v=3.4.0"></script>
+<script src="js/card/uso.js?v=3.4.0"></script>
+<script src="js/card/mjlogic.js?v=3.4.0"></script>
+<script src="js/card/mj.js?v=3.4.0"></script>
+<script src="js/card/daifu.js?v=3.4.0"></script>
+<script src="js/card/baba.js?v=3.4.0"></script>
+<script src="js/card/shiki.js?v=3.4.0"></script>
+<script src="js/card/poker.js?v=3.4.0"></script>
+<script src="js/card/odeko.js?v=3.4.0"></script>
+<script src="js/card/meku.js?v=3.4.0"></script>
+<script src="js/card/rin.js?v=3.4.0"></script>
+<script src="js/card/pen.js?v=3.4.0"></script>
+<script src="js/card/board.js?v=3.4.0"></script>
+<script src="js/card/draw.js?v=3.4.0"></script>
+<script src="js/card/oeka.js?v=3.4.0"></script>
+<script src="js/card/itchi.js?v=3.4.0"></script>
+<script src="js/card/wolf.js?v=3.4.0"></script>
+<script src="js/card/talk.js?v=3.4.0"></script>
+<script src="js/card/mane.js?v=3.4.0"></script>
+<script src="js/card/kake.js?v=3.4.0"></script>
+<script src="js/card/jiwa.js?v=3.4.0"></script>
+<script src="js/card/nisee.js?v=3.4.0"></script>
+<script src="js/card/usot.js?v=3.4.0"></script>
+<script src="js/card/monst.js?v=3.4.0"></script>
+<script src="js/card/dengon.js?v=3.4.0"></script>
+<script src="js/card/giri.js?v=3.4.0"></script>
+<script src="js/card/kabu.js?v=3.4.0"></script>
+<script src="js/card/mono.js?v=3.4.0"></script>
+<script src="js/card/hira.js?v=3.4.0"></script>
+<script src="js/card/shiri.js?v=3.4.0"></script>
+<script src="js/scene.js?v=3.4.0"></script>
+<script src="js/main.js?v=3.4.0"></script>
+<script src="js/ctl.js?v=3.4.0"></script>
+<script src="js/sugo/app.js?v=3.4.0"></script>
 </body>
 </html>

@@ -121,6 +121,7 @@ mesh('rcyl', G.lathe([[0, 0], [.86, 0], [.96, .04], [1, .14], [1, .86], [.96, .9
 mesh('rcyls', G.lathe([[0, 0], [1, 0], [1, .78], [.93, 1], [0, 1]], 22, 60)); mesh('cone', G.lathe([[0, 0], [1, 0], [0, 1]], 20)); mesh('rcone', G.lathe([[0, 0], [.9, 0], [1, .08], [.9, .22], [.18, .92], [.08, .99], [0, 1]], 16, 70)); mesh('pyr', G.prism(4, 1, .001, .5));
 mesh('cap', G.lathe([[0, 0], [.55, .03], [.88, .1], [1, .2], [1, .8], [.88, .9], [.55, .97], [0, 1]], 14, 80));
 mesh('dome', G.lathe([[0, 0], ...arcProf(1, 0, 1, 0, Math.PI / 2, 8)], 24, 50)); mesh('hex', G.prism(6, 1, 1)); mesh('oct', G.prism(8, 1, 1, .5)); mesh('frus', G.lathe([[0, 0], [1, 0], [.7, 1], [0, 1]], 24)); mesh('frus4', G.prism(4, 1, .72, .5));
+mesh('conel', G.lathe([[0, 0], [1, 0], [0, 1]], 9)); mesh('cyls', G.lathe([[0, 0], [1, 0], [1, 1], [0, 1]], 8)); mesh('torul', G.torus(.1, 16, 5));
 mesh('torus', G.torus(.3, 26, 10)); mesh('torust', G.torus(.1, 30, 8)); mesh('torush', G.torus(.12, 18, 8, .5)); mesh('disc', G.lathe([[1, 0], [0, 0]], 32)); mesh('ring', G.ring(.84, 40)); mesh('ringt', G.ring(.94, 48)); mesh('plane', G.plane()); mesh('wedge', G.wedge());
 mesh('star', G.extrude(star(5, .45))); mesh('gear', G.extrude(star(10, .8))); mesh('spark', G.extrude(star(8, .5)));
 mesh('arrow', G.extrude([[0, .5], [.5, 0], [.22, 0], [.22, -.5], [-.22, -.5], [-.22, 0], [-.5, 0]])); mesh('chev', G.loft([[0, .5], [.5, .05], [.5, -.4], [0, .05], [-.5, -.4], [-.5, .05]], [[0, .5], [.5, .05], [.5, -.4], [0, .05], [-.5, -.4], [-.5, .05]]));
@@ -339,9 +340,10 @@ R.noShadow = v => { noSh = v ? 1 : 0; };
 let ga = 1; R.fade = v => { ga = v; };
 /* mesh名, 位置, 大きさ, 色, {e発光 g光沢 p模様 c2模様色 s模様の細かさ a透明度 r縁の光} */
 /* 数の多い動かない絵(すごろくの町)で、小さい物の形を 軽いものに かえる */
+const LITE2 = { rcone: 'conel', cone: 'conel', sph: 'sphs', sphl: 'sphs', rcyl: 'cyls', cyll: 'cyls', cyl: 'cyls', cap: 'cyls', rbox: 'box', rboxs: 'box', dome: 'sphs', frus: 'cyls', torust: 'torul' };
 const liteName = (n, x, y, z) => n === 'sphl' && x < .8 && y < .8 && z < .8 ? 'sphs' : n === 'rbox' && (x < .32 || y < .32 || z < .32) ? 'box' : n === 'cap' && x < .2 ? 'cyll' : n === 'puff' && x < 1 ? 'sphl' : n;
 R.at = (name, x, y, z, sx, sy, sz, col, o) => {
-  if (R.lite) name = liteName(name, sx, sy, sz);
+  if (R.lite) { name = liteName(name, sx, sy, sz); /* 2=遠くの飾り: もっと軽い形 */ if (R.lite === 2) name = LITE2[name] || name; }
   o = o || OD; const id = R.lod && name === 'sphl' && sx < .16 && sy < .16 && sz < .16 ? MESH.sphs : MESH[name], c = C(col), al = (o.a === undefined ? 1 : o.a) * ga, L = cur[al < 1 ? 2 : (noSh || o.ns ? 1 : 0)];
   let b = L[id]; if (!b) b = L[id] = new Buck(); b.room();
   const a = b.a; let k = b.n++ * 24;

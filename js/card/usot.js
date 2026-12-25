@@ -47,6 +47,6 @@ Usot.PH = {
   gap: { t: 1.5, out: g => g.nx1() }, fin: { on: () => A.play('end'), t: 1, out: g => g.finish(g.G.pt.slice(), '') }
 };
 Usot.prototype.hon_same = function ([s]) { if (s !== this.my) return; A.play('ng'); H.banner('それは 本物と おなじ！ べつの うそを', 'sub', 2000); };
-TW.defCard({ id: 'usot', tab: 'talk', n: 'うそタイトル', sub: 'へんな絵の 本物の題を 見やぶれ', cols: ['#d8482a', '#ffe08a'], cls: Usot, bgm: 'cardA', big: 1, all4: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? '指' : 'マウス', '絵を かく'], ['ひらがな', 'うその題を つける'], ['えらぶ', '本物は どれ？']],
+TW.defCard({ id: 'usot', tab: 'talk', n: 'うそタイトル', sub: 'へんな絵の 本物の題を 見やぶれ', cols: ['#d8482a', '#ffe08a'], cls: Usot, bgm: 'cardA', big: 1, all4: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? '指' : 'マウス', '絵を かく'], [touch ? 'ひらがなキー' : 'キーボード', 'うその題を つける'], ['えらぶ', '本物は どれ？']],
   opts: o => '<span>1人が かく枚数</span>' + seg(o, 'n', '1', [['1', '1枚'], ['2', '2枚'], ['3', '3枚']]) + '<span>かく時間</span>' + seg(o, 't', '75', [['45', '45秒'], ['75', '75秒'], ['120', '2分']]), pack: o => ({ n: okv(o, 'n', '1', ['1', '2', '3']), t: okv(o, 't', '75', ['45', '75', '120']) }), note: o => '4人で 約' + Math.round(+(o.n || 1) * 5) + '分' });
 })();

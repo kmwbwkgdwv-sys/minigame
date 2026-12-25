@@ -57,6 +57,6 @@ Dengon.PH = {
   ans: { on(g, d) { A.play('taiko'); g.cue(1.2, () => { A.play(d.ok ? 'fan' : 'drop'); if (d.ok) FX.confetti(0, 2.2, .4, 40, 2, 5); }); }, t: 3.9, out(g, d) { g.gain(g.slots.map(s => [s, d.P[s]])); g.go('gap', g.slots[0]); } },
   gap: { t: 1.4, out: g => g.nxB() }, fin: { on: () => A.play('end'), t: 1, out: g => g.finish(g.G.pt.slice(), '') }
 };
-TW.defCard({ id: 'dengon', tab: 'talk', n: '伝言お絵かき', sub: '絵と ことばで まわして どこまで つたわる？', cols: ['#2f7cf6', '#c8ffd8'], cls: Dengon, bgm: 'cardA', big: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? '指' : 'マウス', '絵を かく'], ['ひらがな', '前の人の絵を 当てる']],
+TW.defCard({ id: 'dengon', tab: 'talk', n: '伝言お絵かき', sub: '絵と ことばで まわして どこまで つたわる？', cols: ['#2f7cf6', '#c8ffd8'], cls: Dengon, bgm: 'cardA', big: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? '指' : 'マウス', '絵を かく'], [touch ? 'ひらがなキー' : 'キーボード', '前の人の絵を 当てる']],
   opts: o => '<span>回数</span>' + seg(o, 'n', '1', [['1', '1周'], ['2', '2周'], ['3', '3周']]) + '<span>かく時間</span>' + seg(o, 't', '60', [['40', '40秒'], ['60', '60秒'], ['90', '90秒']]), pack: o => ({ n: okv(o, 'n', '1', ['1', '2', '3']), t: okv(o, 't', '60', ['40', '60', '90']) }), note: o => '4人で 1周 約5分' });
 })();

@@ -34,6 +34,6 @@ Jiwa.PH = {
   },
   hit: { on(g, d) { A.play('fan'); const p = d.by === g.my ? [0, 1.4, 1.4] : g.headPos(d.by); FX.confetti(p[0], 2, p[2], 30, 1, 5); }, in(g, d) { g.gain([[d.by, d.p]]); }, t: 2.9, out: g => g.next1() }, miss: { on: () => A.play('drop'), t: 2.6, out: g => g.next1() }, fin: { on: () => A.play('end'), t: 1, out: g => g.finish(g.G.pt.slice(), '') }
 };
-TW.defCard({ id: 'jiwa', tab: 'talk', n: 'じわじわ早押し', sub: '少しずつ 出てくる絵を 当てろ', cols: ['#6a3fc0', '#c8f4ff'], cls: Jiwa, bgm: 'cardB', big: 1, score: v => v + '点', ctl: (t, touch) => touch ? [['ひらがなキー', '答えを 打つ'], ['こたえる', '早い者勝ち']] : [['ローマ字', '答えを 打つ'], ['Enter', 'こたえる']],
+TW.defCard({ id: 'jiwa', tab: 'talk', n: 'じわじわ早押し', sub: '少しずつ 出てくる絵を 当てろ', cols: ['#6a3fc0', '#c8f4ff'], cls: Jiwa, bgm: 'cardB', big: 1, score: v => v + '点', ctl: (t, touch) => touch ? [['ひらがなキー', '答えを 打つ'], ['こたえる', '早い者勝ち']] : [['キーボード', '答えを 打つ'], ['Enter', 'こたえる']],
   opts: o => '<span>問題の数</span>' + seg(o, 'n', '8', [['5', '5問'], ['8', '8問'], ['12', '12問']]) + '<span>絵の速さ</span>' + seg(o, 's', '1', [['0', 'ゆっくり'], ['1', 'ふつう'], ['2', 'はやい']]), pack: o => ({ n: okv(o, 'n', '8', ['5', '8', '12']), s: okv(o, 's', '1', ['0', '1', '2']) }), note: o => '約' + Math.round(+(o.n || 8) * .4 + .5) + '分' });
 })();

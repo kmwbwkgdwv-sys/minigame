@@ -55,6 +55,6 @@ Shiri.PH = {
   bm: { on(g, d, s) { A.play('boom'); A.play('gong'); R.shake(.4); if (s === g.my) H.vib([90, 40, 180]); const p = g.bp0(s); FX.burst(p[0], p[1] + .1, p[2] - (s === g.my ? .5 : 0), 46, { col: ['#ffe14a', '#ff8a3d', '#e5352d', '#5a5468'], sp: 6, k: 1, s: .3, life: 1, g: 2 }); if (s === g.my) { g.uP.innerHTML = '<i class="k2"></i>'; g.spT = 1.6; } }, t: 3.5, out(g, d, s) { g.gain([[s, -5]]); g.G.st = g.after(s); g.go('gap', s); } },
   gap: { t: 1.2, out: g => g.next1() }, fin: { on: () => A.play('end'), t: 1, out: g => g.finish(g.G.pt.slice(), '') }
 };
-TW.defCard({ id: 'shiri', tab: 'talk', n: 'しりとり爆弾', sub: '火が つきるまえに つぎの人へ！', cols: ['#2b2838', '#ffb52e'], cls: Shiri, bgm: 'cardB', big: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? 'ひらがなキー' : 'ローマ字', 'ことばを つなぐ'], [touch ? 'つぎへ まわす' : 'Enter', '爆弾を わたす']],
+TW.defCard({ id: 'shiri', tab: 'talk', n: 'しりとり爆弾', sub: '火が つきるまえに つぎの人へ！', cols: ['#2b2838', '#ffb52e'], cls: Shiri, bgm: 'cardB', big: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? 'ひらがなキー' : 'キーボード', 'ことばを つなぐ'], [touch ? 'つぎへ まわす' : 'Enter', '爆弾を わたす']],
   opts: o => '<span>回数</span>' + seg(o, 'n', '5', [['3', '3回'], ['5', '5回'], ['8', '8回']]) + '<span>導火線</span>' + seg(o, 'f', '1', [['0', 'ながい'], ['1', 'ふつう'], ['2', 'みじかい']]), pack: o => ({ n: okv(o, 'n', '5', ['3', '5', '8']), f: okv(o, 'f', '1', ['0', '1', '2']) }), note: o => '約' + Math.round(+(o.n || 5) * .9) + '分' });
 })();
