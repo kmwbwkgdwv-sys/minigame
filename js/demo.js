@@ -65,6 +65,11 @@ const HK = {
   river(g) { spy(g, (t, a) => { if (t === 'sk') press(g.oa[g.team ? g.side(0) : a[0]], .2); }); },
   flag(g) { let o = [0, 0]; spy(g, (t, a) => { if (t !== 'fg') return; const c = a[0] !== o[0] ? 'r' : 'w', v = c === 'r' ? a[0] : a[1]; o = a.slice(); press(document.querySelector('#gameui .fbtn button[data-k="' + c + '"][data-v="' + v + '"]'), .3); }); },
   quiz(g) { spy(g, (t, a) => { if (t === 'an') { g.my = a[1]; press(g.eB[a[1]], .5); } }); },
+  haya(g) { spy(g, (t, a) => { if (t === 'bz') press(g.eZ, .5); else if (t === 'an') press(g.eB[a[1]], .7); }); },
+  /* ピンボール: 押している側の 画面の下に 指を出す */
+  pin(g) { let k = -1; const f = () => {}; f.step = () => { const h = g.A[0].hl, n = h[0] ? 0 : h[1] ? 1 : -1; if (n >= 0 && n !== k) finger(L.w * (n ? .88 : .12), L.h * .84, true, .24); k = n; }; return f; },
+  /* とりで防衛: 建てた所・送った札・つよくした所に 指を出す */
+  toride(g) { const f = g.act2, C = TW.Toride.K; g.act2 = function (a, c) { if (a.s === 0) { if (c[0] === 'b') g.sel = c[2]; if (c[0] === 'b' || c[0] === 'u') { const p = R.project(C.wx(c[1] % C.CX), .1, C.wz(Math.floor(c[1] / C.CX))); finger(p.x, p.y, true, .55); } if (c[0] === 'e') press(g.uL.querySelectorAll('button[data-e]')[c[1]], .55); } return f.call(this, a, c); }; },
   choux(g) { spy(g, (t, a) => { const B = s => document.querySelector('#gameui .ask button' + s); if (t === 'cu' && a[0] >= 0) { g.sel = a[0]; g.key = ''; const q = g.pos[a[0]], p = R.project(q[0], q[1] + .35, q[2]); finger(p.x, p.y, true, .6); } if (t === 'tk') { press(a[1] < 0 ? B('.red') : B('[data-s="' + a[1] + '"]'), .5); g.sel = -1; } if (t === 'ac') press(B('[data-a="' + (a[0] ? 'y' : 'n') + '"]'), .5); }); },
   shot(g) { spy(g, (t, a) => { if (t === 'sh') { const p = R.project(a[0], a[1], -4); finger(p.x, p.y, true, .22); } }); },
   /* ゴルフ: 引いて → 上へはじく を、玉を打つ前に見せる */

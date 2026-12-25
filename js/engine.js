@@ -111,6 +111,8 @@ G.wedge = () => { /* 手前(-z)が低く奥(+z)が高い坂 */
   const A = [-.5, 0, -.5], B = [.5, 0, -.5], Cc = [.5, 0, .5], D = [-.5, 0, .5], E = [.5, 1, .5], F = [-.5, 1, .5];
   q(A, B, E, F); q(A, B, Cc, D); q(Cc, D, F, E); q(A, D, F); q(B, Cc, E); return g;
 };
+/* 同じ名前の形を 作りなおす(島の地面のように、マップごとに 形が かわるもの) */
+R.reMesh = (name, geo) => { const i = MESH[name]; if (i === undefined) return mesh(name, geo); const q = meshes[i]; if (q.gen === gen && gl) { gl.deleteBuffer(q.vb); gl.deleteBuffer(q.ib); if (q.vao) gl.deleteVertexArray(q.vao); } q.g = finalize(geo); q.gen = -1; q.vao = null; return i; };
 function mesh(name, geo) { MESH[name] = meshes.length; meshes.push({ g: finalize(geo), vao: null, gen: -1, name }); return MESH[name]; }
 R.defMesh = mesh; R.triOf = id => meshes[id].g.count / 3;
 const star = (n, r) => { const p = []; for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * U.TAU - Math.PI / 2, q = i % 2 ? r : 1; p.push([Math.cos(a) * q, Math.sin(a) * q]); } return p; };
@@ -143,21 +145,21 @@ layout(location=0) in vec3 aP; layout(location=1) in vec3 aN;
 layout(location=2) in vec4 m0; layout(location=3) in vec4 m1; layout(location=4) in vec4 m2;
 layout(location=5) in vec4 iC; layout(location=6) in vec4 iD; layout(location=7) in vec4 iE;
 uniform mat4 uVP; uniform mat4 uSMat;
-out vec3 vW; out vec3 vN; out vec3 vL; out vec3 vS; flat out vec4 vC; flat out vec4 vD; flat out vec4 vE;
+out vec3 vW; out vec3 vN; out vec4 vL; out vec3 vS; flat out vec4 vC; flat out vec4 vD; flat out vec4 vE;
 void main(){
   vec4 p=vec4(aP,1.0); vec3 w=vec3(dot(m0,p),dot(m1,p),dot(m2,p));
   vec3 a=vec3(m0.x,m1.x,m2.x), b=vec3(m0.y,m1.y,m2.y), c=vec3(m0.z,m1.z,m2.z);
   vec3 n=aN.x*cross(b,c)+aN.y*cross(c,a)+aN.z*cross(a,b);
   float l=length(n); n=l>0.0?n/l:vec3(0.0,1.0,0.0);
-  vW=w; vN=n; vL=aP; vC=iC; vD=iD; vE=iE;
+  vW=w; vN=n; vL=vec4(aP,l); vC=iC; vD=iD; vE=iE;
   vS=(uSMat*vec4(w+n*0.045,1.0)).xyz*0.5+0.5;
   gl_Position=uVP*vec4(w,1.0);
 }`;
 const FS = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DShadow;
-in vec3 vW; in vec3 vN; in vec3 vL; in vec3 vS; flat in vec4 vC; flat in vec4 vD; flat in vec4 vE;
+in vec3 vW; in vec3 vN; in vec4 vL; in vec3 vS; flat in vec4 vC; flat in vec4 vD; flat in vec4 vE;
 uniform vec3 uEye,uSun,uSunC,uSky,uGnd,uFogC; uniform vec2 uFog; uniform float uT; uniform float uShOn; uniform float uPx;
-uniform vec4 uPL[4]; uniform vec3 uPC[4]; uniform sampler2DShadow uSM;
+uniform vec4 uPL[4]; uniform vec3 uPC[4]; uniform vec4 uTr[5]; uniform sampler2DShadow uSM;
 out vec4 o;
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*0.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
@@ -187,6 +189,34 @@ vec3 pat(int k,vec3 a,vec3 b,float s,vec3 n,inout float em,inout float gl){
   if(k==20||k==21){ if(an.y>0.55) return a*0.9; vec2 c=q*s*vec2(1.0,0.82), f=fract(c); float r=h21(floor(c)+floor(vC.rg*37.0)); vec2 d=abs(f-0.5);
     if(k==20){ float w=step(d.x,0.27)*step(d.y,0.31), lit=step(0.4,r); em=max(em,w*lit*(0.55+0.45*r)); return mix(a,mix(a*0.4,b*(0.75+0.35*r),lit),w); }
     float o=step(d.x,0.31)*step(d.y,0.35), w=step(d.x,0.23)*step(d.y,0.27); return mix(mix(a,vec3(1.0),o*0.8),b*(0.8+0.4*r),w); }
+  /* 島の地面。法線の長さ-1 = 道のこさ(0〜1 土, 1〜2 石だたみ)。a=草 b=岩 uTr: 0砂(w=砂の高さ) 1土 2石だたみ 3草の色ちがい 4山の上(w=その高さ) */
+  if(k==22){ float w=vL.w-1.0, m=fbm(vW.xz*0.09), t=vn(vW.xz*2.6), u=vn(vW.xz*0.62), f=u-0.5;
+    vec3 c=mix(a,uTr[3].rgb,smoothstep(0.36,0.68,m))*(0.93+0.13*t); c=mix(c,uTr[4].rgb*(0.95+0.08*t),smoothstep(uTr[4].w-0.8,uTr[4].w+0.8,vW.y+f*3.0));
+    c=mix(c,uTr[0].rgb*(0.95+0.08*t),smoothstep(uTr[0].w+0.35,uTr[0].w-0.35,vW.y+f*1.3)); float r=smoothstep(0.83,0.70,n.y+f*0.10);
+    c=mix(c,b*(0.80+0.30*vn(vec2((vW.x+vW.z)*0.7,vW.y*1.9))),r); c=mix(c,uTr[1].rgb*(0.92+0.13*t),smoothstep(0.32,0.62,w+f*0.42)*(1.0-r*0.7));
+    if(w>1.0){ vec2 q2=vW.xz*0.8; q2.x+=0.5*mod(floor(q2.y),2.0); vec2 g=fract(q2); float e=min(min(g.x,1.0-g.x),min(g.y,1.0-g.y)); c=mix(c,uTr[2].rgb*(0.86+0.2*h21(floor(q2)))*(0.72+0.28*smoothstep(0.0,0.07,e)),smoothstep(1.3,1.7,w+f*0.5)); }
+    return c*mix(0.66,1.0,smoothstep(-0.05,0.34,vW.y+f*0.2)); }
+  /* 島のまわりの海。法線の長さ-1 = 岸に近いほど 1 */
+  if(k==23){ vec2 p=vW.xz*s; float d=vL.w-1.0, w=vn(p+vec2(uT*0.32,uT*0.13))+vn(p*1.63-vec2(uT*0.21,-uT*0.17)), l=smoothstep(0.075,0.0,abs(w-1.0)), e=d+(vn(vW.xz*0.55+uT*0.17)-0.5)*0.16; gl+=0.45;
+    float fo=smoothstep(0.90,0.98,e), bd=smoothstep(0.075,0.02,abs(fract(e*3.2-uT*0.13)-0.5))*smoothstep(0.42,0.86,e)*0.45; return mix(mix(a,b,d*d)+l*(0.07+0.13*d),vec3(1.0),clamp(fo*0.85+bd,0.0,0.92)*uTr[1].w); }
+  /* ダンジョンの床。法線の長さ-1 = かべからの遠さ(0〜1)。uTr: 0すみに生える物(w=こさ) 1つぎ目(w=光) 2(x=床のかたち y=かべのかたち) 3かべの上 4やみ */
+  if(k==24){ float d=vL.w-1.0, st=uTr[2].x; vec2 p=vW.xz; float n1=vn(p*0.52), n2=vn(p*2.7); vec3 c; float j=0.0;
+    if(st<0.5||(st>3.5&&st<4.5)){ vec2 q2=p*s, g=floor(q2-0.5), id=g; float f1=9.0,f2=9.0; for(int y=0;y<2;y++) for(int x=0;x<2;x++){ vec2 o=g+vec2(float(x),float(y)); vec2 e=o+0.5+(vec2(h21(o),h21(o+17.3))-0.5)*0.62-q2; float l=max(abs(e.x)*0.92+abs(e.y)*0.38,abs(e.y)*0.92+abs(e.x)*0.38); if(l<f1){ f2=f1; f1=l; id=o; } else if(l<f2) f2=l; } j=smoothstep(0.10,0.02,f2-f1); c=mix(a,b,h21(id+3.7))*(0.86+0.2*n2); }
+    else if(st<1.5){ float m=fbm(p*0.6*s), t=vn(p*8.0); c=mix(a,b,smoothstep(0.34,0.62,m))*(0.88+0.2*t); vec2 q3=p*4.2; vec2 o3=vec2(h21(floor(q3)+5.0),h21(floor(q3)+9.0))*0.4+0.3; j=step(0.982,h21(floor(q3)))*smoothstep(0.24,0.13,length(fract(q3)-o3)); }
+    else if(st<2.5){ float m=fbm(p*0.4*s); c=mix(a,b,m)*(0.95+0.08*n2); j=smoothstep(0.022,0.0,abs(vn(p*0.9*s+3.0)-0.5))*0.7+smoothstep(0.014,0.0,abs(vn(p*2.1*s+9.0)-0.5))*0.35; gl+=0.55; }
+    else if(st<3.5){ vec2 q2=p*s; q2.x+=0.5*mod(floor(q2.y),2.0); vec2 f=fract(q2); float e=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y)); j=smoothstep(0.065,0.015,e); c=mix(a,b,h21(floor(q2)))*(0.88+0.17*n2); }
+    else { float r=floor(p.y*s), f=fract(p.y*s), o=h21(vec2(r,2.0)), cx=fract(p.x*0.3+o); c=mix(a,b,vn(vec2(p.x*1.1+r*13.7,p.y*s*7.0))*0.7+0.3*h21(vec2(r,floor(p.x*0.3+o)))); j=max(smoothstep(0.07,0.01,min(f,1.0-f)),smoothstep(0.012,0.0,min(cx,1.0-cx))); gl+=0.18; }
+    c=mix(c,uTr[1].rgb,j*0.8); em=max(em,j*uTr[1].w*(0.55+0.45*vn(p*0.8+uT*0.35))); c=mix(c,uTr[0].rgb*(0.82+0.34*n2),smoothstep(0.62,0.12,d+(n1-0.5)*0.85)*uTr[0].w);
+    return c*mix(0.42,1.0,smoothstep(0.0,0.62,d+(n2-0.5)*0.12)); }
+  /* ダンジョンのかべ。法線の長さ-1 = 0ねもと 1上のはし 2やみ */
+  if(k==25){ float w=vL.w-1.0, st=uTr[2].y; float n1=vn(q*0.7), n2=vn(q*3.1); vec3 c; float j=0.0;
+    if(st<0.5){ float r=vn(vec2(q.x*0.5,q.y*1.9))*0.6+n2*0.4; c=mix(a,b,smoothstep(0.25,0.7,r))*(0.9+0.16*vn(q*7.0)); }
+    else if(st<1.5){ float r=vn(vec2(q.x*2.6,q.y*0.45)); c=mix(a,b,r)*(0.8+0.35*vn(vec2(q.x*7.0,q.y*0.8))); }
+    else if(st<2.5){ vec2 c2=q*vec2(0.62,0.85); c2.x+=0.5*mod(floor(c2.y),2.0); vec2 f=fract(c2); float e=min(min(f.x,1.0-f.x)*1.2,min(f.y,1.0-f.y)); j=smoothstep(0.09,0.01,e)*0.7; c=mix(a,b,h21(floor(c2))*0.6+n1*0.4); gl+=0.5; }
+    else if(st<3.5||st>4.5){ vec2 c2=q*vec2(0.72,1.5); c2.x+=0.5*mod(floor(c2.y),2.0); vec2 f=fract(c2); float e=min(min(f.x,1.0-f.x)*1.6,min(f.y,1.0-f.y)); j=smoothstep(0.1,0.02,e); c=mix(a,b,h21(floor(c2)))*(0.88+0.18*n2); if(st>4.5){ c=mix(a,b,n2*0.5); float z=fract(q.x*0.31); j=0.0; c=mix(c,uTr[1].rgb,max(step(z,0.09),step(0.86,w)*step(w,1.0))); } }
+    else { vec2 c2=q*vec2(0.55,0.8), f=fract(c2); float e=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y)); j=smoothstep(0.05,0.01,e); float rv=smoothstep(0.06,0.04,length(abs(f-0.5)-0.38)); c=mix(a,b,h21(floor(c2))*0.6+n2*0.4)*(1.0+rv*0.5); gl+=0.25; }
+    c=mix(c,uTr[1].rgb*0.7,j*0.65); em=max(em,j*uTr[1].w*0.7*(1.0-smoothstep(0.0,0.75,w))); c=mix(c,uTr[0].rgb*(0.72+0.42*n2),smoothstep(0.4,0.1,w+(n1-0.5)*0.55+(n2-0.5)*0.35)*uTr[0].w*0.8); c*=0.6+0.4*smoothstep(0.0,0.42,w);
+    c=mix(c,uTr[3].rgb*(0.85+0.3*vn(vW.xz*1.3)),smoothstep(1.0,1.12,w)); if(w>1.25){ c=mix(c,uTr[4].rgb,smoothstep(1.3,1.95,w)); em=max(em,smoothstep(1.5,1.95,w)*0.8); } return c; }
   return a;
 }
 float shd(){
@@ -197,6 +227,7 @@ float shd(){
   return s*0.25;
 }
 void main(){
+  /*CUT*/
   vec3 N=normalize(vN), V=normalize(uEye-vW); if(!gl_FrontFacing) N=-N;
   float em=vC.w, gl=vE.x; vec3 a=vC.rgb; int k=int(vD.w+0.5);
   if(k>0) a=pat(k,a,vD.rgb,vE.z,N,em,gl);
@@ -291,7 +322,7 @@ R.init = canvas => {
 };
 function setup() {
   gen++;
-  P = { main: prog(VS, FS), sh: prog(SVS, SFS), sky: prog(KVS, KFS), spr: prog(PVS, PFS), dec: prog(DVS, DFS) };
+  /* cut: カメラと 自分の間にある物を 丸く すかす(広いマップ用)。discard は 重いので べつの プログラムにして、はじめて使うときに 作る */ P = { main: prog(VS, FS), cutf: () => P.cut || (P.cut = prog(VS, FS.replace('out vec4 o;', 'out vec4 o; uniform vec4 uCut;').replace('/*CUT*/', 'if(uCut.w>0.0){ vec3 A=uCut.xyz-uEye,w=vW-uEye; float t=dot(w,A)/dot(A,A); if(t<0.84){ float q=uCut.w*max(t,0.0), k=smoothstep(q+0.16,q*0.8,length(w-A*t)); k=max(k,smoothstep(2.4,1.3,length(w))); if(k*0.96>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))) discard; } }'))), sh: prog(SVS, SFS), sky: prog(KVS, KFS), spr: prog(PVS, PFS), dec: prog(DVS, DFS) };
   dyn = gl.createBuffer(); sprBuf = gl.createBuffer(); quad = gl.createBuffer(); emptyVao = gl.createVertexArray();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   sprVao = gl.createVertexArray(); gl.bindVertexArray(sprVao); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -341,9 +372,15 @@ let ga = 1; R.fade = v => { ga = v; };
 /* mesh名, 位置, 大きさ, 色, {e発光 g光沢 p模様 c2模様色 s模様の細かさ a透明度 r縁の光} */
 /* 数の多い動かない絵(すごろくの町)で、小さい物の形を 軽いものに かえる */
 const LITE2 = { rcone: 'conel', cone: 'conel', sph: 'sphs', sphl: 'sphs', rcyl: 'cyls', cyll: 'cyls', cyl: 'cyls', cap: 'cyls', rbox: 'box', rboxs: 'box', dome: 'sphs', frus: 'cyls', torust: 'torul' };
+/* 広いマップ用。3=近く 4=遠く。角のまるい形も 三角形を へらした物に かえる */
+G.chm = b => { const g = { p: [], n: [], i: [] }, id = (s, a) => (s[0] > 0 ? 4 : 0) + (s[1] > 0 ? 2 : 0) + (s[2] > 0 ? 1 : 0) + a * 8, S = []; for (let a = 0; a < 3; a++) for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) { const s = [x, y, z], q = s.map((v, k) => k === a ? v * .5 : v * (.5 - b)), n = s.map((v, k) => k === a ? v : v * .16), l = Math.hypot(...n); g.p.push(...q); g.n.push(...n.map(v => v / l)); S.push([s, a]); } const tri = (A, B, C) => { const P = [A, B, C].map(i => g.p.slice(i * 3, i * 3 + 3)), u = P[1].map((v, k) => v - P[0][k]), w = P[2].map((v, k) => v - P[0][k]), c = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], m = P[0].map((v, k) => v + P[1][k] + P[2][k]); c[0] * m[0] + c[1] * m[1] + c[2] * m[2] < 0 ? g.i.push(A, C, B) : g.i.push(A, B, C); }, quad = (A, B, C, D) => { tri(A, B, C); tri(A, C, D); };
+  for (let a = 0; a < 3; a++) { const u = (a + 1) % 3, v = (a + 2) % 3; for (const e of [-1, 1]) { const s = (p, q) => { const o = [0, 0, 0]; o[a] = e; o[u] = p; o[v] = q; return o; }; quad(id(s(-1, -1), a), id(s(1, -1), a), id(s(1, 1), a), id(s(-1, 1), a)); } /* へり */ for (const p of [-1, 1]) for (const q of [-1, 1]) { const s = e => { const o = [0, 0, 0]; o[a] = e; o[u] = p; o[v] = q; return o; }; quad(id(s(-1), u), id(s(1), u), id(s(1), v), id(s(-1), v)); } } for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri(id([x, y, z], 0), id([x, y, z], 1), id([x, y, z], 2)); return g; };
+mesh('sphx', G.sphere(6, 4)); mesh('rboxl', G.chm(.1)); mesh('rcyll', G.lathe([[0, 0], [.9, 0], [1, .1], [1, .9], [.9, 1], [0, 1]], 14, 60)); mesh('capl', G.lathe([[0, 0], [.72, .05], [1, .2], [1, .8], [.72, .95], [0, 1]], 9, 80)); mesh('domel', G.lathe([[0, 0], ...arcProf(1, 0, 1, 0, Math.PI / 2, 4)], 12, 50)); mesh('torusl', G.torus(.3, 14, 6)); mesh('torusf', G.torus(.3, 9, 4)); mesh('bodyl', G.lathe([[0, 0], [.86, .06], [1, .32], [.92, .66], [.55, .98], [0, 1.02]], 12, 70)); mesh('eggl', G.lathe((() => { const o = []; for (let i = 0; i <= 7; i++) { const a = -Math.PI / 2 + Math.PI * i / 7, y = Math.sin(a); o.push([Math.max(0, Math.cos(a) * (1 - .16 * y)), y * (y > 0 ? 1.28 : 1.02)]); } return o; })(), 12, 60)); mesh('darumal', G.lathe([[0, 0], [.8, .02], [.98, .34], [1, .6], [.88, 1.2], [.5, 1.74], [0, 1.86]], 14, 70));
+const LITE3 = { rcyl: 'rcyll', cap: 'capl', egg: 'eggl', torus: 'torusl', torust: 'torul', body: 'bodyl', daruma: 'darumal', rcone: 'cone', conel: 'cone' }, LITE4 = { rcyl: 'cyls', egg: 'sphs', torus: 'torusf', body: 'cyls', drop: 'conel', puff: 'sphs', daruma: 'sphs', torush: 'torul', frus: 'cyls' };
+const wideName = (n, x, y, z) => { const M = Math.max(x, y, z); if (R.lite === 4) { const q = LITE4[n] || LITE2[n] || n; return q === 'sphs' && M < .4 ? 'sphx' : q; } if (M < .13 && (n === 'sphs' || n === 'sphl' || n === 'sph')) return 'sphx'; if (n === 'sph') return M < .3 ? 'sphs' : M < .8 ? 'sphl' : n; if (n === 'rbox' || n === 'rboxs') return M < 5 ? 'rboxl' : n === 'rboxs' ? 'rbox' : n; if (n === 'dome') return M < 1.3 ? 'domel' : n; if (n === 'cyl') return Math.max(x, z) < .75 ? 'cyll' : n; if (n === 'cyls') return 'cyll'; if (n === 'rcyl' && Math.max(x, z) > 1.3) return n; return LITE3[n] || n; };
 const liteName = (n, x, y, z) => n === 'sphl' && x < .8 && y < .8 && z < .8 ? 'sphs' : n === 'rbox' && (x < .32 || y < .32 || z < .32) ? 'box' : n === 'cap' && x < .2 ? 'cyll' : n === 'puff' && x < 1 ? 'sphl' : n;
 R.at = (name, x, y, z, sx, sy, sz, col, o) => {
-  if (R.lite) { name = liteName(name, sx, sy, sz); /* 2=遠くの飾り: もっと軽い形 */ if (R.lite === 2) name = LITE2[name] || name; }
+  if (R.lite) { name = liteName(name, sx, sy, sz); /* 2=遠くの飾り: もっと軽い形 */ if (R.lite === 2) name = LITE2[name] || name; else if (R.lite > 2) name = wideName(name, sx, sy, sz); }
   o = o || OD; const id = R.lod && name === 'sphl' && sx < .16 && sy < .16 && sz < .16 ? MESH.sphs : MESH[name], c = C(col), al = (o.a === undefined ? 1 : o.a) * ga, L = cur[al < 1 ? 2 : (noSh || o.ns ? 1 : 0)];
   let b = L[id]; if (!b) b = L[id] = new Buck(); b.room();
   const a = b.a; let k = b.n++ * 24;
@@ -375,7 +412,7 @@ R.makeStatic = fn => { const keep = cur, ks = m.slice(), kp = sp, nsv = noSh, ns
 R.freeStatic = s => { if (s && gl) s.parts.forEach(p => { if (p.gen === gen) { gl.deleteBuffer(p.vbo); gl.deleteVertexArray(p.vao); } p.gen = -1; }); };
 /* ns=1: 影をおとす範囲の外なので、影の計算からは はぶく */
 /* far=1: 遠いので 小さい物(部品の後ろのほうに ならべてある nl 個めから)を はぶく */
-R.drawStatic = (s, ns, far) => { if (s) { s.ns = ns; s.far = far; statics.push(s); } };
+R.drawStatic = (s, ns, far, cut) => { if (s) { s.ns = ns; s.far = far; s.cut = cut; statics.push(s); } };
 
 /* ---------- 文字や絵のテクスチャ ---------- */
 const texs = new Map();
@@ -449,7 +486,7 @@ R.env = null;
 const ENV0 = { sun: [.45, .8, .4], sunC: '#fff2d8', sunK: 1.0, sky: '#9fb8e8', skyK: .55, gnd: '#8a7a70', gndK: .35, fog: [60, 160], fogC: '#bcd6f5', top: '#4b8fe0', mid: '#cfe8ff', bot: '#8fb7d8', stars: 0, clouds: 0, aurora: 0, disc: 0, sh: [0, 0, 0, 14] };
 R.setEnv = e => { R.env = Object.assign({}, ENV0, e || {}); };
 R.setEnv();
-R.begin = dt => { R.t += dt; ga = 1; sweepTex(); R.reset(); for (const L of lists) for (const b of L) if (b) b.n = 0; cur = lists; noSh = 0; sprN = 0; statics.length = 0; decals.length = 0; lights.length = 0; shake = shake > .002 ? shake * Math.exp(-dt * 7) : 0; };
+R.begin = dt => { R.t += dt; R.cut = null; ga = 1; sweepTex(); R.reset(); for (const L of lists) for (const b of L) if (b) b.n = 0; cur = lists; noSh = 0; sprN = 0; statics.length = 0; decals.length = 0; lights.length = 0; shake = shake > .002 ? shake * Math.exp(-dt * 7) : 0; };
 const ptr = off => { for (let i = 0; i < 6; i++) gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 96, off + i * 16); };
 function meshVao(me, vbo) {
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
@@ -457,6 +494,7 @@ function meshVao(me, vbo) {
   gl.bindBuffer(gl.ARRAY_BUFFER, me.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, me.ib); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); for (let i = 0; i < 6; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribDivisor(2 + i, 1); } ptr(0); return vao;
 }
+const TR0 = new Float32Array(20); /* 島の地面の色(p:22)。R.tr に 5色ぶん 入れる */ R.tr = null;
 const drawn = { inst: 0, tri: 0, calls: 0 }; R.stats = drawn;
 R.end = () => {
   if (!gl || lost || gl.isContextLost()) return;
@@ -467,10 +505,10 @@ R.end = () => {
   let off = 0; const batch = [[], [], []];
   lists.forEach((L, ps) => L.forEach((b, id) => { if (b && b.n) { big.set(b.a.subarray(0, b.n * 24), off); batch[ps].push({ id, n: b.n, off: off * 4 }); off += b.n * 24; } }));
   gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); if (tot) gl.bufferData(gl.ARRAY_BUFFER, big.subarray(0, tot), gl.DYNAMIC_DRAW);
-  const sb = [[], [], []], ss = []; statics.forEach(s => s.parts.forEach(p => { p.m = s.far && p.nl !== undefined ? p.nl : p.n; if (!p.m) return; sb[p.pass].push(p); if (!p.pass && !s.ns) ss.push(p); }));
+  const sb = [[], [], []], ss = [], sc = [], cut = R.cut; statics.forEach(s => s.parts.forEach(p => { p.m = s.far && p.nl !== undefined ? p.nl : p.n; if (!p.m) return; if (cut && s.cut && p.pass < 2) sc.push(p); else sb[p.pass].push(p); if (!p.pass && !s.ns) ss.push(p); }));
   const run = (ps, L) => {
     for (const p of L || sb[ps]) { const me = meshes[p.id]; if (p.gen !== gen) { p.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.vbo); gl.bufferData(gl.ARRAY_BUFFER, p.a, gl.STATIC_DRAW); p.vao = meshVao(me, p.vbo); p.gen = gen; } gl.bindVertexArray(p.vao); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, p.m); drawn.inst += p.m; drawn.tri += p.m * me.g.count / 3; drawn.calls++; }
-    for (const b of batch[ps]) { const me = meshes[b.id]; if (me.gen !== gen || !me.vao) me.vao = meshVao(me, dyn); gl.bindVertexArray(me.vao); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); ptr(b.off); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, b.n); drawn.inst += b.n; drawn.tri += b.n * me.g.count / 3; drawn.calls++; }
+    if (batch[ps]) for (const b of batch[ps]) { const me = meshes[b.id]; if (me.gen !== gen || !me.vao) me.vao = meshVao(me, dyn); gl.bindVertexArray(me.vao); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); ptr(b.off); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, b.n); drawn.inst += b.n; drawn.tri += b.n * me.g.count / 3; drawn.calls++; }
   };
   const E = R.env, sl = Math.hypot(...E.sun), sun = E.sun.map(v => v / sl);
   /* 影 */
@@ -483,10 +521,10 @@ R.end = () => {
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 3); run(0, ss); gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-  const u = P.main.u; gl.useProgram(P.main.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uEye, cam.e); gl.uniform3fv(u.uSun, sun); gl.uniform3fv(u.uSunC, R.mul(E.sunC, E.sunK)); gl.uniform3fv(u.uSky, R.mul(E.sky, E.skyK)); gl.uniform3fv(u.uGnd, R.mul(E.gnd, E.gndK)); gl.uniform3fv(u.uFogC, C(E.fogC)); gl.uniform2fv(u.uFog, E.fog); gl.uniform1f(u.uT, R.t % 1000); gl.uniform1f(u.uShOn, shOn ? 1 : 0); gl.uniform1f(u.uPx, 1 / R.shadowSize); if (SM) gl.uniformMatrix4fv(u.uSMat, false, SM);
-  const la = new Float32Array(16), lc = new Float32Array(12); lights.forEach((l, i) => { la.set(l.slice(0, 4), i * 4); lc.set(l.slice(4, 7), i * 3); }); gl.uniform4fv(u.uPL, la); gl.uniform3fv(u.uPC, lc);
-  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.uSM, 0);
-  run(0); run(1);
+  const setU = P1 => { const u = P1.u; gl.useProgram(P1.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uEye, cam.e); gl.uniform3fv(u.uSun, sun); gl.uniform3fv(u.uSunC, R.mul(E.sunC, E.sunK)); gl.uniform3fv(u.uSky, R.mul(E.sky, E.skyK)); gl.uniform3fv(u.uGnd, R.mul(E.gnd, E.gndK)); gl.uniform3fv(u.uFogC, C(E.fogC)); gl.uniform2fv(u.uFog, E.fog); gl.uniform1f(u.uT, R.t % 1000); gl.uniform1f(u.uShOn, shOn ? 1 : 0); gl.uniform1f(u.uPx, 1 / R.shadowSize); if (SM) gl.uniformMatrix4fv(u.uSMat, false, SM);
+  const la = new Float32Array(16), lc = new Float32Array(12); lights.forEach((l, i) => { la.set(l.slice(0, 4), i * 4); lc.set(l.slice(4, 7), i * 3); }); gl.uniform4fv(u.uPL, la); gl.uniform3fv(u.uPC, lc); if (u.uTr) gl.uniform4fv(u.uTr, R.tr || TR0);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.uSM, 0); };
+  if (sc.length) { const q = P.cutf(); setU(q); gl.uniform4fv(q.u.uCut, cut); run(3, sc); } setU(P.main); run(0); run(1);
   /* 空 */
   const k = P.sky.u; gl.useProgram(P.sky.p); gl.bindVertexArray(emptyVao); gl.disable(gl.CULL_FACE); gl.uniformMatrix4fv(k.uIVP, false, IVP); gl.uniform3fv(k.uEye, cam.e); gl.uniform3fv(k.uTop, C(E.top)); gl.uniform3fv(k.uMid, C(E.mid)); gl.uniform3fv(k.uBot, C(E.bot)); gl.uniform4f(k.uP, E.stars, E.clouds, E.aurora, E.disc); gl.uniform1f(k.uT, R.t % 1000); gl.uniform3fv(k.uSun, sun); gl.uniform3fv(k.uSunCol, C(E.sunC)); gl.drawArrays(gl.TRIANGLES, 0, 3);
   /* 半透明 */

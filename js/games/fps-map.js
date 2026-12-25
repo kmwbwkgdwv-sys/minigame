@@ -9,7 +9,7 @@ const STEP = .46, BODY = 1.55, CR = .36;
 const DH = { palm: [.3, 3.4], toro: [.42, 1.9], bamboo: [.5, 3.6], andon: [.32, 1.12], snowman: [.6, 1.7], crystal: [.5, 1.6], buoy: [.62, .85] };
 
 class World {
-  constructor(def, any) {
+  constructor(def, any) { if (any) return; /* 広いマップ(js/wide)は 中身だけ 借りる */
     this.S = []; this.pits = []; this.pads = []; this.guns = []; this.sp = [[], []]; this.mid = []; this.deco = []; this.X = def.X || 17; this.Z = def.Z || 13; this.gr = def.gr || 22; this.jv = def.jv || 8; this.def = def;
     const T = k => ({ k, box: (x, z, w, d, h, t, o) => this.add(x * k, z * k, w, d, h, t, Object.assign({ m: k }, o)), cyl: (x, z, r, h, t, o) => this.add(x * k, z * k, r, r, h, t, Object.assign({ rd: r, m: k }, o)),
       /* 階段。(x,z)=まん中 w=はばの半分 L=長さ h=高さ dir=のぼる向き 'x+','x-','z+','z-' */
@@ -58,7 +58,7 @@ class World {
   /* t へ向かう道(どの点からでも つぎに行く点が分かる表)。よく使う分は とっておく */
   flow(t) {
     let f = this.memo.get(t); if (f) return f; const N = this.N, D = new Float32Array(N.length).fill(1e9), nx = new Int16Array(N.length).fill(-1), jp = new Uint8Array(N.length), H = [[0, t]]; D[t] = 0;
-    while (H.length) { const [d, i] = H[0], z = H.pop(); if (H.length) { let k = 0; H[0] = z; for (;;) { let c = k * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= H[k][0]) break; const q = H[c]; H[c] = H[k]; H[k] = q; k = c; } } if (d > D[i]) continue; for (const e of this.R0[i]) { const v = d + e[1]; if (v < D[e[0]] - 1e-4) { D[e[0]] = v; nx[e[0]] = i; jp[e[0]] = e[2]; H.push([v, e[0]]); let k = H.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (H[p][0] <= H[k][0]) break; const q = H[p]; H[p] = H[k]; H[k] = q; k = p; } } } }
+    while (H.length) { const [d, i] = H[0], z = H.pop(); if (H.length) { let k = 0; H[0] = z; for (;;) { let c = k * 2 + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= H[k][0]) break; const q = H[c]; H[c] = H[k]; H[k] = q; k = c; } } if (d > D[i] + 1e-3) continue; /* D は 32ビットなので、丸めの差を ゆるす */ for (const e of this.R0[i]) { const v = d + e[1]; if (v < D[e[0]] - 1e-4) { D[e[0]] = v; nx[e[0]] = i; jp[e[0]] = e[2]; H.push([v, e[0]]); let k = H.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (H[p][0] <= H[k][0]) break; const q = H[p]; H[p] = H[k]; H[k] = q; k = p; } } } }
     f = { nx, jp, D }; if (this.memo.size > 24) this.memo.delete(this.memo.keys().next().value); this.memo.set(t, f); return f;
   }
   /* まっすぐ 歩いて行けるか */

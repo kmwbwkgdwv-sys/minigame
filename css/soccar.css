@@ -1,0 +1,13 @@
+/* 車でサッカー */
+#gameui>.sr{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.sr .srm{position:absolute;left:calc(var(--sl) + 1rem);top:calc(var(--st) + 6.2rem);width:15.5rem;height:auto}
+.sr .srb{position:absolute;left:50%;bottom:calc(var(--sb) + 1.1rem);transform:translateX(-50%);width:19rem;color:#fff;text-align:center}
+.sr .srb b{font-size:1.15rem;font-weight:800;text-shadow:0 .1rem .4rem rgba(30,10,60,.8);display:block;line-height:1.25;margin-bottom:.35rem;position:relative;z-index:1}
+.sr .srb i{display:block;height:1.35rem;border-radius:.8rem;background:rgba(43,34,80,.66);overflow:hidden;box-shadow:0 0 0 .18rem rgba(255,255,255,.85)}
+.sr .srb s{display:block;height:100%;transform-origin:0 50%;background:linear-gradient(90deg,#ff8a2e,#ffd23f)}
+.sr .srb.on s{background:linear-gradient(90deg,#ff4a2e,#fff27a)}.sr .srb.lo i{box-shadow:0 0 0 .18rem #ff6a5a}
+.sr .sra{position:absolute;left:0;top:0;opacity:0;text-align:center;color:#fff;font-weight:900}.sr .sra.on{opacity:1}
+.sr .sra b{display:block;font-size:1.35rem;background:var(--c,#ffc21a);border-radius:1.2rem;padding:.12rem 1rem .18rem;white-space:nowrap;box-shadow:0 0 0 .16rem rgba(255,255,255,.9)}
+.sr .sra i{display:block;font-style:normal;font-size:1.5rem;line-height:1;color:var(--c,#ffc21a);-webkit-text-stroke:.3rem #fff;paint-order:stroke fill}
+.sr .srx{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-family:var(--disp);font-weight:900;font-size:9rem;color:#ffd23f;-webkit-text-stroke:1.8rem #33264f;paint-order:stroke fill;opacity:0}
+.sr .srx.on{opacity:1;animation:srx .5s ease-out}@keyframes srx{0%{transform:translate(-50%,-50%) scale(1.7);opacity:0}40%{opacity:1}100%{transform:translate(-50%,-50%) scale(1)}}

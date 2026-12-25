@@ -1,4 +1,4 @@
-/* meku.js — まわる神経衰弱。めくるたびに 丸い机が まわる
+/* meku.js — 神経衰弱。めくるたびに 丸い机が まわる(設定で「まわらない」にもできる)
  *  G={k:[絵の番号(場所の順)], w:[取った人 -1=まだ], up:[めくっている場所], rot:いまの角度, r0:前の角度, pt, cm:連続} */
 (function () {
 'use strict';
@@ -48,6 +48,6 @@ Meku.PH = {
   spin: { on: () => A.play('whoosh'), t: 1.3, out(g, d, s) { g.G.r0 = g.G.rot; g.go('pick', s); } }, end: { on: () => A.play('fan'), t: 1.3, out: g => g.finish(g.G.pt.slice(), '') }
 };
 const seg = (o, k, d, L2) => '<div class="seg" data-o="' + k + '">' + L2.map(q => '<button data-v="' + q[0] + '" class="' + ((o[k] || d) === q[0] ? 'on' : '') + '">' + q[1] + '</button>').join('') + '</div>';
-TW.defCard({ id: 'meku', n: 'まわる神経衰弱', sub: 'めくるたびに 机が ぐるり', cols: ['#e06a2a', '#fff0c2'], cls: Meku, bgm: 'cardA', score: v => v + '組', ctl: (t, touch) => touch ? [['タップ', '札を めくる'], ['なぞる', '指の所を 見る']] : [['クリック', '札を めくる'], ['← → ↑ ↓', '札を えらぶ'], ['Enter', 'めくる']],
-  opts: o => '<span>枚数</span>' + seg(o, 'n', '32', [['24', '24枚'], ['32', '32枚'], ['40', '40枚']]) + '<span>机</span>' + seg(o, 'r', '1', [['0', 'まわらない'], ['1', 'ゆっくり'], ['2', '大回転']]), pack: o => ({ n: ['24', '32', '40'].includes(o.n) ? o.n : '32', r: ['0', '1', '2'].includes(o.r) ? o.r : '1' }), note: () => '約5分' });
+TW.defCard({ id: 'meku', n: '神経衰弱', sub: '机が まわる・まわらないを えらべる', cols: ['#e06a2a', '#fff0c2'], cls: Meku, bgm: 'cardA', score: v => v + '組', ctl: (t, touch) => touch ? [['タップ', '札を めくる'], ['なぞる', '指の所を 見る']] : [['クリック', '札を めくる'], ['← → ↑ ↓', '札を えらぶ'], ['Enter', 'めくる']],
+  opts: o => '<span>机が</span>' + seg(o, 'r', '1', [['0', 'まわらない'], ['1', 'まわる'], ['2', '大回転']]) + '<span>枚数</span>' + seg(o, 'n', '32', [['24', '24枚'], ['32', '32枚'], ['40', '40枚']]), inf: o => '<em>机：' + ({ 0: 'まわらない', 2: '大回転' }[o.r] || 'まわる') + '</em><em>' + (o.n || '32') + '枚</em>', pack: o => ({ n: ['24', '32', '40'].includes(o.n) ? o.n : '32', r: ['0', '1', '2'].includes(o.r) ? o.r : '1' }), note: () => '約5分' });
 })();

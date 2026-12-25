@@ -165,7 +165,7 @@ M.pads = g => { const see = !g.demo && !g.slots.includes(g.me); document.getElem
 M.tick = dt => {
   const g = M.cur; if (!g) return; const t = (TW.Net.now() - g.cfg.t0) / 1000; I.poll();
   /* すごろくは「よーい、はじめ」も「そこまで」も出さずに、ずっと続ける */
-  if (g.def.flow) { if (g.cdn > 8) { g.cdn = 8; TW.App.hideCard(); } g.tick(dt); if (g.over && g.host && !g.sent && g.simT > g.W.ov.t + .35) { g.sent = true; TW.App.matchEnd(g); } return; }
+  if (g.def.flow) { if (g.cdn > 8) { g.cdn = 8; TW.App.hideCard(); if (g.def.flow === 2) { M.pads(g); if (g.start1) g.start1(); } } g.tick(dt); if (g.over && g.host && !g.sent && g.simT > g.W.ov.t + (g.def.flow === 2 ? 2.8 : .35)) { g.sent = true; TW.App.matchEnd(g); } return; }
   /* カードゲームは 数えずに、席にすわったら すぐ配りはじめる */
   if (g.def.card) {
     if (t >= -4.2 && g.cdn > 8) { g.cdn = 8; TW.App.hideCard(); A.music(g.def.bgm); if (t < 2) A.play('whoosh'); } g.tick(dt); if (g.over && !g.ended) { g.ended = true; H.big('おしまい！', 'end'); A.play('fan'); A.music(null); H.vib(80); }

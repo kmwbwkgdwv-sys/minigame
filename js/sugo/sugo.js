@@ -12,12 +12,12 @@ const wpick = (L, w) => { let T = 0; L.forEach(q => { T += w(q); }); let r = rnd
 const BET = [5, 10, 15, 20], PAY = [10, 5, 3, 1], ST = { mw: 0, mv: 1, hp: 2, bad: 3, sh: 4, it: 5, tr: 6, mx: 7 };
 SG.PAY = PAY; SG.PAIRS = [[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]];
 /* 決闘に使うミニゲーム(2人でも すぐ勝負がつくもの)と、2対2に向いているもの */
-SG.DUEL = ['smash', 'kart', 'dango', 'bowl', 'fish', 'fps', 'asure', 'spin', 'ice', 'boom', 'snake', 'shot', 'gold', 'taiko', 'flag', 'tower', 'sky', 'paint', 'grav', 'ball', 'quiz', 'egg', 'race'];
+SG.DUEL = ['sima', 'gobyo', 'soccar', 'toride', 'taka', 'fue', 'kyo', 'hen', 'kan', 'kei', 'pin', 'haya', 'isu', 'shiro', 'jin', 'hane', 'homer', 'mochi', 'crane', 'saba', 'smash', 'kart', 'dango', 'bowl', 'fish', 'fps', 'asure', 'spin', 'ice', 'boom', 'snake', 'shot', 'gold', 'taiko', 'flag', 'tower', 'sky', 'paint', 'grav', 'ball', 'quiz', 'egg', 'race'];
 /* 個人戦で 出やすさを 別に決めるもの(ないものは TEAMW から計算) */
-SG.FFAW = { fps: 1.1, asure: 1.2, kart: 1.2, smash: 1.1, dango: 1, boss: .9, bowl: 1, fish: 1.1 };
+SG.FFAW = { sima: 1.1, gobyo: 1.2, soccar: 1, toride: 1.1, hen: 1.1, kan: 1, fue: 1.2, taka: 1.1, kyo: 1.1, kei: 1, jin: 1.1, shiro: 1.1, pin: 1.1, isu: 1.2, haya: 1, saba: 1.1, mochi: 1, homer: 1.1, hane: 1, crane: 1.1, fps: 1.1, asure: 1.2, kart: 1.2, smash: 1.1, dango: 1, boss: .9, bowl: 1, fish: 1.1 };
 /* 新しめのゲームは 早めに出る(何倍 出やすいか) */
-SG.HOT = { asure: 3, fps: 3, kart: 2.4, smash: 2.4, dango: 2.4, boss: 2.4, bowl: 2.4, fish: 2.4 };
-SG.TEAMW = { boss: 1.5, smash: 1.2, kart: .8, bowl: .8, fish: .7, dango: .7, fps: 1.5, asure: .6, robo: 1.6, ball: 1.5, river: 1.5, cook: 1.3, tower: 1.2, flag: 1.2, pillow: 1, egg: 1, paint: 1, taiko: .9, snake: .9, gold: .8, shot: .8, boom: .9, ice: .8, spin: .8, bomb: .8, race: .7, grav: .8, sky: .6, quiz: .7, nise: .5, ghost: .7, daru: .7, choux: .6, golf: .7 };
+SG.HOT = { sima: 3, gobyo: 3, soccar: 3, toride: 3, hen: 2.8, kan: 2.8, fue: 2.8, taka: 2.8, kyo: 2.8, kei: 2.8, jin: 2.3, shiro: 2.3, pin: 2.3, isu: 2.3, haya: 2.3, saba: 2, mochi: 2, homer: 2, hane: 2, crane: 2, asure: 1.8, fps: 1.8, kart: 1.7, smash: 1.7, dango: 1.7, boss: 1.7, bowl: 1.7, fish: 1.7 };
+SG.TEAMW = { sima: 1.2, gobyo: .7, soccar: 1.6, toride: .9, hen: 1, kan: 1.2, fue: .8, taka: .9, kyo: 1.2, kei: 1.4, jin: 1.1, shiro: 1.1, pin: .7, isu: .8, haya: .8, saba: .8, mochi: .7, homer: .8, hane: 1.3, crane: .9, boss: 1.5, smash: 1.2, kart: .8, bowl: .8, fish: .7, dango: .7, fps: 1.5, asure: .6, robo: 1.6, ball: 1.5, river: 1.5, cook: 1.3, tower: 1.2, flag: 1.2, pillow: 1, egg: 1, paint: 1, taiko: .9, snake: .9, gold: .8, shot: .8, boom: .9, ice: .8, spin: .8, bomb: .8, race: .7, grav: .8, sky: .6, quiz: .7, nise: .5, ghost: .7, daru: .7, choux: .6, golf: .7 };
 
 /* はじめの状態。pl=4人の顔ぶれ */
 SG.fresh = o => {
@@ -245,9 +245,11 @@ class Sugo extends TW.Game {
 
   /* ---------- ミニゲームを えらぶ ---------- */
   /* t='f'個人戦 't'2対2。全部 遊びおわるまで 同じものは出ない */
+  /* 前のすごろくで 出たものは あとまわし。この端末に おぼえておくので、何回か遊ぶと 全部のゲームが まわってくる */
+  hist(id) { if (this.demo) return 1; const L = this.hs0 || (this.hs0 = U.store.get('sgmg', []).filter(q => typeof q === 'string')); const k = L.lastIndexOf(id), n = (L.length - k) / TW.GAMES.length; return k < 0 ? (L.length ? 1.8 : 1) : n <= .4 ? .08 : n <= .75 ? .3 : n <= 1.1 ? .7 : 1; }
   draw(t, quick) {
     const B = this.B, all = TW.GAMES.map((q, i) => i), nm = i => TW.GAMES[i].id; let L = all.filter(i => !B.mg.includes(i)); if (L.length < 5) { B.mg = B.mg.slice(-6); L = all.filter(i => !B.mg.includes(i)); }
-    if (quick) L = L.filter(i => !/^(golf|choux|ghost|quiz)$/.test(nm(i))); if (!L.length) L = all.filter(i => nm(i) !== 'golf'); const i = L[wpick(L, q => (t === 't' ? SG.TEAMW[nm(q)] || .5 : SG.FFAW[nm(q)] || 1.7 - (SG.TEAMW[nm(q)] || .5)) * (SG.HOT[nm(q)] || 1))]; B.mg.push(i); return i;
+    if (quick) L = L.filter(i => !/^(golf|choux|ghost|quiz)$/.test(nm(i))); if (!L.length) L = all.filter(i => nm(i) !== 'golf'); const i = L[wpick(L, q => (t === 't' ? SG.TEAMW[nm(q)] || .5 : SG.FFAW[nm(q)] || 1.7 - (SG.TEAMW[nm(q)] || .5)) * (SG.HOT[nm(q)] || 1) * this.hist(nm(q)))]; B.mg.push(i); if (!this.demo) U.store.set('sgmg', U.store.get('sgmg', []).concat(nm(i)).slice(-90)); return i;
   }
   mini() {
     const B = this.B, lt = B.lt || '', two = lt.slice(-1) === 't', dry = /fff$/.test(lt), t = this.slots.length < 4 ? 'f' : two ? (rnd() < .12 ? 't' : 'f') : rnd() < (dry ? .75 : .42) ? 't' : 'f'; B.lt = (lt + t).slice(-6);

@@ -27,7 +27,8 @@ const okL = v => Array.isArray(v) && v.length === 4 && v.every(q => typeof q ===
 I.lay = U.store.get('lay', {}) || {}; I.setLay = o => { I.lay = o || {}; U.store.set('lay', I.lay); I.place(); };
 I.pos = (set, k) => { const q = I.lay[set] && I.lay[set][k]; return okL(q) ? q : LAY0[set][k]; };
 /* いまの画面の形で使う配置の組 */
-const setOf = () => I.layout === 'fps' ? 'f' : I.layout === 'stick' || I.layout === 'tap' ? 'n' : null;
+/* cam = 後ろから見る 広いマップの種目。左でスティック、右を なぞって 見まわす、ボタンは A・B・C(C=ジャンプ) */
+const setOf = () => I.layout === 'fps' ? 'f' : I.layout === 'stick' || I.layout === 'tap' || I.layout === 'cam' ? 'n' : null, turnable = () => I.layout === 'fps' || I.layout === 'cam';
 /* 配置を 画面に入れる。はみ出す分は 内がわへ */
 I.place = () => {
   const s = setOf(), pad = $('pad'); if (!pad) return; pad.style.setProperty('--po', (.3 + I.cfg.op * .07).toFixed(2));
@@ -50,11 +51,13 @@ I.set = (layout, la, lb, lc) => {
   const keep = I.layout === layout; I.layout = layout; I.hasC = !!lc; if (keep) { ta = tb = tc = false; I.ap = I.bp = I.cp = false; } else I.reset();
   const pad = $('pad'); if (!pad) return; pad.className = 'pad-' + layout;
   [['btnA', la], ['btnB', lb], ['btnC', lc]].forEach(([k, t]) => { const e = $(k); e.style.display = t ? '' : 'none'; if (t) e.querySelector('b').textContent = t; }); I.lab = [la, lb, lc];
-  if (!keep) { I.zm = zmT = false; } $('stick').style.display = layout === 'stick' || layout === 'twin' || layout === 'fps' ? '' : 'none'; for (const k of FB) $(k).style.display = layout === 'fps' ? '' : 'none'; I.place(); $('aim').style.display = layout === 'twin' || layout === 'aim' ? '' : 'none';
+  if (!keep) { I.zm = zmT = false; } $('stick').style.display = layout === 'stick' || layout === 'twin' || layout === 'fps' || layout === 'cam' ? '' : 'none'; for (const k of FB) $(k).style.display = layout === 'fps' ? '' : 'none'; I.place(); $('aim').style.display = layout === 'twin' || layout === 'aim' ? '' : 'none';
   if (keep) relay(); else { hint(); pose($('stick'), st, true); pose($('aim'), am, true); }
 };
 const FB = ['fpF', 'fpZ', 'fpJ', 'fpR'];
-function hint() { [['btnA', 'A', 'a'], ['btnB', 'B', 'b'], ['btnC', 'C', 'c']].forEach(([k, t, m]) => { const n = I.keyName(KC[m][0]); $(k).querySelector('i').textContent = L.touch ? t : n.length < 2 ? n + 'キー' : n; }); }
+/* cam のときの キー: A=左クリック・撃つのキー B=右クリック・のぞくのキー C=ジャンプのキー */
+const CK = { a: ['f'], b: ['z', 'b'], c: ['a', 'c'] }, keysOf = k => I.layout === 'cam' ? CK[k].flatMap(q => KC[q]) : KC[k];
+function hint() { [['btnA', 'A', 'a'], ['btnB', 'B', 'b'], ['btnC', 'C', 'c']].forEach(([k, t, m]) => { const n = I.layout === 'cam' && m !== 'c' ? (m === 'a' ? '左クリック' : '右クリック') : I.keyName(keysOf(m)[0]); $(k).querySelector('i').textContent = L.touch ? t : n.length < 2 ? n + 'キー' : n; }); }
 /* 向きや大きさが変わった: 今の傾きのまま、つぎに指が動いた所を 新しい中心にする */
 function relay() { hint(); I.place(); for (const [s, k] of [[st, 'stick'], [am, 'aim']]) { s.re = s.id !== null; pose($(k), s, s.id === null); } }
 I.relay = relay;
@@ -77,9 +80,9 @@ function fOff() { fh.f = null; lk.clear(); msF = msZ = false; zmT = false; I.zm 
 const turn = (id, p) => { const o = lk.get(id); if (!o) return false; I.lx += (p.x - o[0]) / L.rem; I.ly += (p.y - o[1]) / L.rem; o[0] = p.x; o[1] = p.y; return true; };
 /* のぞくのを やめさせる(リロード・やられたとき) */
 I.unzoom = () => { zmT = false; if ($('fpZ')) $('fpZ').classList.remove('on'); };
-const zone = p => { const z = setOf() ? zone1(p) : zone0(p); if (z === 's' && setOf() && I.cfg.fx) { const h = home(); if (Math.hypot(p.x - h[0], p.y - h[1]) > VR() * 1.5) return I.layout === 'fps' ? 'l' : ''; } return z; };
+const zone = p => { const z = setOf() ? zone1(p) : zone0(p); if (z === 's' && setOf() && I.cfg.fx) { const h = home(); if (Math.hypot(p.x - h[0], p.y - h[1]) > VR() * 1.5) return turnable() ? 'l' : ''; } return z; };
 /* スティックを 右がわに置いた人は、左右が入れかわる */
-const zone1 = p => { const q = I.pos(setOf(), 'stick'), rt = q[0] ? q[1] * L.rem < L.w / 2 : q[1] * L.rem > L.w / 2, x = rt ? L.w - p.x : p.x; return I.layout === 'fps' ? (x < L.w * .43 ? 's' : 'l') : I.layout === 'stick' ? (x > L.w * .62 ? '' : 's') : ''; };
+const zone1 = p => { const q = I.pos(setOf(), 'stick'), rt = q[0] ? q[1] * L.rem < L.w / 2 : q[1] * L.rem > L.w / 2, x = rt ? L.w - p.x : p.x; return turnable() ? (x < L.w * .43 ? 's' : 'l') : I.layout === 'stick' ? (x > L.w * .62 ? '' : 's') : ''; };
 const zone0 = p => I.layout === 'stick' ? (p.x > L.w * .62 ? '' : 's') : I.layout === 'twin' ? (p.x < L.w * .5 ? 's' : 'a') : I.layout === 'aim' ? 'a' : '';
 
 I.init = () => {
@@ -117,8 +120,8 @@ I.init = () => {
     el.addEventListener('pointerdown', dn); el.addEventListener('pointermove', e => { turn(e.pointerId, L.pt(e)); }); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('lostpointercapture', off); el.addEventListener('contextmenu', e => e.preventDefault()); el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   });
   /* PC: 画面をクリックすると マウスで見まわせる(Escで もどる) */
-  const fpsOn = () => I.layout === 'fps' && !I.block && !I.demo;
-  document.addEventListener('mousedown', e => { if (!fpsOn() || (e.target !== T && !I.locked)) return; I.by = 'mouse'; if (!I.locked) { TW.Audio.unlock(); try { const q = T.requestPointerLock(); if (q && q.catch) q.catch(() => { I.nolock = true; }); } catch (x) { I.nolock = true; } if (!I.nolock) return; } if (e.button === 0) msF = true; if (e.button === 2) msZ = true; });
+  const fpsOn = () => turnable() && !I.block && !I.demo;
+  document.addEventListener('mousedown', e => { if (!fpsOn() || (e.target !== T && !I.locked)) return; I.by = 'mouse'; if (!I.locked) { TW.Audio.unlock(); try { const q = T.requestPointerLock(); if (q && q.catch) q.catch(() => { I.nolock = true; }); } catch (x) { I.nolock = true; } if (!I.nolock) return; } if (e.button === 0) { msF = true; if (I.layout === 'cam') I.ap = true; } if (e.button === 2) { msZ = true; if (I.layout === 'cam') I.bp = true; } });
   document.addEventListener('mouseup', e => { if (e.button === 0) msF = false; if (e.button === 2) msZ = false; });
   document.addEventListener('mousemove', e => { if (!fpsOn() || !(I.locked || (I.nolock && I.by === 'mouse'))) return; const x = e.movementX || 0, y = e.movementY || 0; if (Math.abs(x) > 400 || Math.abs(y) > 400) return; I.mx += x; I.my += y; });
   document.addEventListener('pointerlockchange', () => { I.locked = document.pointerLockElement === T; if (!I.locked) msF = msZ = false; }); document.addEventListener('pointerlockerror', () => { I.nolock = true; });
@@ -127,21 +130,21 @@ I.init = () => {
     if (I.layout !== 'none' && !I.demo && /^(Arrow|Space|Tab)/.test(c)) e.preventDefault();
     if (e.repeat) return; I.keys[c] = true; if (I.block) return;
     if (I.onKey && I.onKey(c)) return;
-    if (KC.a.includes(c)) I.ap = true; if (KC.b.includes(c)) I.bp = true; if (KC.c.includes(c)) I.cp = true; if (KC.r.includes(c)) I.rp = true;
+    if (keysOf('a').includes(c)) I.ap = true; if (keysOf('b').includes(c)) I.bp = true; if (keysOf('c').includes(c)) I.cp = true; if (KC.r.includes(c)) I.rp = true;
   });
   window.addEventListener('keyup', e => { I.keys[e.code] = false; }); window.addEventListener('blur', () => { I.keys = {}; });
 };
 let gpA = false, gpB = false, gpC = false, gpR = false;
 /* 毎フレーム: すべての入力を1つの状態にまとめる */
 I.poll = () => {
-  const k = I.keys, fps = I.layout === 'fps', arrows = I.layout !== 'twin' && I.layout !== 'aim' && !fps; let x = st.x, y = st.y, ax = am.x, ay = am.y, a = ta, b = tb, c = tc, fire = am.id !== null && Math.hypot(ax, ay) > .25;
+  const k = I.keys, fps = I.layout === 'fps', cam = I.layout === 'cam', arrows = I.layout !== 'twin' && I.layout !== 'aim' && !fps && !cam; let x = st.x, y = st.y, ax = am.x, ay = am.y, a = ta, b = tb, c = tc, fire = am.id !== null && Math.hypot(ax, ay) > .25;
   let kx = (k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0), ky = (k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0); const rx = (k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0), ry = (k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0);
   if (arrows) { kx += rx; ky += ry; } else if (rx || ry) { ax = rx; ay = ry; fire = true; }
   if (kx || ky) { const l = Math.hypot(kx, ky); x = kx / l; y = ky / l; }
   let fr = fh.f !== null || msF || !!(fps && KC.f.some(c => k[c])), zm = zmT || msZ || !!(fps && KC.z.some(c => k[c]));
-  a = a || KC.a.some(c => k[c]); b = b || KC.b.some(c => k[c]); c = c || KC.c.some(q => k[q]);
+  a = a || keysOf('a').some(c => k[c]) || (cam && msF); b = b || keysOf('b').some(c => k[c]) || (cam && msZ); c = c || keysOf('c').some(q => k[q]);
   const gs = navigator.getGamepads ? navigator.getGamepads() : [];
-  for (const g of gs) { if (!g || !g.connected) continue; const gx = g.axes[0] || 0, gy = g.axes[1] || 0; if (Math.hypot(gx, gy) > .25) { x = gx; y = -gy; } const hx = g.axes[2] || 0, hy = g.axes[3] || 0; if (Math.hypot(hx, hy) > .35) { ax = hx; ay = -hy; fire = true; } const gb = i => !!(g.buttons[i] && g.buttons[i].pressed), pa = gb(0), pb = gb(1) || (!I.hasC && gb(2)), pc = I.hasC && (gb(2) || gb(3)); if (pa && !gpA) I.ap = true; if (pb && !gpB) I.bp = true; if (pc && !gpC) I.cp = true; gpA = pa; gpB = pb; gpC = pc; a = a || gpA; b = b || gpB; c = c || gpC; if (fps) { if (gb(7) || gb(5)) fr = true; if (gb(6) || gb(4)) zm = true; if (gb(2) && !gpR) I.rp = true; gpR = gb(2); if (pa || gb(7) || Math.hypot(hx, hy) > .35) I.by = 'pad'; } break; }
+  for (const g of gs) { if (!g || !g.connected) continue; const gx = g.axes[0] || 0, gy = g.axes[1] || 0; if (Math.hypot(gx, gy) > .25) { x = gx; y = -gy; } const hx = g.axes[2] || 0, hy = g.axes[3] || 0; if (Math.hypot(hx, hy) > .35) { ax = hx; ay = -hy; fire = true; } const gb = i => !!(g.buttons[i] && g.buttons[i].pressed), pa = cam ? gb(2) || gb(5) || gb(7) : gb(0), pb = cam ? gb(1) || gb(4) || gb(6) : gb(1) || (!I.hasC && gb(2)), pc = cam ? gb(0) || gb(3) : I.hasC && (gb(2) || gb(3)); if (pa && !gpA) I.ap = true; if (pb && !gpB) I.bp = true; if (pc && !gpC) I.cp = true; gpA = pa; gpB = pb; gpC = pc; a = a || gpA; b = b || gpB; c = c || gpC; if (fps) { if (gb(7) || gb(5)) fr = true; if (gb(6) || gb(4)) zm = true; if (gb(2) && !gpR) I.rp = true; gpR = gb(2); if (pa || gb(7) || Math.hypot(hx, hy) > .35) I.by = 'pad'; } if (cam && (pa || pb || pc || Math.hypot(hx, hy) > .35)) I.by = 'pad'; break; }
   if (I.block) { x = y = ax = ay = 0; a = b = c = fire = fr = zm = false; I.ap = I.bp = I.cp = I.rp = false; I.lx = I.ly = I.mx = I.my = 0; }
   I.x = x; I.y = y; I.ax = ax; I.ay = ay; I.a = a; I.b = b; I.c = c; I.fire = fire; I.fr = fr; I.zm = zm;
 };

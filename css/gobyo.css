@@ -1,0 +1,19 @@
+/* 5秒チャレンジ */
+#gameui>.gb{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.gb .gbw{position:absolute;left:50%;top:calc(var(--st) + 4.9rem);transform:translate(-50%,0);opacity:0;white-space:nowrap;transform-origin:50% 0}
+.gb .gbw b{display:block;font-family:var(--disp);font-weight:900;font-size:3.4rem;line-height:1.1;color:#ffe14a;-webkit-text-stroke:.95rem #33264f;paint-order:stroke fill;letter-spacing:.03em}
+.gb .gbw.on{opacity:1;animation:gbi .3s cubic-bezier(.3,1.9,.5,1);transform:translate(-50%,8.2rem) scale(1.42)}
+.gb .gbw.on.sm{animation:none;transform:translate(-50%,0) scale(.78);transition:transform .2s cubic-bezier(.3,0,.3,1)}
+@keyframes gbi{0%{transform:translate(-50%,8.2rem) scale(.3)}100%{transform:translate(-50%,8.2rem) scale(1.42)}}
+.gb .gbf{position:absolute;left:50%;top:calc(var(--st) + 8.4rem);width:29rem;transform:translateX(-50%);height:1.5rem;opacity:0;transition:opacity .12s;--p:100%}
+.gb .gbf.on{opacity:1}.gb .gbf i{position:absolute;left:2.1rem;right:0;top:.3rem;height:.9rem;border-radius:.45rem;background:rgba(43,34,80,.5)}
+.gb .gbf s{position:absolute;inset:0;border-radius:.45rem;transform-origin:0 50%;background:repeating-linear-gradient(115deg,#fff6dc 0 .6rem,#f2b14a .6rem 1.2rem);box-shadow:0 0 0 .18rem #33264f}
+.gb .gbf i::after{content:'';position:absolute;left:var(--p);top:50%;width:2.5rem;height:2.5rem;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#ffe14a 32%,rgba(255,110,40,.85) 52%,rgba(255,90,30,0) 72%)}
+.gb .gbf em{position:absolute;left:-.4rem;top:-.8rem;font-style:normal;font-size:2.6rem;line-height:1;z-index:1}
+.gb .gbf.hot em{animation:gbh .26s infinite alternate}@keyframes gbh{to{transform:scale(1.32) rotate(-9deg)}}
+.gb .gbf.hot s{background:repeating-linear-gradient(115deg,#ffd0c0 0 .5rem,#ff5a3a .5rem 1rem)}
+.gb .gbc{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-family:var(--disp);font-weight:900;font-size:5.2rem;color:#fff;-webkit-text-stroke:1.3rem #e5352d;paint-order:stroke fill;white-space:nowrap;opacity:0}
+.gb .gbc.on{opacity:1;animation:gbc 1.2s cubic-bezier(.2,.9,.3,1)}.gb .gbc.bo{-webkit-text-stroke-color:#4a2a8a;color:#ffd23f;font-size:6.6rem}
+@keyframes gbc{0%{transform:translate(120%,-50%) skewX(-18deg)}30%{transform:translate(-52%,-50%) skewX(-6deg)}80%{transform:translate(-48%,-50%) skewX(-6deg)}100%{transform:translate(-50%,-50%) skewX(0)}}
+.gb .gbn{position:absolute;left:50%;top:calc(var(--st) + 10.3rem);transform:translateX(-50%);font-weight:800;font-size:1.25rem;color:#fff;background:#e5352d;border-radius:1.2rem;padding:.15rem 1.1rem .2rem;opacity:0}.gb .gbn.on{opacity:1}
+#stage.demo .gb .gbn{display:none}

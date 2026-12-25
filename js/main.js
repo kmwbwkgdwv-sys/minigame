@@ -9,7 +9,7 @@ App.sel = Object.assign({ mode: 'ffa', lv: 1 }, U.store.get('sel', {}));
 App.mps = U.store.get('mps', {}); const lastMp = {}; /* 種目ごとにえらんだマップ(-1 か無し = おまかせ) */
 const MODES = { ffa: '個人戦', team: '2対2' }, LV = ['よわい', 'ふつう', 'つよい'];
 /* ロビーのしぼりこみ */
-const NEWT = ['mane', 'kake', 'jiwa', 'nisee', 'usot', 'monst', 'dengon', 'giri', 'kabu', 'mono', 'hira', 'shiri'], NEWG = TW.NEWG = ['kart', 'smash', 'dango', 'boss', 'bowl', 'fish'], CATS = [['ぜんぶ', []], ['NEW', NEWG], ['すすむ', ['kart', 'asure', 'race', 'river', 'sky', 'spin', 'golf']], ['たたかう', ['smash', 'boss', 'fps', 'boom', 'snake', 'ice', 'bomb', 'robo', 'ball', 'pillow', 'daru']], ['あつめる', ['fish', 'gold', 'shot', 'egg', 'paint', 'cook', 'grav']], ['あたま・わざ', ['dango', 'bowl', 'tower', 'nise', 'ghost', 'choux', 'flag', 'quiz', 'taiko']]];
+const NEWT = ['mane', 'kake', 'jiwa', 'nisee', 'usot', 'monst', 'dengon', 'giri', 'kabu', 'mono', 'hira', 'shiri'], HIDE = ['hen', 'kan', 'fue', 'kyo', 'taka', 'kei'], NEWG = TW.NEWG = ['toride', 'soccar', 'gobyo', 'sima', 'haya', 'isu', 'pin', 'shiro', 'jin', 'crane', 'hane', 'homer', 'mochi', 'saba'], CATS = [['ぜんぶ', []], ['NEW', NEWG], ['すすむ', ['kart', 'asure', 'race', 'river', 'sky', 'spin']], ['たたかう', ['sima', 'toride', 'shiro', 'jin', 'isu', 'saba', 'smash', 'boss', 'fps', 'boom', 'snake', 'ice', 'bomb', 'robo', 'pillow', 'daru']], ['スポーツ', ['soccar', 'homer', 'hane', 'bowl', 'ball', 'golf']], ['あつめる', ['crane', 'fish', 'gold', 'shot', 'egg', 'paint', 'cook', 'grav']], ['あたま・わざ', ['gobyo', 'haya', 'pin', 'mochi', 'dango', 'tower', 'nise', 'ghost', 'choux', 'flag', 'quiz', 'taiko']]];
 const STAMPS = App.STAMPS = ['やりたい！', 'いいね', 'まって', 'もう一回！', 'わらった', 'くやしい', 'すごい！', 'がんばれ！', 'やめて〜', 'ありがとう']; /* ロビーに出すのは はじめの6つ */
 TW.colOf = (g, s) => { if (g.mode !== 'team') return TW.FFA[s]; let i = 0; for (let k = 0; k < s; k++) if (g.pl[k] && g.tm[k] === g.tm[s]) i++; return TW.TEAMC[g.tm[s]][i]; };
 let tt = 0;
@@ -40,10 +40,11 @@ App.slots = () => [0, 1, 2, 3].map(k => {
 App.lobby = () => {
   if (App.scr !== 'lobby') return; const h = isHost(), sl = App.slots(), alone = sl.filter(Boolean).length < 2;
   $('codeBox').innerHTML = N.online ? '<div class="cd"><small>パーティーコード</small><b>' + N.code + '</b></div><button class="btn sm yel" id="bInv">さそう</button>' : ''; if (N.online) $('bInv').onclick = invite;
-  const sgT = App.tab === 'sugo', cdT = App.tab === 'card' || App.tab === 'talk', what = sgT ? 'マップ' : cdT ? 'ゲーム' : '屋台'; $('lobbyMsg').textContent = !N.online ? what + 'を えらぼう' : h ? (alone ? '友だちを さそおう' : what + 'を えらぼう') : 'やりたい' + what + 'をタップ！'; $('bCupL').hidden = sgT || cdT; $('lobby').classList.toggle('sgt1', sgT || cdT); $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === App.tab); b.onclick = () => { A.unlock(); A.play('ui'); App.tabGo(b.dataset.t); }; });
+  const sgT = App.tab === 'sugo', dnT = App.tab === 'dan', cdT = App.tab === 'card' || App.tab === 'talk', what = sgT ? 'マップ' : dnT ? 'ダンジョン' : cdT ? 'ゲーム' : '屋台'; $('lobbyMsg').textContent = !N.online ? what + 'を えらぼう' : h ? (alone ? '友だちを さそおう' : what + 'を えらぼう') : 'やりたい' + what + 'をタップ！'; $('bCupL').hidden = sgT || cdT || dnT; $('lobby').classList.toggle('sgt1', sgT || cdT || dnT); $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === App.tab); b.onclick = () => { A.unlock(); A.play('ui'); App.tabGo(b.dataset.t); }; });
   $('bLeave').textContent = N.online ? 'ぬける' : 'タイトルへ'; $('bSpL').textContent = Mo.SP[App.prof.sp].e;
   $('stamps').innerHTML = N.online ? STAMPS.slice(0, 6).map((s, i) => '<button data-s="' + i + '">' + s + '</button>').join('') : ''; $('stamps').querySelectorAll('button').forEach(b => b.onclick = () => { A.play('ui'); N.emote(+b.dataset.s + 1); });
   const box = $('stalls');
+  if (dnT) { App.danTab(box, sl); return; }
   if (sgT) {
     const sv = h && App.sugoSaved(), key = 'sg' + (sv ? sv.t : ''); if (box.dataset.k !== key) {
       box.dataset.k = key; const B = TW.SG.BOARDS, q = sv && sv.B; box.innerHTML = (q ? '<button class="stall wide sv" id="bSv"><span class="em">🎲</span><span>つづきから<small>' + B[q.b].n + '　ターン ' + q.t + '／' + q.tn + '</small></span></button>' : '') + B.map((d, i) => '<button class="stall bd" data-b="' + i + '" style="--c1:' + d.cols[0] + ';--c2:' + d.cols[1] + '"><span class="awn"></span><img class="pic" alt="" src="img/sg_' + d.id + '.jpg"><span class="nmx">' + d.n + '<em>' + '★'.repeat(d.lv) + '☆'.repeat(3 - d.lv) + '</em><small>' + d.sub + '</small></span><span class="vt"></span></button>').join('') + '<button class="stall wide hp" id="bSH"><span class="em">📖</span><span>マスとアイテムの 説明<small>コインの もらい方や ハプニングも わかる</small></span></button>';
@@ -59,17 +60,24 @@ App.lobby = () => {
     }
     box.querySelectorAll('.cg .vt').forEach((v, j) => { const s = sl.map((m, k) => m && m.v === VCD + L2[j][1] ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; }); return;
   }
+  if (App.tab === 'hide') {
+    if (box.dataset.k !== 'hide') {
+      box.dataset.k = 'hide'; box.innerHTML = HIDE.map(id => { const i = TW.GAMES.findIndex(x => x.id === id), d = TW.GAMES[i]; return '<button class="stall cg" data-i="' + i + '" style="--c1:' + d.cols[0] + ';--c2:' + d.cols[1] + '"><span class="awn"></span><img class="pic" alt="" src="img/' + d.id + '.jpg"><em class="nw">NEW</em><span class="nmx">' + d.n + '<small>' + d.sub + '</small></span><span class="vt"></span></button>'; }).join('');
+      box.querySelectorAll('.stall[data-i]').forEach(b => { b.onclick = () => { A.unlock(); A.play('ui'); App.stall(+b.dataset.i); }; const im = b.querySelector('img'); im.onerror = () => { im.style.visibility = 'hidden'; }; });
+    }
+    box.querySelectorAll('.stall[data-i]').forEach(b => { const i = +b.dataset.i, v = b.querySelector('.vt'), s = sl.map((m, k) => m && m.v === i ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; }); return;
+  }
   if (box.dataset.k !== 'mini') {
     box.dataset.k = 'mini';
-    box.innerHTML = '<div class="cats">' + CATS.map((c, k) => '<button data-c="' + k + '">' + c[0] + '</button>').join('') + '</div>' + TW.GAMES.map((d, i) => '<button class="stall" data-i="' + i + '" style="--c1:' + d.cols[0] + ';--c2:' + d.cols[1] + '"><span class="awn"></span><img class="pic" alt="" loading="lazy" src="img/' + d.id + '.jpg">' + (NEWG.includes(d.id) ? '<em class="nw">NEW</em>' : '') + '<span class="nmx">' + d.n + '<small>' + d.sub + '</small></span><span class="vt"></span></button>').join('')
+    box.innerHTML = '<div class="cats">' + CATS.map((c, k) => '<button data-c="' + k + '">' + c[0] + '</button>').join('') + '</div>' + TW.GAMES.map((d, i) => d.cat === 'hide' ? '' : '<button class="stall" data-i="' + i + '" style="--c1:' + d.cols[0] + ';--c2:' + d.cols[1] + '"><span class="awn"></span><img class="pic" alt="" loading="lazy" src="img/' + d.id + '.jpg">' + (NEWG.includes(d.id) ? '<em class="nw">NEW</em>' : '') + '<span class="nmx">' + d.n + '<small>' + d.sub + '</small></span><span class="vt"></span></button>').join('')
       + '<button class="stall wide" id="bCup"><span class="em">🏆</span><span>おまかせ大会<small>3種目から ぜんぶまで。個人戦と2対2を まぜても遊べる</small></span></button><button class="stall wide ed" id="bEdit"><span class="em">🔨</span><span>ゴルフのコースを作る<small>マス目に置くだけ。パーティー中はみんなで同時に作れる</small></span></button>';
     box.querySelectorAll('.stall[data-i]').forEach(b => { b.onclick = () => { A.unlock(); A.play('ui'); App.stall(+b.dataset.i); }; const im = b.querySelector('img'); im.onerror = () => { im.style.visibility = 'hidden'; }; });
-    const cat = k => { App.cat = k; box.querySelectorAll('.cats button').forEach((b, i) => b.classList.toggle('on', i === k)); box.querySelectorAll('.stall[data-i]').forEach(b => { b.hidden = !!k && !CATS[k][1].includes(TW.GAMES[+b.dataset.i].id); }); }; box.querySelectorAll('.cats button').forEach((b, k) => { b.onclick = () => { A.unlock(); A.play('ui'); cat(k); box.scrollTop = 0; }; }); cat(App.cat || 0);
+    const cat = k => { App.cat = k; box.querySelectorAll('.cats button').forEach((b, i) => b.classList.toggle('on', i === k)); box.querySelectorAll('.stall[data-i]').forEach(b => { b.hidden = !!k && !CATS[k][1].includes(TW.GAMES[+b.dataset.i].id); }); /* NEW は 新しい順 */ [...box.children].forEach(b => { if (!b.classList.contains('cats')) b.style.order = k !== 1 ? '' : b.dataset.i === undefined ? 99 : NEWG.indexOf(TW.GAMES[+b.dataset.i].id) + 1; }); }; box.querySelectorAll('.cats button').forEach((b, k) => { b.onclick = () => { A.unlock(); A.play('ui'); cat(k); box.scrollTop = 0; }; }); cat(App.cat || 0);
     $('bCup').onclick = $('bCupL').onclick = () => { A.unlock(); A.play('ui'); isHost() ? App.cupModal() : App.toast('大会を始められるのはリーダーだけです'); }; $('bEdit').onclick = () => { A.play('ui'); App.openEdit(); };
   }
-  box.querySelectorAll('.stall[data-i] .vt').forEach((v, i) => { const s = sl.map((m, k) => m && m.v === i ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; });
+  box.querySelectorAll('.stall[data-i] .vt').forEach(v => { const i = +v.parentNode.dataset.i, s = sl.map((m, k) => m && m.v === i ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; });
 };
-App.tab = U.store.get('tab', 'mini'); if (!['mini', 'sugo', 'card', 'talk'].includes(App.tab)) App.tab = 'mini'; App.tabGo = t => { App.tab = t; U.store.set('tab', t); const b = $('stalls'); b.dataset.k = ''; b.scrollTop = 0; App.lobby(); };
+App.tab = U.store.get('tab', 'mini'); if (!['mini', 'hide', 'dan', 'sugo', 'card', 'talk'].includes(App.tab)) App.tab = 'mini'; App.tabGo = t => { App.tab = t; U.store.set('tab', t); const b = $('stalls'); b.dataset.k = ''; b.scrollTop = 0; App.lobby(); };
 App.crown = () => { const g = App.g; if (!g) return -1; const mx = Math.max(...g.tot); if (mx <= 0) return -1; const w = g.tot.filter(v => v === mx).length; return w > 1 ? -1 : g.tot.indexOf(mx); };
 function invite() {
   const url = /^http/.test(location.protocol) ? location.origin + location.pathname + '?r=' + N.code : '', text = 'てんやわんやパーティーで遊ぼう！ コードは ' + N.code; A.play('ui');
@@ -85,22 +93,24 @@ const X = '<button class="x" aria-label="閉じる">✕</button>';
 
 App.mpOf = d => { const v = App.mps[d.id]; return d.maps && v >= 0 && v < d.maps.length ? v : -1; };
 /* ---------- ルール説明 ----------
- * ロビーで屋台を押すと開く。リーダーが「開始」を押すまで、プレイ映像とルールがくり返し流れる。
+ * ロビーで屋台を押すと開く。「開始」を押すまで、プレイ映像とルールがくり返し流れる。パーティーのときは 全員が 押すと 始まる。
  * リーダーが開いているあいだは g.look を配って、全員の画面に同じ説明を出す。 */
 const HW = App.hw = { on: false, i: -1, fo: false, cup: null, t: 0, hide: '' }, OKV = 200, D = TW.Demo;
-const VCD = 120, solo1 = d => !!(d.flow || d.card), okv = i => i === 'sugo' ? 299 : typeof i === 'string' ? 230 + TW.CARDS.findIndex(d => d.id === i) : OKV + i; /* 「わかった！」の番号。カードゲームの「やりたい」は 120から */
+const VCD = 120, solo1 = d => !!(d.flow || d.card), okv = i => { const k = typeof i === 'string' ? TW.GAMES.findIndex(d => d.id === i) : i; return k >= 0 ? OKV + k : i === 'sugo' ? 399 : i === 'dan' ? 398 : 400 + TW.CARDS.findIndex(d => d.id === i); }; /* 「開始」を押した しるしの番号。カードゲームの「やりたい」は 120から */
+/* パーティーで遊ぶときは、いる人 ぜんいんが 説明の画面で「開始」を押すまで 始まらない。画面を閉じている人は CPUが かわりに動くので 待たない */
+const party = () => N.online && N.mem.filter(Boolean).length > 1, isOk = k => !!N.mem[k] && N.mem[k].v === okv(HW.i), waits = () => [0, 1, 2, 3].filter(k => N.mem[k] && !(N.mem[k].a && k !== N.slot) && !isOk(k)), mark = v => { N.setMine({ v }); if (N.mem[N.slot]) N.mem[N.slot].v = v; }, unready = () => { if (N.online && N.mem[N.slot] && N.mem[N.slot].v >= OKV) mark(-1); };
 App.copt = U.store.get('copt', {}); /* カードゲームの設定は 種目ごとに おぼえておく */
 const optOf = App.optOf = d => { App.opt = App.opt || {}; return d.getOpt ? d.getOpt() : d.card ? App.copt[d.id] || (App.copt[d.id] = {}) : d.opts ? App.opt : {}; };
 /* 設定で ルールが変わる種目は、その設定の説明にする */
 const howOf = App.howOf = (d, o) => { const t = TW.HOW[d.id], q = t.by && t.by(o || {}); return q ? Object.assign({}, t, q) : t; };
 /* いま画面に出ている設定(リーダーは自分の、ほかの人はリーダーの) */
-const lookNow = () => { const g = App.g || App.newG(), l = g.look, S = App.sel; if (HW.fo && l) return { mode: l.m, lv: l.lv, mp: l.mp, opt: l.o || {} }; if (HW.cup) return { mode: cupMode(HW.cup), lv: HW.cup.lv, mp: -1, opt: TW.GAMES[HW.i].cupOpt ? TW.GAMES[HW.i].cupOpt(HW.cup) : {} }; const d = TW.GAMES[HW.i], team = S.mode === 'team' && !solo1(d); return { mode: solo1(d) ? 'ffa' : S.mode, lv: (team || d.flow || d.all4) && S.lv < 0 ? 1 : S.lv, mp: App.mpOf(d), opt: optOf(d) }; };
+const lookNow = () => { const g = App.g || App.newG(), l = g.look, S = App.sel; if (HW.fo && l) return { mode: l.m, lv: l.lv, mp: l.mp, opt: l.o || {} }; if (HW.cup) return { mode: cupMode(HW.cup), lv: HW.cup.lv, mp: -1, opt: TW.GAMES[HW.i].cupOpt ? TW.GAMES[HW.i].cupOpt(HW.cup) : {} }; const d = TW.GAMES[HW.i], team = S.mode === 'team' && !solo1(d); return { mode: solo1(d) ? 'ffa' : S.mode, lv: (team || d.flow === 1 || d.all4) && S.lv < 0 ? 1 : S.lv, mp: App.mpOf(d), opt: optOf(d) }; };
 App.stall = i => App.openRule(i);
 App.openRule = (i, o = {}) => { HW.on = true; HW.i = i; HW.fo = !!o.fo; HW.cup = o.cup || null; HW.t = 0; HW.key = ''; App.open = i; App.closeModal(); App.open = i; ruleDraw(); share(); };
-App.closeRule = keep => { if (!HW.on) return; HW.on = false; HW.fo = false; HW.cup = null; App.open = null; D.close(); $('howto').hidden = true; $('howto').innerHTML = ''; if (A.cur !== 'matsuri' && App.scr === 'lobby') A.music('matsuri'); if (!keep) share(); };
+App.closeRule = keep => { if (!HW.on) return; HW.on = false; HW.fo = false; HW.cup = null; App.open = null; D.close(); $('howto').hidden = true; $('howto').innerHTML = ''; if (A.cur !== 'matsuri' && App.scr === 'lobby') A.music('matsuri'); if (!keep) { unready(); share(); } };
 function share() { if (!N.online || !isHost() || !App.g || App.g.st !== 'lobby') return; let l = null; if (HW.on) { const q = lookNow(); l = { i: HW.i, m: q.mode, lv: q.lv, mp: q.mp, o: q.opt }; if (HW.cup) l.cup = [HW.cup.i, HW.cup.l.length]; } if (JSON.stringify(App.g.look || null) === JSON.stringify(l)) return; const g = clone(App.g); g.look = l; App.g = g; N.setG(g); }
 /* リーダーの画面についていく */
-function follow(g) { if (isHost()) { if (HW.on && HW.fo) { App.openRule(HW.i, { cup: g.cup || null }); } return; } const l = g.look; if (!l) { HW.hide = ''; if (HW.on && HW.fo) App.closeRule(true); return; } if (HW.hide === l.i + ':' + g.n) return; if (!HW.on || !HW.fo || HW.i !== l.i) App.openRule(l.i, { fo: true }); else ruleDraw(); }
+function follow(g) { if (isHost()) { if (HW.on && HW.fo) { App.openRule(HW.i, { cup: g.cup || null }); } return; } const l = g.look; if (!l) { HW.hide = ''; if (HW.on && HW.fo) App.closeRule(true); unready(); return; } if (HW.hide === l.i + ':' + g.n) return; if (!HW.on || !HW.fo || HW.i !== l.i) App.openRule(l.i, { fo: true }); else ruleDraw(); }
 const seg = (k, a, v) => '<div class="seg" data-k="' + k + '">' + a.map(q => '<button data-v="' + q[0] + '" class="' + (String(v) === String(q[0]) ? 'on' : '') + '">' + q[1] + '</button>').join('') + '</div>';
 const keyChip = k => '<span><kbd class="' + (k[2] || '') + '">' + (!L.touch && k[2] && I.km[k[2].toLowerCase()] ? I.keyName(I.km[k[2].toLowerCase()]) : k[0]) + '</kbd>' + k[1] + '</span>';
 /* すごろくの とちゅうの ミニゲームに出す札 */
@@ -112,9 +122,9 @@ function ruleDraw() {
     const nv = !e.firstChild || HW.g !== HW.i; HW.key = key; HW.kf = HW.kt = null; HW.g = HW.i; e.hidden = false; e.style.setProperty('--c1', d.cols[0]); e.style.setProperty('--c2', d.cols[1]); const sc = e.querySelector('.sc'), ro = e.querySelector('.hwo'), t0 = sc ? sc.scrollTop : 0, t1 = ro ? ro.scrollTop : 0;
     const rules = '<div class="win"><b>かちかた</b><span>' + tx.w[k] + '</span></div><ol class="stp">' + tx.s.map(r => '<li><i>' + r[0] + '</i><span>' + (team && r[2] ? r[2] : r[1]) + '</span></li>').join('') + '</ol><div class="ctl">' + d.ctl(team, L.touch, q.opt || {}).map(keyChip).join('') + '</div>'; HW.tip = tx.tip[k];
     const mpN = d.maps ? (q.mp < 0 ? 'おまかせ' : d.maps[q.mp]) : '', lvN = q.lv < 0 ? 'なし' : LV[q.lv];
-    let op = ''; const cq = HW.cup || (g.look && g.look.cup ? g.cup : null); if (h && !HW.cup) op = '<div class="op1">' + (solo1(d) ? '' : seg('mode', [['ffa', '個人戦'], ['team', '2対2']], q.mode)) + '<span>CPU</span>' + seg('lv', (team || d.flow || d.all4 ? [] : [['-1', 'なし']]).concat(LV.map((t, n) => [n, t])), q.lv) + '</div>' + (d.maps && !d.flow ? '<div class="stpr"><button data-d="-1" aria-label="前へ">‹</button><b>' + (d.mapL || 'マップ') + '：' + mpN + '<small>' + (q.mp + 2) + '/' + (d.maps.length + 1) + '</small></b><button data-d="1" aria-label="次へ">›</button></div>' : '') + (d.opts ? '<div class="opt' + (d.flow ? ' sgo' : '') + (d.optc || '') + '">' + d.opts(optOf(d)) + '</div>' : '');
+    let op = ''; const cq = HW.cup || (g.look && g.look.cup ? g.cup : null); if (h && !HW.cup) op = '<div class="op1">' + (solo1(d) ? '' : seg('mode', [['ffa', '個人戦'], ['team', '2対2']], q.mode)) + '<span>CPU</span>' + seg('lv', (team || d.flow === 1 || d.all4 ? [] : [['-1', 'なし']]).concat(LV.map((t, n) => [n, t])), q.lv) + '</div>' + (d.maps && !d.flow ? '<div class="stpr"><button data-d="-1" aria-label="前へ">‹</button><b>' + (d.mapL || 'マップ') + '：' + mpN + '<small>' + (q.mp + 2) + '/' + (d.maps.length + 1) + '</small></b><button data-d="1" aria-label="次へ">›</button></div>' : '') + (d.opts ? '<div class="opt' + (d.flow === 1 ? ' sgo' : '') + (d.optc || '') + '">' + d.opts(optOf(d)) + '</div>' : '');
     else op = '<div class="inf">' + (cq && cq.sg ? sgInf(cq) : HW.cup || (g.look && g.look.cup) ? '<em>大会 ' + (HW.cup ? HW.cup.i + 1 : g.look.cup[0] + 1) + ' / ' + (HW.cup ? HW.cup.l.length : g.look.cup[1]) + '</em>' : '') + (h || HW.fo ? (solo1(d) ? '' : '<em class="md ' + q.mode + '">' + (cq && cq.k === 'duel' ? '1対1' : MODES[q.mode]) + '</em>') + '<em>CPU ' + lvN + '</em>' + (d.maps ? '<em>' + (d.mapL || 'マップ') + '：' + mpN + '</em>' : '') + (d.inf ? d.inf(q.opt) : '') + (d.cupNote && (HW.cup || (g.look && g.look.cup)) ? '<em>' + d.cupNote(cq) + '</em>' : '') : '') + '</div>';
-    e.innerHTML = awn(d) + '<header><h3>' + (d.flow ? 'すごろく<small>' + mpN + '</small>' : d.n) + '</h3>' + (d.help ? '<button class="btn sm" data-help>' + (d.helpL || '📖 マスとアイテム') + '</button>' : '') + (HW.cup ? '' : '<button class="x" aria-label="閉じる">✕</button>') + '</header><div class="vid" id="vid"></div><div class="sc"><div class="rl">' + rules + '</div><div class="hwo">' + op + '<div class="tmr" id="hwT"></div></div></div><footer id="hwF"></footer>';
+    e.innerHTML = awn(d) + '<header><h3>' + (d.flow ? (d.flow === 2 ? d.n : 'すごろく') + '<small>' + mpN + '</small>' : d.n) + '</h3>' + (d.help ? '<button class="btn sm" data-help>' + (d.helpL || '📖 マスとアイテム') + '</button>' : '') + (HW.cup || HW.fo ? '' : '<button class="x" aria-label="閉じる">✕</button>') + '</header><div class="vid" id="vid"></div><div class="sc"><div class="rl">' + rules + '</div><div class="hwo">' + op + '<div class="tmr" id="hwT"></div></div></div><footer id="hwF"></footer>';
     const n0 = e.querySelector('.sc'), n1 = e.querySelector('.hwo'); if (!nv) { n0.scrollTop = t0; n1.scrollTop = t1; }
     /* 設定が 下に続いているときの しるし */ const mo = () => { const y = L.rport ? n0 : n1; e.classList.toggle('more', y.scrollHeight - y.clientHeight - y.scrollTop > 10); }; n0.addEventListener('scroll', mo, { passive: true }); n1.addEventListener('scroll', mo, { passive: true }); mo(); requestAnimationFrame(mo);
     const re = () => { U.store.set('sel', App.sel); A.unlock(); A.play('ui'); ruleDraw(); share(); }; const x = e.querySelector('.x'); if (x) x.onclick = () => { A.play('back'); if (HW.fo && App.g && App.g.look) HW.hide = App.g.look.i + ':' + App.g.n; App.closeRule(); };
@@ -123,22 +133,29 @@ function ruleDraw() {
     const dk = [d.id, q.mode, q.mp, JSON.stringify(q.opt)].join('|'); if (HW.dk !== dk || !D.on) { HW.dk = dk; clearTimeout(HW.tm); const go = () => { if (HW.on && $('vid')) D.open($('vid'), { id: d.id, mode: q.mode, mp: q.mp, opt: q.opt, pl: demoPl(), tm: [0, 0, 1, 1] }); }; if (nv || !D.on) go(); else { D.slot = $('vid'); D.place(); $('veil').classList.add('on'); HW.tm = setTimeout(go, 220); } } else { D.slot = $('vid'); D.place(); }
     HW.li = [...e.querySelectorAll('.stp li')]; HW.on1 = -1;
   }
-  ruleFoot();
+  ruleFoot(); fitV(e);
 }
+/* 横長の画面: 設定が 下に かくれないように、映像を 少しだけ 小さくする */
+function fitV(e) { const q = e.querySelector('.hwo'), v = e.querySelector('.vid'); if (!q || !v) return; e.style.setProperty('--vk', 1); const o = L.rport ? 0 : q.scrollHeight - q.clientHeight; if (o > 1) e.style.setProperty('--vk', Math.max(.6, 1 - (o + 2) / v.clientHeight).toFixed(3)); D.place(); }
 /* 下の段: だれが遊ぶか・準備・開始 */
 function ruleFoot() {
   if (!HW.on) return; const d = TW.GAMES[HW.i], h = isHost(), q = lookNow(), team = q.mode === 'team', sl = App.slots(), g = App.g || App.newG(), T = $('hwT'), F = $('hwF'); if (!F) return; const ok = k => sl[k] && sl[k].v === okv(HW.i);
-  const cp = HW.cup || (HW.fo && g.look && g.look.cup ? g.cup : null), duel = cp && cp.k === 'duel', face = k => { const m = sl[k]; return '<span class="pl' + (m && !m.host && N.online ? (ok(k) ? ' ok' : ' wt') : '') + (cp ? ' cp' : '') + '"><i>' + (m ? Mo.SP[m.sp].e : cp ? Mo.SP[cp.cs[k]].e : '🤖') + '</i><u>' + (m ? U.esc(m.nm) : cp ? U.esc(cp.cn[k]) : 'CPU') + '</u>' + (cp && cp.dn ? '<b class="cpt">' + cp.sc[k] + '</b>' : '') + '</span>'; }, show = h || HW.fo;
+  const cp = HW.cup || (HW.fo && g.look && g.look.cup ? g.cup : null), duel = cp && cp.k === 'duel', face = k => { const m = sl[k]; return '<span class="pl' + (m && party() ? (ok(k) ? ' ok' : ' wt') : '') + (cp ? ' cp' : '') + '"><i>' + (m ? Mo.SP[m.sp].e : cp ? Mo.SP[cp.cs[k]].e : '🤖') + '</i><u>' + (m ? U.esc(m.nm) : cp ? U.esc(cp.cn[k]) : 'CPU') + '</u>' + (cp && cp.dn ? '<b class="cpt">' + cp.sc[k] + '</b>' : '') + '</span>'; }, show = h || HW.fo;
   let t = ''; if (show) { if (team) t = '<div class="vs vsm">' + [0, 1].map(w => '<span class="tm" style="--tc:' + TW.TEAMC[w][0] + '">' + [0, 1, 2, 3].filter(k => g.tm[k] === w).map(face).join('') + '</span>').join('<b class="x2">対</b>') + (h && (!cp || (cp.m === 'team' && !cp.dn && !cp.i && !cp.sg)) ? '<button class="btn sm" id="bTm">入れかえ</button>' : '') + '</div>'; else if (N.online || cp) t = '<div class="vs vsm">' + [0, 1, 2, 3].filter(k => (sl[k] || q.lv >= 0) && (!duel || k === cp.a || k === cp.b)).map(k => '<span class="tm" style="--tc:' + TW.FFA[k] + '">' + face(k) + '</span>').join('') + '</div>'; }
   if (HW.kt !== t) { HW.kt = t; T.innerHTML = t; if ($('bTm')) $('bTm').onclick = () => { const n = PAIRS.findIndex(a => a.join() === g.tm.join()), ng = clone(g); ng.tm = PAIRS[(n + 1) % 3].slice(); App.g = ng; if (N.online) N.setG(ng); A.play('ui'); ruleFoot(); }; }
-  const nt = [0, 1, 2, 3].filter(k => sl[k] && !sl[k].me && !ok(k)).length, turn = d.orient === 'land' && L.touch && L.rport, me = ok(N.slot);
-  const f = (turn ? '<div class="turn' + (HW.cup ? ' tmini"><i></i>横向き' : '"><i></i>横向きで遊ぶよ') + '</div>' : '') + (h ? (HW.cup ? '<button class="btn sm" id="hQ">' + (L.rport || HW.cup.sg ? 'メニュー' : '大会メニュー') + '</button>' : N.online && sl.filter(Boolean).length > 1 ? '<p>' + (nt ? 'あと' + nt + '人が 読んでいます' : 'みんな 準備OK！') + '</p>' : turn ? '' : d.note ? '<p class="tip">' + d.note(q.opt) + '</p>' : '<p class="tip"><b>コツ</b>' + HW.tip + '</p>') + '<button class="btn red big" id="bGo">開始</button>' : HW.fo ? '<p>' + (me ? 'リーダーの「開始」を まっています' : '読んだら 押してね') + '</p><button class="btn ' + (me ? '' : 'red') + '" id="hO"' + (me ? ' disabled' : '') + '>' + (me ? 'OK！' : 'わかった！') + '</button>' : '<p>決めるのは リーダーです</p><button class="btn red" id="bVote">やりたい！</button>');
+  const pt = party() && show, w = pt ? waits() : [], me = pt && isOk(N.slot), turn = d.orient === 'land' && L.touch && L.rport, nm = w.filter(k => k !== N.slot).map(k => U.esc(N.mem[k].nm)).join('・');
+  /* だれかが 押すたびに ボタンを 作りなおすと、ちょうど押している指が 外れてしまう。まっている人の文だけ 書きかえる */ const say = pt ? '<p class="wt" id="hwW"></p>' : '', sw = !pt ? '' : (!w.length ? 'みんな 押したよ！' : me ? '<b>あと ' + w.length + '人</b>' + (L.rport ? 'まっています' : nm) : '<b>全員が 押すと 始まる</b>' + (!nm ? 'あとは あなただけ' : L.rport ? 'あと ' + w.length + '人' : 'まだ：' + nm)), go = '<button class="btn ' + (me ? '' : 'red ') + 'big" id="bGo"' + (me ? ' disabled' : '') + '>' + (me ? 'OK！' : '開始') + '</button>';
+  const f = (turn ? '<div class="turn' + (HW.cup || pt ? ' tmini"><i></i>横向き' : '"><i></i>横向きで遊ぶよ') + '</div>' : '') + (h ? (HW.cup ? '<button class="btn sm" id="hQ">' + (L.rport || HW.cup.sg || pt ? 'メニュー' : '大会メニュー') + '</button>' : '') + (say || (HW.cup || turn ? '' : d.note ? '<p class="tip">' + d.note(q.opt) + '</p>' : '<p class="tip"><b>コツ</b>' + HW.tip + '</p>')) + go : HW.fo ? say + go : '<p>決めるのは リーダーです</p><button class="btn red" id="bVote">やりたい！</button>');
   if (HW.kf !== f + HW.key) {
     HW.kf = f + HW.key; F.innerHTML = f; const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; }; on('hQ', () => { A.play('ui'); if (HW.cup && HW.cup.sg) App.sugoMenu(); else App.cupMenu(); });
-    on('bGo', () => { if (q.mode === 'ffa' && q.lv < 0 && sl.filter(Boolean).length < 2) { A.play('ng'); App.toast('CPUなしは2人からです。CPUを入れるか、友だちをさそってね'); return; } A.unlock(); A.play('ok'); const c = HW.cup; App.closeRule(true); App.start(d.id, q.mode, q.lv, q.opt, c); });
-    on('hO', () => { A.unlock(); A.play('ok'); N.setMine({ v: okv(HW.i) }); if (N.mem[N.slot]) N.mem[N.slot].v = okv(HW.i); ruleFoot(); }); on('bVote', () => { A.play('ok'); N.setMine({ v: d.flow ? 100 + Math.max(0, App.mpOf(d)) : d.card ? VCD + TW.CARDS.indexOf(d) : HW.i }); N.emote(1); App.closeRule(); App.toast('「' + (d.flow ? d.maps[Math.max(0, App.mpOf(d))] : d.n) + '」をやりたい、と伝えました'); });
+    on('bGo', () => { if (h && d.flow !== 2 && q.mode === 'ffa' && q.lv < 0 && sl.filter(Boolean).length < 2) { A.play('ng'); App.toast('CPUなしは2人からです。CPUを入れるか、友だちをさそってね'); return; } A.unlock(); A.play('ok'); if (pt) { mark(okv(HW.i)); ruleFoot(); } else ruleGo(); });
+    on('bVote', () => { A.play('ok'); N.setMine({ v: d.flow ? (d.flow === 2 ? 150 : 100) + Math.max(0, App.mpOf(d)) : d.card ? VCD + TW.CARDS.indexOf(d) : HW.i }); N.emote(1); App.closeRule(); App.toast('「' + (d.flow ? d.maps[Math.max(0, App.mpOf(d))] : d.n) + '」をやりたい、と伝えました'); });
   }
+  if (pt) { const e = $('hwW'); if (e && e.innerHTML !== sw && HW.sw !== sw + HW.kf) { HW.sw = sw + HW.kf; e.innerHTML = sw; } }
+  /* 全員が 押した: リーダーの端末が 始める */ if (h && pt && !w.length && !HW.gt) HW.gt = setTimeout(() => { HW.gt = 0; if (HW.on && isHost() && party() && !waits().length) ruleGo(); }, 500);
 }
+App.ruleDraw = () => { if (HW.on) ruleDraw(); };
+function ruleGo() { const d = TW.GAMES[HW.i], q = lookNow(), c = HW.cup; App.closeRule(true); App.start(d.id, q.mode, q.lv, q.opt, c); }
 /* ルールの文を、映像に合わせて順番に光らせる */
 function ruleTick(dt) { HW.t += dt; const n = HW.li ? HW.li.length : 0; if (!n) return; const k = Math.floor(HW.t / 3.4) % n; if (k !== HW.on1) { HW.on1 = k; HW.li.forEach((e, i) => e.classList.toggle('on', i === k)); } }
 D.onLoop = () => { HW.t = 0; };
@@ -147,11 +164,11 @@ D.onLoop = () => { HW.t = 0; };
  *         sc: 1人ずつの合計点, w: 1位の回数, m: ぜんぶ個人'ffa' / ぜんぶ2対2'team' / ごちゃまぜ'mix', lv, cn・cs: CPUの名前と動物 } */
 const PAIRS = [[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]], CUPC = { cols: ['#ffc21a', '#e5352d'] }, CUPM = { ffa: 'ぜんぶ個人戦', team: 'ぜんぶ2対2', mix: 'ごちゃまぜ' };
 const CUPR = { ffa: ['1位4点・2位2点・3位1点', '合計が いちばん多い人が 総合優勝'], team: ['勝ったチームに3点、負けても1点', '合計が 多いチームが 総合優勝'], mix: ['個人戦と2対2が <b>ゲームごとに変わる</b>。組む相手も変わる', '点は1人ずつ。合計が いちばん多い人が 総合優勝'] };
-const CUPT = { boss: 1, smash: .8, kart: .5, bowl: .5, fish: .5, dango: .5, fps: 1.1, asure: .35, robo: 1, ball: 1, river: 1, cook: .8, pillow: .65, egg: .65, nise: .35, race: .35, quiz: .4, daru: .4, choux: .4, flag: .4, golf: .4 }; /* 2対2に向いているほど大きい */
+const CUPT = { sima: 1, gobyo: .6, soccar: 1.3, toride: .8, hen: .7, kan: .9, fue: .5, taka: .7, kyo: .9, kei: 1, jin: .8, shiro: .8, pin: .45, isu: .55, haya: .6, saba: .6, mochi: .45, homer: .5, hane: 1, crane: .6, boss: 1, smash: .8, kart: .5, bowl: .5, fish: .5, dango: .5, fps: 1.1, asure: .35, robo: 1, ball: 1, river: 1, cook: .8, pillow: .65, egg: .65, nise: .35, race: .35, quiz: .4, daru: .4, choux: .4, flag: .4, golf: .4 }; /* 2対2に向いているほど大きい */
 const cupMode = c => c.ms && c.ms[c.i] === 't' ? 'team' : 'ffa', cupMin = n => Math.max(5, Math.round(n * 1.72));
 App.cupS = Object.assign({ n: 5, m: 'ffa', lv: 1 }, U.store.get('cup', {}));
 App.cupModal = () => {
-  const S = App.cupS, all = TW.GAMES.length, NS = [3, 5, 10, 15, 20].filter(n => n < all).concat(99), n = S.n >= all ? all : S.n;
+  const S = App.cupS, all = TW.GAMES.length, NS = [3, 5, 10, 15], n = S.n >= all ? all : S.n; for (let k = 20; k < all; k += 10) NS.push(k); /* 20から先は 10ごと。種目がふえれば 50、60…も かってに出る */ NS.push(99);
   const m = App.modal(awn(CUPC) + X + '<div class="in" style="--c1:#ffc21a"><h3>おまかせ大会</h3><ul class="rules"><li>くじ引きで屋台が決まり、続けて遊びます</li>' + CUPR[S.m].map(t => '<li>' + t + '</li>').join('') + '</ul><div class="opt cupo"><span>あそび方</span>' + seg('m', Object.entries(CUPM), S.m) + '<span>種目の数</span>' + seg('n', NS.map(k => [k, k > 90 ? 'ぜんぶ' : k]), S.n) + '<span>CPU</span>' + seg('lv', LV.map((t, k) => [k, t]), S.lv) + '</div></div><div class="foot"><p><b>' + n + '種目</b>で 約' + cupMin(n) + '分' + (n > 9 ? '<br>とちゅうで終わりにもできます' : '') + '</p><button class="btn red" id="bGo">大会をはじめる</button></div>');
   m.querySelectorAll('.seg button').forEach(b => { b.onclick = () => { const k = b.parentNode.dataset.k; S[k] = k === 'm' ? b.dataset.v : +b.dataset.v; U.store.set('cup', S); A.play('ui'); App.cupModal(); }; });
   $('bGo').onclick = () => { A.unlock(); A.play('ok'); App.closeModal(); App.cupNext(App.cupDraw(S.m, S.n, S.lv)); };
@@ -179,6 +196,7 @@ App.cupMenu = () => {
 
 /* ---------- 種目をはじめる(リーダーの端末だけが呼ぶ) ---------- */
 App.start = (id, mode, lv, opt, cup) => {
+  if (id === 'dan') { App.danStart({ f: opt && opt.f, mp: opt && opt.mp !== undefined ? +opt.mp : Math.max(0, App.mpOf(TW.GAMES.dan)) }, lv); return; }
   if (id === 'sugo') { App.sugoStart(opt || {}, lv, opt && opt.mp !== undefined ? +opt.mp : App.mpOf(TW.GAMES.sugo)); return; }
   const g = clone(App.g || App.newG()), d = TW.GAMES[id], sl = App.slots(), cn = U.rng(Math.random() * 1e9).shuffle(TW.CPUN.slice()), used = sl.filter(Boolean).map(m => m.sp), cs = cup && cup.cs, sps = U.rng(Math.random() * 1e9).shuffle(Mo.all().filter(k => !used.includes(k) && !(cs && cs.includes(k))));
   g.n = (g.n || 0) + 1; g.st = 'play'; g.id = id; g.mode = mode; g.lv = Math.max(0, lv); g.seed = Math.floor(Math.random() * 1e9); g.opt = d.pack ? d.pack(opt || {}) : {}; g.cup = cup || null;
@@ -210,13 +228,14 @@ App.hideCard = () => { $('card').hidden = true; $('card').innerHTML = ''; };
 
 /* ---------- 結果 ---------- */
 App.matchEnd = m => {
-  if (m.def.flow) { App.sugoOut(m); return; }
+  if (m.def.flow) { if (m.def.flow === 2) App.danOut(m); else App.sugoOut(m); return; }
   const g = clone(App.g), r = TW.rank(m.cfg, m.W.ov.v, m.W.ov.T); if (g.st !== 'play' || g.n !== m.cfg.n) return; if (g.cup && g.cup.sg && g.sg) { App.sugoPay(g, m, r); return; }
   for (let s = 0; s < 4; s++) { if (!m.cfg.pl[s]) continue; const id = N.online ? (N.mem[s] ? N.mem[s].sid : 'cpu') : s ? 'cpu' : 'me'; if (g.ts[s] !== id) { g.ts[s] = id; g.tot[s] = 0; } g.tot[s] += r.pts[s]; if (g.cup) { g.cup.sc[s] += r.pts[s]; if (r.rank[s] === 0) g.cup.w[s]++; } const w = m.who(s); g.pl[s].nm = w.nm; g.pl[s].sp = w.sp; }
   if (g.cup) g.cup.dn++; g.st = 'result'; g.res = { rank: r.rank, pts: r.pts, v: m.W.ov.v, tie: r.tie, team: r.team, nt: m.W.ov.nt, ex: m.extra ? m.extra() : null }; App.setG(g);
 };
 App.toLobby = () => { const g = clone(App.g); if (g.cup && g.cup.m === 'mix') g.tm = PAIRS[0].slice(); g.st = 'lobby'; g.cup = null; g.res = null; g.look = null; if (g.sg) { g.sg = null; g.tm = PAIRS[0].slice(); } App.setG(g); if (N.online) N.setMine({ v: -1 }); };
 function result(g) {
+  if (TW.GAMES[g.id].res) { TW.GAMES[g.id].res(g); return; }
   const r = g.res, d = TW.GAMES[g.id], sl = [0, 1, 2, 3].filter(k => g.pl[k]).sort((a, b) => r.rank[a] - r.rank[b]), w = sl.filter(k => r.rank[k] === 0), h = isHost(), sg = r.sg && g.cup, sf = r.fin === 2, cup = sg ? null : g.cup, lastCup = cup && cup.i >= cup.l.length - 1;
   const ttl = d.coop ? r.nt : sf ? (r.tie ? '優勝は引き分け！' : g.pl[w[0]].nm + ' の 優勝！') : r.fin ? (r.tie ? '総合優勝は引き分け！' : g.mode === 'team' ? TW.TEAMN[g.tm[w[0]]] + 'が総合優勝！' : g.pl[w[0]].nm + ' が総合優勝！') : r.tie ? '引き分け！' : g.mode === 'team' ? TW.TEAMN[g.tm[w[0]]] + 'の勝ち！' : g.pl[w[0]].nm + ' の勝ち！';
   const unit = v => sf ? v + '枚' : r.fin ? v + 'pt' : d.score ? d.score(v, g.mode === 'team') : v + '点';
@@ -233,7 +252,7 @@ function result(g) {
 /* 設定の画面は js/ctl.js */
 App.quality = q => { R.quality = q; U.store.set('q', q); R.scale = q === 'lo' ? .9 : Math.min(window.devicePixelRatio || 1, q === 'hi' ? 2.5 : 2); R.maxScale = Math.min(window.devicePixelRatio || 1, 2); R.setShadowSize(q === 'lo' ? 512 : q === 'hi' ? 2048 : L.touch ? 1024 : 2048); R.resize(); };
 App.menu = () => {
-  const g = M.cur; if (!g) return; if (!N.online) { App.paused = App.paused || N.now(); I.block = true; } if (g.def.flow) { App.sugoMenu(); return; } const d = g.def, h = isHost();
+  const g = M.cur; if (!g) return; if (!N.online) { App.paused = App.paused || N.now(); I.block = true; } if (g.def.flow) { if (g.def.menu) g.def.menu(); else App.sugoMenu(); return; } const d = g.def, h = isHost();
   App.modal(awn(d) + '<div class="in" style="--c1:' + d.cols[0] + '"><h3>' + d.n + '</h3><ul class="rules">' + [howOf(d, g.cfg.opt).w[g.team ? 1 : 0]].concat(howOf(d, g.cfg.opt).s.map(r => g.team && r[2] ? r[2] : r[1])).map(t => '<li>' + t + '</li>').join('') + '</ul><div class="mbtn"><button class="btn red" id="mC">つづける</button><button class="btn" id="mS">設定</button>' + (h ? g.cfg.cup ? '<button class="btn" id="mU">' + (g.cfg.cup.sg ? 'すごろくの メニュー' : '大会メニュー') + '</button>' : '<button class="btn" id="mL">' + (d.card ? 'やめて ロビーへ' : 'この種目をやめて屋台へ') + '</button>' : '') + (N.online ? '<button class="btn" id="mQ">パーティーをぬける</button>' : '') + '</div></div>');
   $('mC').onclick = App.closeModal; $('mS').onclick = () => { App.setBack = App.menu; App.settings(); }; if ($('mL')) $('mL').onclick = () => { App.closeModal(); App.toLobby(); }; if ($('mU')) $('mU').onclick = () => { A.play('ui'); if (g.cfg.cup.sg) App.sugoMenu(); else App.cupMenu(); }; if ($('mQ')) $('mQ').onclick = () => { App.closeModal(); quit(); };
 };

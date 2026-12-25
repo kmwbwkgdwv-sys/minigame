@@ -1,0 +1,21 @@
+/* 島で最後の1人 の 画面の文字と 地図(もとは style.css の .fp) */
+.fp.sm .mp{position:absolute;left:calc(var(--sl) + 1rem);top:calc(var(--st) + 9.4rem);width:12.6rem;height:10.5rem;border-radius:1.1rem;border:.2rem solid rgba(255,255,255,.8);box-shadow:0 .3rem .8rem rgba(20,10,50,.35);pointer-events:auto;touch-action:none}
+.fp.sm .lf{position:absolute;left:calc(var(--sl) + 1rem);top:calc(var(--st) + 6.2rem)}
+.fp.sm .lf span{display:inline-block;background:rgba(28,20,60,.66);color:#fff;font-size:1.25rem;font-weight:700;border-radius:1.2rem;padding:.2rem 1.1rem .3rem;white-space:nowrap}.fp.sm .lf b{font-family:var(--disp);font-size:1.85rem;color:#ffd23f}
+.fp.sm .bm{position:absolute;left:50%;top:calc(var(--st) + 5.4rem);bottom:calc(var(--sb) + 1rem);height:calc(100% - var(--st) - var(--sb) - 6.4rem);aspect-ratio:1;transform:translateX(-50%);display:none;border-radius:1.4rem;border:.3rem solid rgba(255,255,255,.9);box-shadow:0 .6rem 2rem rgba(10,5,40,.6);pointer-events:auto;touch-action:none;z-index:3}
+.fp.sm .bm.on{display:block}
+.port .fp.sm .bm{height:auto;width:calc(100% - 2rem);bottom:auto;top:calc(var(--st) + 14rem)}
+.fp.sm .oz{position:absolute;inset:0;opacity:0;transition:opacity .3s;background:radial-gradient(ellipse at 50% 50%,transparent 40%,rgba(120,40,200,.6) 100%)}.fp.sm .oz.on{opacity:1;animation:fpv 1s ease-in-out infinite alternate}
+.fp.sm.fly .xh,.fp.sm.fly .fpb,.fp.sm.spc .xh,.fp.sm.spc .fpb,.fp.sm.spc .arc,.fp.sm.spc .vg{opacity:0}
+.fp.sm .ar{display:none;height:.5rem;border-radius:.4rem;background:rgba(255,255,255,.2);overflow:hidden;margin-bottom:.22rem}.fp.sm .ar.on{display:block}.fp.sm .ar i{background:#5fc8ff}
+.fp.sm .amm{border-bottom:.28rem solid var(--rc,#f2ece0)}
+.fp.sm .gp{position:absolute;left:50%;bottom:calc(var(--sb) + 6.4rem);transform:translateX(-50%);display:none;align-items:center;gap:.6rem;background:rgba(28,20,60,.78);color:#fff;border-radius:1.2rem;border:.2rem solid var(--rc,#fff);padding:.35rem 1.2rem .45rem;white-space:nowrap}.fp.sm .gp.on{display:flex}.fp.sm .gp i{font-style:normal;font-size:1.8rem}.fp.sm .gp b{font-family:var(--disp);font-size:1.5rem;color:var(--rc,#fff)}.fp.sm .gp span{font-size:1.1rem;opacity:.9}
+.land.touch .fp.sm .gp{left:calc(50% - 4.2rem)}.port .fp.sm .gp{bottom:calc(var(--sb) + 30.6rem)}.port.mouse .fp.sm .gp{bottom:calc(var(--sb) + 6.4rem)}
+.fp.sm .wt{position:absolute;left:50%;bottom:calc(var(--sb) + 6rem);transform:translateX(-50%);display:none;align-items:center;gap:.8rem;background:rgba(28,20,60,.72);color:#fff;border-radius:1.6rem;padding:.4rem 1.6rem .5rem;white-space:nowrap}.fp.sm .wt.on{display:flex}.fp.sm .wt small{font-size:1.15rem;font-weight:700;opacity:.85}.fp.sm .wt b{font-family:var(--disp);font-size:1.7rem}
+#fpR.get{background:rgba(47,174,92,.86);animation:smg .7s ease-in-out infinite alternate}@keyframes smg{to{filter:brightness(1.25)}}
+#timer.sz{font-size:1.9rem}#timer.sz.hot{background:#8a5cff;color:#fff}
+.port .fp.sm .lf{top:calc(var(--st) + 11.2rem)}.port .fp.sm .mp{top:calc(var(--st) + 14.4rem);width:11.4rem;height:9.5rem}
+#stage.demo .fp.sm .mp{top:9.4rem}#stage.demo .fp.sm .lf{top:6.2rem}
+
+/* 1対1を 見ている人: 「つぎの人」の ボタンと かさなるので 左へ */
+#hud.spec.smx::after{right:calc(var(--sr) + 13.5rem)}

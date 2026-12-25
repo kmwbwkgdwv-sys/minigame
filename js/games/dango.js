@@ -32,7 +32,7 @@ const run = D.run = b => { let k = 0, p = 0, at = 0; settle(b); for (let f; (f =
 class Dango extends TW.Game {
   init() {
     const o = this.cfg.opt || {}, M = this.map, sd = this.cfg.seed % 99991; this.dur = [90, 120, 180][o.t === undefined ? 1 : +o.t] || 120; this.nc = cl((o.c === undefined ? 4 : +o.c || 4) + (M.nc || 0), 3, 5); this.sp = ([.65, 1, 1.5][o.v === undefined ? 1 : +o.v] || 1) * (M.sp || 1); this.env = K.env(M.th); this.snap = 1e9; this.sd = sd; this.sq = {};
-    for (const s of this.slots) { const a = this.A[s]; Object.assign(a, { x: 0, z: 0, y: 0, dir: 0, bd: new Array(N).fill(0), dy: new Float32Array(N), k: -1, ph: 0, tm: 0, px: SX, py: 11, r: 0, c: [1, 1], g: 0, ch: 0, at: 0, pp: 0, lk: 0, lkn: 0, fT: .1, ko: 0, mx: 0, hx: 0, hd: 0, jy: 0, sq: 0, wob: 0 }); if (M.j0) { const r = U.rng(sd + 5); for (let y = 0; y < M.j0; y++) { const h = r.int(0, NW - 1); for (let x = 0; x < NW; x++) if (x !== h) a.bd[x + y * NW] = 9; } settle(a.bd); } }
+    for (const s of this.slots) { const a = this.A[s]; Object.assign(a, { x: 0, z: 0, y: 0, dir: 0, bd: new Array(N).fill(0), dy: new Float32Array(N), k: -1, ph: 0, tm: 0, px: SX, py: 11, r: 0, c: [1, 1], g: 0, ch: 0, at: 0, pp: 0, lk: 0, lkn: 0, fT: .1, ko: 0, mx: 0, hx: 0, hd: 0, jy: 0, sq: 0, wob: 0 }); if (M.j0) { const r = U.rng(sd + 5); for (let y = 0; y < M.j0; y++) { const h = r.int(NW); for (let x = 0; x < NW; x++) if (x !== h) a.bd[x + y * NW] = 9; } settle(a.bd); } }
     this.fly = []; this.dg = null; this.nrain = M.rain || 0; if (!this.demo) I.onPtr = (k, p, e) => this.ptr(k, p, e); this.build();
   }
   dispose() { if (!this.demo) I.onPtr = null; if (this.unb) this.unb(); }
