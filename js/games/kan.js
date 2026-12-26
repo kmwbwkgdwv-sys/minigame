@@ -12,7 +12,7 @@ class Kan extends HD {
   enter(a) { super.enter(a); Object.assign(a, { see: {}, camp: 0, cap: false, fz: 0 }); }
   reset() { this.npcHome(); const W = this.W; W.can = [this.C[0], this.C[1], 0, -1, 0, 0, 0]; W.mk = [0, 0, 0, 0]; }
   frozen(a, oni) { return super.frozen(a, oni) || a.fz > 0; }
-  speed(a, oni) { const c = this.W.can; return super.speed(a) * (oni ? 1.04 : 1) * (c[2] === 2 && c[3] === a.s ? .92 : 1); }
+  speed(a, oni) { const c = this.W.can; return super.speed(a, oni) * (c[2] === 2 && c[3] === a.s ? .92 : 1); }
   pre(a, inp, h) { a.fz -= h; const W = this.W; if (W.out[a.s] && !this.oni(a.s)) { if (!a.cap) { a.cap = true; a.cr = false; a.in = -1; const n = this.hiders().indexOf(a.s), an = n * 2.1; this.place(a, this.pen[0] + Math.sin(an) * .8, this.pen[1] + Math.cos(an) * .8, 0, an); } this.move(a, W.rd.p === 1 ? inp : TW.NOIN, h, true, { sp: 2.6 }); const X = a.x - this.pen[0], Z = a.z - this.pen[1], d = Math.hypot(X, Z); if (d > PR - .4) { a.x = this.pen[0] + X / d * (PR - .4); a.z = this.pen[1] + Z / d * (PR - .4); } return true; } a.cap = false; this.spotPre(a, h); return false; }
   on_ck(s, [i]) { this.spotCk(s, i); }
   caught(k, by) { this.on_fd(by, [k]); }

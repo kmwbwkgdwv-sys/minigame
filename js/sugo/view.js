@@ -17,7 +17,7 @@ Object.assign(cp, {
     bd.N.forEach(n => { if (/^[$Kks]$/.test(n.k)) this.side[n.i] = SG.side(bd, n); });
     H.ui('<div id="sg"><div class="sg-ttl"></div><div class="sg-tot"></div><div class="sg-low"><div class="sg-msg"></div><div class="sg-pan"></div></div><div class="sg-cho"></div><button class="sg-r" id="sgMap" aria-label="マップ">🗺️</button><button class="sg-r" id="sgEm" aria-label="スタンプ">💬</button><div class="sg-em"></div></div>');
     const r = this.root = $('sg'); this.uT = r.querySelector('.sg-ttl'); this.uN = r.querySelector('.sg-tot'); this.uM = r.querySelector('.sg-msg'); this.uP = r.querySelector('.sg-pan'); this.uE = r.querySelector('.sg-em'); this.uC = r.querySelector('.sg-cho');
-    $('sgMap').onclick = () => { A.play('ui'); this.mapT(); }; $('sgEm').hidden = !this.onl; $('sgEm').onclick = () => { A.play('ui'); this.stamps(); };
+    $('sgMap').onclick = () => { A.play('ui'); this.mapT(); }; $('sgEm').hidden = !this.onl; $('sgEm').onclick = () => { if (TW.Chat) { TW.Chat.open(); return; } A.play('ui'); this.stamps(); };
     this.chipInit(); this.I0 = I.block; I.onKey = c => this.key(c); I.onTap = p => this.tap(p); I.onPtr = (k, p, e) => this.mptr(k, p, e); this.whl = e => { if (this.mapOn) { this.mzoom(e.deltaY < 0 ? 1.18 : 1 / 1.18); e.preventDefault(); } }; window.addEventListener('wheel', this.whl, { passive: false }); I.set('none');
     if (!this.demo) A.music(this.B.ls ? 'sgl' : bd.d.bgm);
   },
@@ -97,7 +97,7 @@ Object.assign(cp, {
   },
   /* ---------- スタンプ ---------- */
   stamps() { const S = TW.App.STAMPS, e = this.uE; if (e.innerHTML) { e.innerHTML = ''; return; } e.innerHTML = S.map((t, i) => '<button data-i="' + i + '">' + t + '</button>').join(''); e.querySelectorAll('button').forEach(b => { b.onclick = () => { A.play('ui'); N.emote(+b.dataset.i + 1); e.innerHTML = ''; }; }); },
-  bub(s, t) { if (!this.vp[s]) return; if (this.bubs[s]) this.bubs[s].e.remove(); const e = document.createElement('div'); e.className = 'bub'; e.textContent = t; $('labels').appendChild(e); const b = this.bubs[s] = { e, t: 2.2 }; setTimeout(() => { e.remove(); if (this.bubs[s] === b) this.bubs[s] = 0; }, 2200); },
+  bub(s, t, ms = 2200) { if (!this.vp[s]) return; if (this.bubs[s]) this.bubs[s].e.remove(); const e = document.createElement('div'); e.className = 'bub'; e.textContent = t; $('labels').appendChild(e); e.style.animationDuration = ms + 'ms'; const b = this.bubs[s] = { e, t: ms / 1000 }; setTimeout(() => { e.remove(); if (this.bubs[s] === b) this.bubs[s] = 0; }, ms); },
 
   /* ---------- アイテムの窓(自分だけに見える) ---------- */
   items() {

@@ -39,11 +39,11 @@ IS.view = D => {
   return { D, pal, C, G, B, sea, dyn: D.fx.filter(f => f.dy) };
 };
 IS.free = V => { if (!V) return; const f = R.freeStatic; f(V.sea); V.C.forEach(c => { f(c.st); f(c.s2); c.rf.forEach(q => f(q.st)); }); V.G.forEach(g => f(g.st)); V.B.forEach(b => { f(b.st); f(b.t); }); };
-/* カメラに映る まとまりだけ かく。ins=いる家(屋根を かかない) far=霧で見えなくなる遠さ sh=影の [x,y,z,半径] */
-IS.draw = (V, cam, sh, ins, far) => {
+/* カメラに映る まとまりだけ かく。far=霧で見えなくなる遠さ sh=影の [x,y,z,半径] */
+IS.draw = (V, cam, sh, far) => {
   const e = cam.eye, a = cam.at, l = Math.hypot(a[0] - e[0], a[1] - e[1], a[2] - e[2]) || 1, f = [(a[0] - e[0]) / l, (a[1] - e[1]) / l, (a[2] - e[2]) / l], q = Math.hypot(f[0], f[2]) || 1, r = [-f[2] / q, f[0] / q], tv = Math.tan(cam.fov * PI / 360), H1 = tv * R.w / R.h, u = [-f[1] * f[0] / q, q, -f[1] * f[2] / q], up = Math.max(0, e[1] - V.D.H(e[0], e[2]) - 12);
   const vis = c => { const x = c.x - e[0], y = (c.y || 0) + 2 - e[1], z = c.z - e[2], d = x * f[0] + y * f[1] + z * f[2], s = Math.abs(x * r[0] + z * r[1]), k = c.h * .8 + 2; if (d < -k || Math.hypot(x, z) > far + k) return false; if (s > Math.max(0, d + k * .5) * H1 + k) return false; return Math.abs(x * u[0] + y * u[1] + z * u[2]) < Math.max(0, d + k * .5) * tv + k + 7; }, dist = c => Math.max(Math.abs(c.x - e[0]), Math.abs(c.z - e[2])) - c.h / 2 + up, inS = c => sh && Math.max(Math.abs(c.x - sh[0]), Math.abs(c.z - sh[2])) < sh[3] + c.h * .5 + 3;
   R.tr = V.pal.tr; let n = 0; R.drawStatic(V.sea, true);
-  for (const b of V.B) { const v = vis(b), s = inS(b); if (!v && !s) continue; if (b.t && v) { R.drawStatic(b.t, true); n++; } if (!b.G.length) continue; if (dist(b) > 34 && !s) { R.drawStatic(b.st, true, 0); n++; continue; } for (const g of b.G) { const gv = vis(g), gs = inS(g); if (!gv && !gs) continue; if (dist(g) > 24 && !gs) { R.drawStatic(g.st, true, dist(g) > 40 ? 1 : 0); n++; continue; } for (const c of g.C) { const cs = inS(c); if (!cs && !vis(c)) continue; const fr = dist(c) > 20; R.drawStatic(fr ? c.s2 : c.st, !cs, 0); n++; for (const h of c.rf) if (h.i !== ins) R.drawStatic(h.st, !cs, 0); } } } return n;
+  for (const b of V.B) { const v = vis(b), s = inS(b); if (!v && !s) continue; if (b.t && v) { R.drawStatic(b.t, true); n++; } if (!b.G.length) continue; if (dist(b) > 34 && !s) { R.drawStatic(b.st, true, 0); n++; continue; } for (const g of b.G) { const gv = vis(g), gs = inS(g); if (!gv && !gs) continue; if (dist(g) > 24 && !gs) { R.drawStatic(g.st, true, dist(g) > 40 ? 1 : 0); n++; continue; } for (const c of g.C) { const cs = inS(c); if (!cs && !vis(c)) continue; const fr = dist(c) > 20; R.drawStatic(fr ? c.s2 : c.st, !cs, 0); n++; for (const h of c.rf) R.drawStatic(h.st, !cs, 0); } } } return n;
 };
 })();

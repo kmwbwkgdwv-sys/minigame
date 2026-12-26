@@ -50,7 +50,7 @@ Nisee.PH = {
   tell: { on(g) { A.play('taiko'); if (g.G.fk === g.me && g.in) H.vib(60); }, t: 4.6, out: (g, d, s) => g.nx1(s) },
   one: {
     strict: 1, lim: (g, d) => d.T + 1.2, t: (g, d) => d.c ? d.dT + 1.1 : 1e6, on(g, d, s) { if (g.mine() && !d.c) A.play('turn'); else A.play('use'); }, think: 1e6, cpu: () => null, over: (g, d, s) => { const r = g.rx[s], t = r && r.g === g.gen && Pen.dec(r.s)[0]; return ['ok', t ? Pen.encL([{ c: g.inkOf(s), w: 1, p: t.p.slice(0, 200) }]).slice(0, MAXL * 2) : g.one2(s)]; },
-    step(g, d) { if (!d.c && !g.hum(g.W.s)) { d.c = g.one2(g.W.s); d.dT = 1.1 + d.c.length / 260; g.W.pt = U.q(g.simT); } return false; },
+    step(g, d) { if (!d.c && !g.hum(g.W.s) && !g.away1(g.W.s, 1)) { d.c = g.one2(g.W.s); d.dT = 1.1 + d.c.length / 260; g.W.pt = U.q(g.simT); } return false; },
     act(g, s, k, v, d) { if (k !== 'ok' || typeof v !== 'string' || v[0] !== '!' || s !== g.W.s) return; g.G.ln.push([s, v.slice(0, MAXL * 2), g.hum(s) ? 0 : 1]); g.nx2(); }, out(g, d, s) { g.G.ln.push([s, d.c, 1]); g.nx2(); }, demoBtn: () => ''
   },
   look: { on: () => A.play('fan'), t: 3, out: g => g.go('vt', g.slots[0], { v: [], ok: g.slots.slice(), T: 45 }) },

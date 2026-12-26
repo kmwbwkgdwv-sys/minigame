@@ -8,7 +8,8 @@
 (function () {
 'use strict';
 const TW = window.TW, { U, R, Mo, FX, HUD: H, Audio: A, Input: I, Layout: L } = TW, WD = TW.Wide, at = R.at, cl = U.clamp, PI = Math.PI, TAU = U.TAU, NO = TW.NOIN, W1 = '#ffffff', N0 = { r: 0 };
-const SP = 5.2, DSP = 8.3, DTM = 1.05, DCD = 6;
+/* 足の速さ。逃げる人は 鬼より おそい。ダッシュを ぜんぶ 使っても 平らな所では 追いつかれる(ならすと 逃げ 5.1 / 鬼 6.4)。にげきるには かくれる・まがる・見えなくなる */
+const SP = 5.2, OSP = 5.9, RSP = 4.9, DK = [1.42, 1.5], DTM = [.85, 1.05], DCD = [8, 6];
 const AB = (() => { let s = ''; for (let i = 35; i < 127; i++) if (i !== 92) s += String.fromCharCode(i); return s; })(), NB = AB.length, e2 = v => { const n = cl(Math.round(v * (NB * NB - 1)), 0, NB * NB - 1); return AB[Math.floor(n / NB)] + AB[n % NB]; }, d2 = (s, i) => (AB.indexOf(s[i]) * NB + AB.indexOf(s[i + 1])) / (NB * NB - 1);
 
 class Hide extends WD.Game {
@@ -41,14 +42,15 @@ class Hide extends WD.Game {
     const W = this.W, q = W.rd; if (a.rn !== q.n) this.enter(a); a.ds -= h; a.dc -= h; a.cd -= h; a.cd2 -= h; if (a.dz > 0) a.dz -= h; if (!live) { this.move(a, NO, h, false); return; }
     if (this.pre && this.pre(a, inp, h)) return; const oni = this.oni(a.s), fz = this.frozen(a, oni);
     if (a.in >= 0) { const s = this.wd.spots[a.in]; a.x = s.x; a.z = s.z; a.y = 0; a.vx = a.vy = a.vz = a.wx = a.wz = 0; a.go = false; if (!fz) this.inside1(a, inp, h, s); return; }
-    if (inp.bp && !fz && this.canCr) a.cr = !a.cr; const sp = this.speed(a, oni) * (a.ds > 0 ? DSP / SP : 1); this.move(a, fz || a.dz > 0 || a.rm > 0 ? NO : inp, h, !fz && a.dz <= 0 && a.rm <= 0, { sp, nj: a.nj }); this.bump(a); if (!fz && a.dz <= 0) this.act1(a, inp, h, oni);
+    if (inp.bp && !fz && this.canCr) a.cr = !a.cr; const sp = this.speed(a, oni) * (a.ds > 0 ? DK[oni || this.chase === false ? 1 : 0] : 1); this.move(a, fz || a.dz > 0 || a.rm > 0 ? NO : inp, h, !fz && a.dz <= 0 && a.rm <= 0, { sp, nj: a.nj }); this.bump(a); if (!fz && a.dz <= 0) this.act1(a, inp, h, oni);
   }
   frozen(a, oni) { const p = this.W.rd.p; return p === 2 || (p === 0 && oni); }
-  speed(a) { return this.W.o[a.s] === 'b' ? SP * [.86, .94, 1][this.lv < 0 ? 1 : this.lv] : SP; }
+  /* chase=false の種目(宝かくし)は みんな 同じ速さ */
+  speed(a, oni) { return (this.chase === false ? SP : oni ? OSP : RSP) * (this.W.o[a.s] === 'b' ? (oni ? [.92, .97, 1] : [.86, .94, 1])[this.lv < 0 ? 1 : this.lv] : 1); }
   act1() {} inside1(a, inp) { if (inp.ap || inp.cp || Math.hypot(inp.x, inp.y) > .9) this.leave(a); }
   /* ダッシュ */
-  dash(a) { if (a.dc > 0) return false; a.ds = DTM; a.dc = DCD; a.cr = false; this.emit(a.s, 'ds'); return true; }
-  on_ds(s) { const a = this.A[s]; if (!a.mine) a.ds = DTM; this.sfx(a.x, a.z, 'dash', .8, 16); FX.smoke(a.x, a.y + .1, a.z, 4, W1, .4); }
+  dash(a) { if (a.dc > 0) return false; const k = this.oni(a.s) || this.chase === false ? 1 : 0; a.ds = DTM[k]; a.dc = DCD[k]; a.cr = false; this.emit(a.s, 'ds'); return true; }
+  on_ds(s) { const a = this.A[s]; if (!a.mine) a.ds = DTM[this.oni(s) || this.chase === false ? 1 : 0]; this.sfx(a.x, a.z, 'dash', .8, 16); FX.smoke(a.x, a.y + .1, a.z, 4, W1, .4); }
   /* 人や へんしんした物に ぶつかる */
   bump(a) { for (const s of this.slots) { const b = this.A[s]; if (b === a || b.in >= 0 || Math.abs(b.y - a.y) > 1.2 || this.ghosty(b) || this.ghosty(a)) continue; const X = a.x - b.x, Z = a.z - b.z, d = Math.hypot(X, Z), pr = b.k >= 0, m = pr ? .36 + this.prK(b.k).r : .68; if (d < m && d > .01) { const p = (m - d) * (pr ? 1 : .5); a.x += X / d * p; a.z += Z / d * p; } } }
   ghosty(a) { return !!this.W.out[a.s] && this.outGhost; }
@@ -179,8 +181,8 @@ class Hide extends WD.Game {
   mark1(a, s) { const q = this.wd.soft(a.x, a.z), h = q < 0 ? 1.4 : WD.GR[this.wd.gs[q].k].h; R.save(); R.move(a.x, a.y + Math.max(1.9, h + .55) + Math.sin(R.t * 4) * .08, a.z); R.rx(PI); at('rcone', 0, 0, 0, .15, .28, .15, this.col(s), { e: .8 }); R.restore(); }
   drawIn(a, s) { const q = this.wd.spots[a.in]; if (!q) return; const F = this.foc(), own = s === F.s, mate = this.same(s, F.s); if (own || mate || this.W.rd.p === 2) { const y = WD.SK[q.k].h + .5 + Math.sin(R.t * 4) * .08; R.save(); R.move(q.x, y, q.z); R.rx(PI); at('rcone', 0, 0, 0, .16, .3, .16, this.col(s), { e: .8 }); R.restore(); if (!own || this.W.rd.p === 2) this.tag(a, WD.SK[q.k].h + .7 - a.y); } }
   drawOne(a, s, me, dt) {
-    const W = this.W, oni = this.oni(s), F = this.foc(), hid = me && this.near; if (a.k >= 0 && !W.out[s]) { const sh = a.shv > 0 ? Math.sin(R.t * 60) * .06 : 0, q = Hide.PK[a.k]; if (!(me && this.near && this.bkk < .8)) { R.save(); R.move(a.x + sh, a.y + (a.dy || 0) + (a.mv > .15 && a.gr ? Math.abs(Math.sin(a.run * 1.3)) * .07 : 0), a.z); R.ry(a.vdir); if (a.mv > .15) R.rz(Math.sin(a.run * 1.3) * .06 * a.mv); WD.PR[q].d(); R.restore(); } if (this.same(s, F.s)) { this.footRing(a, this.prK(a.k).r + .2, .7); if (!me) this.tag(a, this.prK(a.k).h + .4); } return; }
-    if (hid) { this.footRing(a); return; } const g = W.out[s] && this.outGhost; if (g) R.fade(.45); this.person(a, Object.assign({ onHead: oni ? horns : undefined, eye: a.dz > 0 ? 'x' : undefined, stun: a.dz > 0 }, this.pose(a, s, oni, dt))); if (g) R.fade(1); this.footRing(a); if (oni) { const y = a.y + .06; at('ring', a.x, y, a.z, .8 + Math.sin(R.t * 5) * .05, 1, .8 + Math.sin(R.t * 5) * .05, this.oniC || '#ff3b30', { a: .55, r: 0, ns: true, e: .7 }); }
+    const W = this.W, oni = this.oni(s), F = this.foc(), hid = me && this.near; if (a.k >= 0 && !W.out[s]) { const sh = a.shv > 0 ? Math.sin(R.t * 60) * .06 : 0, q = Hide.PK[a.k]; if (!(me && this.near)) { if (me && this.ownA < 1) R.fade(this.ownA); R.save(); R.move(a.x + sh, a.y + (a.dy || 0) + (a.mv > .15 && a.gr ? Math.abs(Math.sin(a.run * 1.3)) * .07 : 0), a.z); R.ry(a.vdir); if (a.mv > .15) R.rz(Math.sin(a.run * 1.3) * .06 * a.mv); WD.PR[q].d(); R.restore(); R.fade(1); } if (this.same(s, F.s)) { this.footRing(a, this.prK(a.k).r + .2, .7); if (!me) this.tag(a, this.prK(a.k).h + .4); } return; }
+    if (hid) { this.footRing(a); return; } const g = Math.min(W.out[s] && this.outGhost ? .45 : 1, me ? this.ownA : 1); if (g < 1) R.fade(g); this.person(a, Object.assign({ onHead: oni ? horns : undefined, eye: a.dz > 0 ? 'x' : undefined, stun: a.dz > 0 }, this.pose(a, s, oni, dt))); R.fade(1); this.footRing(a); if (oni) { const y = a.y + .06; at('ring', a.x, y, a.z, .8 + Math.sin(R.t * 5) * .05, 1, .8 + Math.sin(R.t * 5) * .05, this.oniC || '#ff3b30', { a: .55, r: 0, ns: true, e: .7 }); }
     if (!me && this.showTag(a, s, F)) this.tag(a, 2.1 - (a.ck || 0) * .5);
   }
   /* 名前: なかまと 鬼は 見える。かくれている人の名前は、鬼には 出さない */
@@ -193,7 +195,7 @@ class Hide extends WD.Game {
 const horns = () => { for (const k of [-1, 1]) { R.save(); R.move(k * .2, .34, .1); R.rz(-k * .32); at('rcone', 0, 0, 0, .1, .3, .1, '#ffe27a', { g: .8 }); at('torust', 0, .09, 0, .088, .1, .088, '#e8a93a', N0); R.restore(); } };
 /* ピコピコハンマー。手の先が原点 */
 Hide.hammer = (x, y, z, a = 0) => { R.save(); R.move(x, y, z); R.rx(-a); R.limb(0, -.12, 0, 0, .62, 0, .035, '#ffd34d', null, 'cyls'); R.move(0, .62, 0); R.rx(PI / 2); at('rcyl', 0, -.24, 0, .17, .48, .17, '#ff4d5e', { g: .6 }); for (const k of [-1, 1]) at('rcyl', 0, k * .24 - .05, 0, .2, .1, .2, '#ffe08a'); R.restore(); };
-Hide.PK = Object.keys(WD.PR); Hide.horns = horns; Hide.K = { SP, DSP, DTM, DCD }; TW.Hide = Hide;
+Hide.PK = Object.keys(WD.PR); Hide.horns = horns; Hide.K = { SP, OSP, RSP, DTM, DCD }; TW.Hide = Hide;
 /* 選ぶボタン */
 Hide.seg = (o, k, L0) => { if (!L0.some((_, i) => o[k] === String(i))) o[k] = '0'; return '<div class="seg" data-o="' + k + '">' + L0.map((t, i) => '<button data-v="' + i + '" class="' + (o[k] === String(i) ? 'on' : '') + '">' + t + '</button>').join('') + '</div>'; };
 })();

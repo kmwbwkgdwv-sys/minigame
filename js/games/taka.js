@@ -6,7 +6,7 @@ const TW = window.TW, { U, R, Mo, FX, HUD: H, Audio: A } = TW, WD = TW.Wide, HD 
 class Taka extends HD {
   times(o) { return { h: +o.sec ? 20 : 30, s: +o.sec || [100, 140, 75][+o.t || 0] || 100, r: 4.4 }; }
   roles() { return [[]]; }
-  setup(D, W) { W.ti = new Array(8).fill(-1); W.tf = new Array(8).fill(-1); const r = U.rng(this.cfg.seed + 21); W.cn = D.spots.map(() => r() < .42 ? 1 : 0).join(''); this.slots.forEach(s => { this.A[s].dn = {}; }); this.hot = 0; }
+  setup(D, W) { this.chase = false; W.ti = new Array(8).fill(-1); W.tf = new Array(8).fill(-1); const r = U.rng(this.cfg.seed + 21); W.cn = D.spots.map(() => r() < .42 ? 1 : 0).join(''); this.slots.forEach(s => { this.A[s].dn = {}; }); this.hot = 0; }
   frozen() { return this.W.rd.p === 2; }
   startAt(a, o, an) { return [this.C[0] + Math.sin(an) * 2, this.C[1] + Math.cos(an) * 2, an]; }
   enter(a) { super.enter(a); a.dn = {}; }

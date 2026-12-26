@@ -40,6 +40,9 @@ class Table extends TW.Game {
   after(s, ok, dir = 1) { const S = this.slots, n = S.length; let i = S.indexOf(s); for (let k = 0; k < n; k++) { i = (i + dir + n) % n; if (!ok || ok(S[i])) return S[i]; } return s; }
   rnd01(k) { return U.hash(this.W.pn * 13 + k, this.cfg.seed % 9973); }
 
+  /* 通信の とぎれや 画面を 少し 閉じただけの人か。すぐに CPUが かわりに 進めないで、しばらく 待つ(考える・かく場面は 25秒、ほかは 10秒) */
+  get gn() { return this.gn0 || (this.gn0 = [0, 0, 0, 0]); }
+  away1(s, strict) { return !!this.gn[s] && this.simT - this.gn[s] < (strict ? 25 : 10); }
   /* ---------- 進行(リーダーの端末だけ) ---------- */
   fixed(h) { if (this.host && this.live()) this.hostStep(h); this.local(h); }
   ghost() {} adopt() {} timeUp() {} local() {}
@@ -49,10 +52,10 @@ class Table extends TW.Game {
   next() { const q = this.W.q; if (q && q.length) { const [ph, s, d] = q.shift(); this.go(ph, s, d); } else this.flow(); }
   flow() {} begin() {}
   hostStep() {
-    const W = this.W; if (!W.ph) { this.begin(); return; } const p = this.PH[W.ph], d = W.d, el = Math.max(0, this.simT - W.pt); if (p.step && p.step(this, d, el)) return;
+    const W = this.W; if (this.onl && !this.demo) { const M = TW.Net.mem; for (const s of this.slots) if (W.o[s] === 'h' || !M[s]) this.gn[s] = 0; else if (!this.gn[s]) this.gn[s] = Math.max(.01, this.simT); } if (!W.ph) { this.begin(); return; } const p = this.PH[W.ph], d = W.d, el = Math.max(0, this.simT - W.pt); if (p.step && p.step(this, d, el)) return;
     if (p.act) {
       const pn = W.pn; for (const s of p.who ? p.who(this, d) : [W.s]) {
-        const hu = W.o[s] === 'h' && !this.demo; if (hu && p.opt && s !== W.s) continue; const w = (typeof p.think === 'function' ? p.think(this, d, s) : p.think || (.9 + this.rnd01(s) * 1.1)) * this.cpuK; if (hu ? (this.onl || p.strict) && el > (typeof p.lim === 'function' ? p.lim(this, d, s) : p.lim || 25) + (d.wt || 0) : el - (d.wt || 0) > w) { const a = hu && p.over ? p.over(this, d, s) : p.cpu(this, d, s); if (!a) continue; if (this.demo && s === this.me) this.showMe(a, p); p.act(this, s, a[0], a[1], d, el); if (W.pn !== pn || W.ov) return; }
+        const hu = W.o[s] === 'h' && !this.demo; if (hu && p.opt && s !== W.s) continue; if (!hu && this.away1(s, p.strict)) continue; const w = (typeof p.think === 'function' ? p.think(this, d, s) : p.think || (.9 + this.rnd01(s) * 1.1)) * this.cpuK; if (hu ? (this.onl || p.strict) && el > (typeof p.lim === 'function' ? p.lim(this, d, s) : p.lim || 25) + (d.wt || 0) : el - (d.wt || 0) > w) { const a = hu && p.over ? p.over(this, d, s) : p.cpu(this, d, s); if (!a) continue; if (this.demo && s === this.me) this.showMe(a, p); p.act(this, s, a[0], a[1], d, el); if (W.pn !== pn || W.ov) return; }
       }
       const mt = typeof p.t === 'function' ? p.t(this, d) : p.t; if (mt && el >= mt) { if (p.out) p.out(this, d, W.s); else this.next(); } return;
     }
@@ -75,7 +78,7 @@ class Table extends TW.Game {
     this.ui = H.ui('<div class="c-round"></div><div class="c-msg"></div><div class="c-info"></div><div class="c-hand"></div><div class="c-me"></div><div class="c-act"></div><div class="c-ask"></div><div class="c-lim"></div><div class="c-soc"><button class="c-thr" aria-label="ものを投げる">🍅</button><button class="c-emo" aria-label="ひとこと">💬</button></div><div class="c-stp"></div><div class="c-spl"></div><div class="c-gz"></div>', 'cdu' + (this.def.big ? ' big' : ''));
     const q = c => this.ui.querySelector(c); this.uR = q('.c-round'); this.uM = q('.c-msg'); this.uI = q('.c-info'); this.uH = q('.c-hand'); this.uA = q('.c-act'); this.uQ = q('.c-ask'); this.uL = q('.c-lim'); this.uS = q('.c-stp'); this.uP = q('.c-spl'); this.uMe = q('.c-me'); this.uG = q('.c-gz'); this.tg = [];
     this.hd = { ids: [], el: new Map(), hov: -1, id: null, cur: -1 }; this.I0 = I.block; I.onKey = c => this.key(c); I.onPtr = (k, p, e) => this.ptr(k, p, e); this.handEv();
-    q('.c-emo').onclick = () => { A.play('ui'); this.stamps(); }; this.thrEv(q('.c-thr'));
+    q('.c-emo').onclick = () => { if (this.onl && TW.Chat) { TW.Chat.open(); return; } A.play('ui'); this.stamps(); }; this.thrEv(q('.c-thr'));
     /* マウスは 動かすだけで そこを見る */ this.mmv = e => { if (e.pointerType !== 'mouse' || this.demo) return; this.eyeTo(L.pt(e), 5); }; window.addEventListener('pointermove', this.mmv); const soc = this.ui.querySelector('.c-soc'); if (this.demo) soc.remove(); else this.refInit(); this.setup();
   }
   setup() {}

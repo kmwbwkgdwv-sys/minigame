@@ -4,8 +4,6 @@
 'use strict';
 const TW = window.TW;
 const SG = TW.SG = {};
-/* マップの形が 変わったら 数字を上げる(古い「つづきから」は スタートから 続ける) */
-SG.MAPV = 2;
 
 /* ---------- マス ----------  c=色 t=書く文字 n=名前 d=説明 */
 SG.SPACE = {

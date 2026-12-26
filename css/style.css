@@ -99,7 +99,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 .stall .vt i{font-style:normal;width:2.5rem;height:2.5rem;border-radius:50%;background:var(--kami);display:grid;place-items:center;font-size:1.6rem;box-shadow:0 0 0 .25rem var(--vc)}
 .stall.wide{grid-column:1/-1;flex-direction:row;justify-content:flex-start;background:var(--yama);align-items:center;border-radius:1.2rem;padding:.9rem 1.4rem;gap:1.2rem;font-family:var(--disp);font-weight:900;font-size:1.6rem}
 .stall.wide small{font-family:var(--body);font-size:1.15rem;display:block;color:#6b4d00}
-.stall.wide.ed{background:#b9e8e2}.stall.wide.ed small{color:#22625e}
 .stall.wide .em{font-size:2.6rem}
 #stamps{display:flex;gap:.6rem;flex-wrap:wrap}
 #stamps button{background:rgba(43,34,80,.78);color:#fff;border-radius:2rem;padding:.5rem 1.1rem;font-size:1.25rem}
@@ -302,6 +301,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 #howto .ctl kbd{height:2.7rem;min-width:2.7rem;font-size:1.15rem}
 #howto .tip{font-size:1.25rem;color:#6a5b78;line-height:1.4}
 .tip b{color:#1f827f;margin-right:.7rem}
+.tip b~b{margin-right:0}
 #howto .hwo{display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem;align-content:start}
 .op1{display:flex;align-items:center;gap:.8rem;font-size:1.15rem}.op1 .seg:first-child{flex:1 1 12rem;min-width:0}.op1 .seg:last-child{flex:1.8 1 18rem;min-width:0}
 #howto .opt{margin:0;gap:.55rem 1rem;font-size:1.2rem}
@@ -325,6 +325,8 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 .rport #howto .sc{grid-area:s;overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
 .rport #howto .win{font-size:1.8rem;margin-top:.3rem}.rport .stp{gap:.8rem;margin:1rem 0}.rport .stp li{font-size:1.75rem;padding:1rem .9rem;grid-template-columns:4.2rem 1fr}.rport .stp li i{font-size:3.2rem}.rport #howto .ctl{font-size:1.5rem;gap:.8rem 1.4rem}.rport #howto .hwo{gap:.9rem}.rport #howto .hwo{margin-top:1.4rem;padding-top:1.2rem;border-top:.2rem dashed #ddd2e6}
 .rport #howto header h3{font-size:2.4rem}
+.rport #howto header h3.tw2{font-size:2rem;line-height:1.1}
+.rport #howto header h3.tw2 small{display:block;margin-left:0;font-size:1.45rem;line-height:1.25}
 .rport #howto footer .btn.big{flex:1}.rport #howto .seg button{padding:.7rem .2rem}.rport .stpr button{height:3.6rem}
 .sheet.spl{width:min(58rem,100%)}.spl h3{font-size:3.4rem;text-align:center}.spl p{text-align:center;color:#7a6c86;font-size:1.5rem;margin:.3rem 0 1rem}.spl .in{padding-bottom:2rem}.spl .turn{justify-content:center}
 
@@ -386,24 +388,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 .port .gbtns{top:calc(var(--st) + 9.4rem)}
 .gbtns button{background:rgba(43,34,80,.72);color:#fff;border-radius:1rem;padding:.6rem 1.1rem;font-size:1.2rem}
 
-/* コース工作 */
-#edit{position:absolute;inset:0;pointer-events:none}
-#edit>*{pointer-events:auto}
-.epal{position:absolute;display:flex;gap:.6rem;background:rgba(43,34,80,.86);padding:.8rem;border-radius:1.4rem;overflow:auto;scrollbar-width:none;touch-action:pan-x pan-y}
-.epal::-webkit-scrollbar{display:none}
-.land .epal{right:calc(var(--sr) + .8rem);top:calc(var(--st) + .8rem);bottom:calc(var(--sb) + .8rem);width:19.6rem;flex-wrap:wrap;align-content:flex-start}
-.port .epal{left:.8rem;right:.8rem;bottom:calc(var(--sb) + .8rem);height:17rem;flex-wrap:wrap;align-content:flex-start}
-.epal button{width:5.3rem;height:6.6rem;border-radius:.9rem;background:var(--kami);font-size:1rem;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:.3rem .1rem;overflow:hidden}
-.epal button i{font-style:normal;width:3.6rem;height:3.6rem;border-radius:.6rem;display:grid;place-items:center;font-size:2.1rem;margin-bottom:.2rem;line-height:1}
-.epal button.on{background:var(--yama);box-shadow:0 0 0 .25rem #fff}
-.ebar{position:absolute;left:calc(var(--sl) + .8rem);top:calc(var(--st) + .8rem);display:flex;gap:.6rem;flex-wrap:wrap;max-width:calc(100% - 21rem)}
-.port .ebar{max-width:calc(100% - 1.6rem)}
-.ebar button,.eside button{background:rgba(43,34,80,.86);color:#fff;border-radius:1rem;padding:.7rem 1.2rem;font-size:1.25rem}
-.ebar button.go{background:var(--beni)}
-.eside{position:absolute;left:calc(var(--sl) + .8rem);bottom:calc(var(--sb) + .8rem);display:flex;gap:.6rem;align-items:center}
-.port .eside{bottom:calc(var(--sb) + 18.6rem)}
-.eside b{color:#fff;font-size:1.25rem;background:rgba(43,34,80,.86);border-radius:1rem;padding:.7rem 1rem}
-.ta{width:100%;height:9rem;font-size:max(16px,1.2rem);font-family:monospace;font-weight:400;background:#f3eef7;border-radius:1rem;padding:.8rem;word-break:break-all;-webkit-user-select:text;user-select:text;resize:none}
 @media (prefers-reduced-motion:reduce){.lan,#timer.hot,.turn i{animation:none}}
 
 /* ---- 新しい種目の表示 ---- */
@@ -723,3 +707,5 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 .hd .ht{position:absolute;left:50%;top:calc(var(--st) + 9rem);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;gap:.3rem;--h:#7ac4ff}.hd .ht.on{display:flex}.hd .ht b{font-family:var(--disp);font-weight:900;font-size:1.7rem;color:#fff;background:var(--h);border-radius:1.4rem;padding:.15rem 1.4rem;text-shadow:0 .1rem .3rem rgba(30,10,40,.55)}.hd .ht span{width:15rem;height:.9rem;border-radius:.5rem;background:rgba(28,20,60,.6);overflow:hidden;border:.14rem solid rgba(255,255,255,.7)}.hd .ht i{display:block;height:100%;width:12%;background:var(--h);transition:width .25s}
 .port .hd .ht{top:calc(var(--st) + 14rem)}
 .hd .cvb{position:absolute;left:50%;top:calc(var(--st) + 9.2rem);transform:translateX(-50%) scale(.8);opacity:0;transition:opacity .2s,transform .2s;font-family:var(--disp);font-weight:900;font-size:1.6rem;color:#fff;background:#2f9a5a;border-radius:1.6rem;padding:.2rem 1.5rem .25rem;box-shadow:0 .3rem .8rem rgba(20,60,30,.35);white-space:nowrap}.hd .cvb.on{opacity:1;transform:translateX(-50%)}.port .hd .cvb{top:calc(var(--st) + 14.2rem)}
+
+.ka{word-break:keep-all;overflow-wrap:anywhere}.rjn{margin-top:.9rem;display:grid;gap:.4rem;justify-items:center;background:#eef1fb;border-radius:1.4rem;padding:.8rem 1.4rem 1rem}.rjn b{font-family:var(--disp);font-weight:900;font-size:2.6rem;letter-spacing:.12em;margin-right:-.12em;line-height:1.1}.rjn span{font-size:1.35rem;line-height:1.4}.rjn i{font-style:normal;margin-right:.25rem}

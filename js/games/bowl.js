@@ -22,7 +22,7 @@ class Bowl extends TW.Game {
     this.slots.forEach(s => { const a = this.A[s]; Object.assign(a, { x: this.lx[s] - .62, y: 0, z: 2, st: 0, tm: 0, th: [], m: 1023, m0: 1023, sim: null, bx: 0, rn: 0, pk: 0, tx: 0, dir: PI, wd: 0, tot: 0, fi: 0, dn: 0, ak: 0 }); a.vdir = PI; this.wind(a); }); this.build(); this.fr = -1;
   }
   me0() { const m = this.A[this.me]; return m && this.isMe(this.me) ? m : null; }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   /* 雲の上: 1投ごとに 風が変わる(だれのレーンも 同じ番号なら 同じ風) */
   wind(a) { a.wd = this.map.wind ? Math.round((U.hash(a.th.length * 3.7 + 1, this.cfg.seed % 997) * 2 - 1) * 3) : 0; }
   mkSim(x, vx, vz, sp, m, ph, wd) { const M = this.map, s = new BW.Sim({ x, vx, vz, sp: sp + wd * .16, m, g: M.g, ice: M.ice, bmp: this.bmp, gm: this.gm, ph }); return s; }
@@ -69,13 +69,13 @@ class Bowl extends TW.Game {
   bot(a, b, h) {
     if (a.st || a.dn) { b.pl = null; return {}; } if (!b.pl) { b.pl = { c: [], n: 0, t: this.simT + (this.demo ? 1.5 : U.rr(1.6, 3.4)) }; } const P = b.pl, tr = [3, 6, 12][this.lv];
     if (P.s) { const m = P.s.runFor(1.8); if (m === null) return P.c[0] ? { bx: P.c[0].x } : {}; P.c.push(Object.assign(P.q, { n: bits(a.m) - bits(m) })); P.c.sort((p, q) => q.n - p.n); P.s = null; return { bx: P.c[0].x }; }
-    if (P.n < tr) { P.n++; let x = U.rr(-.85, .85), v = U.rr(11, 14.5), sp = U.rr(-.8, .8), vx = 0; const L2 = []; for (let i = 0; i < 10; i++) if (a.m >> i & 1) L2.push(BW.spot(i)); const f = bits(a.m) === 10 ? [Math.random() < .5 ? .16 : -.16, HZ] : L2[Math.floor(Math.random() * Math.min(3, L2.length))]; if (Math.random() < .5) sp *= .25; vx = (f[0] - x) * v / 17.5 - sp * .85; P.s = this.mkSim(x, vx, -v, sp, a.m, ((this.simT + 1.6) % 60) + RUN, a.wd); P.q = { x, vx, v, sp }; return P.c[0] ? { bx: P.c[0].x } : {}; }
+    if (P.n < tr) { P.n++; let x = U.rr(-.85, .85), v = U.rr(11, 14.5), sp = U.rr(-.8, .8), vx = 0; const L2 = []; for (let i = 0; i < 10; i++) if (a.m >> i & 1) L2.push(BW.spot(i)); const f = bits(a.m) === 10 || !L2.length ? [Math.random() < .5 ? .16 : -.16, HZ] : L2[Math.floor(Math.random() * Math.min(3, L2.length))]; if (Math.random() < .5) sp *= .25; vx = (f[0] - x) * v / 17.5 - sp * .85; P.s = this.mkSim(x, vx, -v, sp, a.m, ((this.simT + 1.6) % 60) + RUN, a.wd); P.q = { x, vx, v, sp }; return P.c[0] ? { bx: P.c[0].x } : {}; }
     const c = P.c[0]; if (this.simT < P.t) return { bx: c.x }; const e = [.34, .17, .055][this.lv], g = () => (Math.random() + Math.random() - 1) * e; b.pl = null; a.bx = c.x; if (this.demo) this.dt = [c.vx, c.v]; return { go: [c.x + g() * .2, c.vx + g(), c.v + g(), c.sp + g() * .3] };
   }
-  packX(a) { return [a.st | (a.dn ? 4 : 0), a.tot, a.fi, a.m, Math.round(a.bx * 100), a.nx || 0]; }
-  unpackX(a, r, i) { const f = r[i] | 0; a.dn = f & 4 ? 1 : 0; a.tot = r[i + 1]; a.fi = r[i + 2]; const st = f & 3; if (st !== 1 && a.st === 1 && a.sim && !a.sim.done && a.sim.t < 7) { /* まだ こちらの計算が 終わっていない */ } else { if (st === 0 && a.st !== 0) a.sim = null; if (st === 2 && a.st !== 2) a.tm = 0; a.st = st; } if (a.st !== 1) a.m = r[i + 3]; a.bx = (r[i + 4] || 0) / 100; a.nx = r[i + 5] || 0; }
+  packX(a) { return [a.st | (a.dn ? 4 : 0), a.tot, a.fi, a.m, Math.round(a.bx * 100), a.nx || 0, '=' + a.th.map(n => n > 9 ? 'A' : n).join('')]; } /* さいごは いままでの1投ごとの本数。入れかわっても 点の計算が つづく */
+  unpackX(a, r, i) { const f = r[i] | 0; a.dn = f & 4 ? 1 : 0; a.tot = r[i + 1]; a.fi = r[i + 2]; const st = f & 3; if (st !== 1 && a.st === 1 && a.sim && !a.sim.done && a.sim.t < 7) { /* まだ こちらの計算が 終わっていない */ } else { if (st === 0 && a.st !== 0) a.sim = null; if (st === 2 && a.st !== 2) a.tm = 0; a.st = st; } if (a.st !== 1 || !a.sim) a.m = r[i + 3]; a.bx = (r[i + 4] || 0) / 100; a.nx = r[i + 5] || 0; const q = r[i + 6]; if (typeof q === 'string' && q[0] === '=' && !(a.sim && !a.sim.done)) a.th = [...q.slice(1)].map(c => c === 'A' ? 10 : +c); }
   /* だれかが ぬけて CPUに かわった: いまの続きから */
-  adopt(a) { a.tm = 0; a.idle = 0; if (a.st === 1 && !a.sim) { a.st = 0; } if (!a.th.length && a.fi > 0 && !a.dn) { /* これまでの本数は 合計だけ分かるので、のこりのフレームだけ投げる */ a.th = []; const f = a.fi, t = a.tot; let r = t; for (let i = 0; i < f; i++) { const q = Math.min(9, Math.round(r / Math.max(1, f - i))); a.th.push(Math.min(9, q), 0); r -= q; } } }
+  adopt(a) { a.tm = 0; a.idle = 0; if (a.st === 1 && !a.sim) { a.st = 0; } if (a.dn) return; if (BW.sheet(a.th, this.N).done) { a.fin = 1; a.st = 2; } else if (a.st === 0 && !a.m) a.m = 1023; if (a.st === 2 && !a.fin && !a.nx) a.nx = 1023; }
 }
 TW.BowlG = Bowl; BW.K = { LG, RUN, bits };
 const sg = (o, k, d, L2) => '<div class="seg" data-o="' + k + '">' + L2.map((t, i) => '<button data-v="' + i + '" class="' + ((o[k] === undefined ? d : o[k]) === String(i) ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';

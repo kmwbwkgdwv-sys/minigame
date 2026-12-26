@@ -22,7 +22,7 @@ class Hane extends TW.Game {
     const f = this.foc().s, z = Z[f]; this.yaw = this.half === 1 ? 0 : (z[2] + z[3]) / 2 > 0 ? 0 : PI; const ix = [0, 0]; for (const s of this.slots) { const a = this.A[s], q = Z[s]; let x = (q[0] + q[1]) / 2, zz = (q[2] + q[3]) / 2; if (this.team) { zz = (ix[this.cfg.tm[s]]++ ? 1 : -1) * D * .45; } Object.assign(a, { x, z: zz, dir: Math.atan2(-x, -zz), ink: 0, sw: -9, swk: 0, bf: 0, bk: 0, wc: 0, hx: x, hz: zz, jy: 0, sad: 0 }); a.vdir = a.dir; }
     this.W.sc = this.W.sc.map((v, s) => this.cfg.pl[s] ? 20 : 0); this.W.ik = [0, 0, 0, 0]; this.W.f = [this.serve(1, this.slots[Math.floor(this.rnd() * n)], .4)]; this.F = this.W.f.map(q => this.wrap(q)); this.dead = []; this.build();
   }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   near(s) { return s === this.foc().s; }
   wrap(q) { return { q: q.slice(), lt: -9, r: Math.random() * 6 }; }
   /* とんでくる羽根を 出す(まん中の 高い所から) */

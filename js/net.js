@@ -3,17 +3,25 @@
  * tenyawanya/rooms/{コード}/
  *   m/{0-3}  メンバー(名前・キャラ・投票など)   h  ホストの番号
  *   g        いまの画面・種目・結果              p/{0-3}  各端末のキャラの位置(中継用)
- *   w        場の状態(中継用)                    s/{組}   直接通信の準備     ed  コース工作
+ *   w        場の状態(中継用)                    s/{組}   直接通信の準備
  */
 (function () {
 'use strict';
 const TW = window.TW, U = TW.U;
 const BASE = 'tenyawanya/rooms/', SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
-const N = TW.Net = { online: false, conn: false, code: '', slot: 0, sid: '', uid: '', mem: [null, null, null, null], h: '0', g: null, off: 0, cb: {}, rd: false, rdy: [0, 0, 0, 0] };
+const N = TW.Net = { online: false, conn: false, code: '', slot: 0, sid: '', uid: '', mem: [null, null, null, null], h: '0', g: null, off: 0, cb: {}, rd: false, rdy: [0, 0, 0, 0], okl: [-1, -1, -1, -1] /* 「もう自分で動かせる」と 知らせてきた試合の番号 */ };
 /* このタブの番号。ページを読みこみ直しても おなじ席に もどれるように おぼえておく(同じタブを 複製したときだけ 新しくする) */
 const newSid = () => { N.sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); U.sess.set('sid', N.sid); };
 N.sid = U.sess.get('sid') || ''; if (!/^[a-z0-9]{8,20}$/.test(N.sid)) newSid();
-try { const tab = Math.random(), bc = new BroadcastChannel('tenyawanya'); bc.onmessage = e => { const d = e.data || {}; if (d.t === tab) return; if (d.q === N.sid) bc.postMessage({ a: N.sid, t: tab }); else if (d.a === N.sid && !N.online) newSid(); }; bc.postMessage({ q: N.sid, t: tab }); } catch (e) { /* 使えない端末では 何もしない */ }
+let bc = null, wa = null; const tab = Math.random();
+try { bc = new BroadcastChannel('tenyawanya'); bc.onmessage = e => { const d = e.data || {}; if (d.t === tab) return; if (d.q && d.q === N.sid) bc.postMessage({ a: N.sid, t: tab }); else if (d.a && wa && wa.s === d.a) wa.f(true); else if (d.a && d.a === N.sid && !N.online) newSid(); }; bc.postMessage({ q: N.sid, t: tab }); } catch (e) { bc = null; /* 使えない端末では 何もしない */ }
+/* その番号を、この端末の ほかのタブが 使っているか */
+const used = s => !bc ? Promise.resolve(false) : new Promise(r => { const w = wa = { s, f: v => { if (wa === w) wa = null; r(v); } }; bc.postMessage({ q: s, t: tab }); setTimeout(() => w.f(false), 160); });
+/* まえに いたパーティー。ページを 閉じてしまっても 同じ席に もどれるように、コード・番号・席を 3時間だけ おぼえておく。自分で「ぬける」を押したら 忘れる */
+const KEEP = 3 * 3600e3, past1 = q => q && /^\d{5}$/.test(q.c) && q.k >= 0 && q.k < 4 && Date.now() - q.t < KEEP ? q : null;
+N.past = () => { let q = null; try { q = JSON.parse(U.sess.get('pt') || 'null'); } catch (e) { /* */ } return past1(q) || past1(U.store.get('pt', null)); };
+let kpT = 0; const keep = () => { const q = { c: N.code, s: N.sid, k: N.slot, t: Date.now() }; kpT = performance.now(); U.sess.set('pt', JSON.stringify(q)); U.store.set('pt', q); };
+N.forget = () => { U.sess.set('pt', ''); U.store.set('pt', null); };
 const noop = () => {}, pn = () => performance.now(), call = (k, ...a) => { if (N.cb[k]) N.cb[k](...a); };
 N.now = () => Date.now() + N.off;
 class NetErr extends Error { constructor(code, msg) { super(msg || code); this.code = code; } }
@@ -48,33 +56,46 @@ N.login = async () => {
   N.db.ref('.info/connected').on('value', s => { const c = !!s.val(); if (c === N.conn) return; N.conn = c; if (N.online) { call('conn', c); if (c && was) rejoin(); } if (!c) was = true; });
 };
 const meNode = () => ({ uid: N.uid, sid: N.sid, nm: N.prof.nm, sp: N.prof.sp, j: Math.round(N.now()), v: -1, a: false, em: 0 });
-async function claim(rf, pref) {
-  const v = (await to(rf.child('m').once('value'))).val() || {}; const ord = [0, 1, 2, 3]; if (pref !== undefined) { ord.splice(ord.indexOf(pref), 1); ord.unshift(pref); }
-  for (const k of ord) { if (v[k] && v[k].sid !== N.sid) continue; const r = await to(rf.child('m/' + k).transaction(c => (c === null || c.sid === N.sid) ? meNode() : undefined, undefined, false)); if (r.committed) { rf.child('m/' + k).onDisconnect().remove().catch(noop); rf.child('p/' + k).onDisconnect().remove().catch(noop); return k; } }
+/* 席を とる。pref=すわりたい席 / last=落ちた人が もどってくるかもしれないので、できるだけ あけておく席 */
+async function claim(rf, pref, last = []) {
+  const v = (await to(rf.child('m').once('value'))).val() || {}, mine = k => v[k] && v[k].sid === N.sid && v[k].uid === N.uid, w = k => mine(k) ? 0 : k === pref ? 1 : last.includes(k) ? 3 : 2, ord = [0, 1, 2, 3].sort((a, b) => w(a) - w(b) || a - b);
+  for (const k of ord) { if (v[k] && !mine(k)) continue; const r = await to(rf.child('m/' + k).transaction(c => (c === null || c.sid === N.sid) ? meNode() : undefined, undefined, false)); if (r.committed) { rf.child('m/' + k).onDisconnect().remove().catch(noop); rf.child('p/' + k).onDisconnect().remove().catch(noop); return k; } }
   return -1;
 }
+/* いま遊んでいるゲームで、その席に さいごに すわっていた人の名前(ロビーでは なし) */
+const names = g => g && Array.isArray(g.hn) && (g.st !== 'lobby' || g.cup) ? g.hn : [];
 async function enter(code, prof, fresh) {
-  const rf = N.db.ref(BASE + code); N.prof = prof; let k = -1, h0 = null;
+  const rf = N.db.ref(BASE + code); N.prof = prof; let k = -1, h0 = null, pref, last = [];
   try {
-    k = await claim(rf); if (k < 0) throw new NetErr('full');
+    if (!fresh) { /* 落ちて もどってきた人は、前と 同じ席へ(コインや点も そのまま続く)。おぼえていないときは 名前で さがす */
+      let g = null; try { g = JSON.parse((await to(rf.child('g').once('value'))).val()); } catch (e) { if (e instanceof NetErr) throw e; } const hn = names(g), q = N.past(); if (q && q.c === code) pref = q.k; else { const i = hn.indexOf(prof.nm); if (i >= 0) pref = i; } last = [0, 1, 2, 3].filter(i => hn[i] && i !== pref);
+    }
+    k = await claim(rf, pref, last); if (k < 0) throw new NetErr('full');
     if (fresh) { await to(rf.child('h').set(String(k))); await to(rf.child('g').set(JSON.stringify(TW.App.newG()))); } else h0 = (await to(rf.child('h').once('value'))).val(); /* 先にリーダーの席を知っておく */
   } catch (e) { /* とちゅうで失敗: とった席を かえす。自分の席番号は 変えない */ if (k >= 0) { rf.child('m/' + k).onDisconnect().cancel().catch(noop); rf.child('m/' + k).remove().catch(noop); } throw e; }
   N.code = code; N.rf = rf; N.slot = k; again = 0;
-  N.mem = [null, null, null, null]; N.last = [0, 0, 0, 0]; N.lastP = [0, 0, 0, 0]; N.their = [0, 0, 0, 0]; N.lt = [0, 0, 0, 0]; N.jit = 60; N.g = null; N.h = h0 === null ? String(k) : h0; N.peers = [null, null, null, null]; N.hostT = pn(); N.online = true; was = false; first = true; listen(); U.sess.set('last', code);
+  N.mem = [null, null, null, null]; N.last = [0, 0, 0, 0]; N.lastP = [0, 0, 0, 0]; N.their = [0, 0, 0, 0]; N.lt = [0, 0, 0, 0]; N.jit = 60; N.g = null; N.h = h0 === null ? String(k) : h0; N.peers = [null, null, null, null]; N.hostT = pn(); N.online = true; was = false; first = true; listen(); keep();
 }
 N.create = async prof => {
   await N.login();
   for (let i = 0; i < 14; i++) { const code = String(10000 + Math.floor(Math.random() * 90000)), rf = N.db.ref(BASE + code); if ((await to(rf.child('m').once('value'))).exists()) continue; await to(rf.remove()); await enter(code, prof, true); return code; }
   throw new NetErr('timeout');
 };
-N.join = async (code, prof) => { await N.login(); if (!(await to(N.db.ref(BASE + code + '/m').once('value'))).exists()) throw new NetErr('none'); await enter(code, prof, false); return code; };
+N.join = async (code, prof) => {
+  await N.login(); if (!(await to(N.db.ref(BASE + code + '/m').once('value'))).exists()) throw new NetErr('none');
+  /* ページを 開きなおしたときも、前と 同じ番号で もどる(サーバーに 前の席が まだ残っていても、自分の席として すわり直せる) */
+  const q = N.past(); if (q && q.c === code && q.s !== N.sid && /^[a-z0-9]{8,20}$/.test(q.s) && !(await used(q.s))) { N.sid = q.s; U.sess.set('sid', q.s); }
+  await enter(code, prof, false); return code;
+};
+/* 入らずに 中の様子だけ 見る(「さっきの パーティーに もどる」用)。もう ないときは null */
+N.peek = async code => { await N.login(); const rf = N.db.ref(BASE + code), v = (await to(rf.child('m').once('value'))).val(); if (!v) return null; let g = null; try { g = JSON.parse((await to(rf.child('g').once('value'))).val()); } catch (e) { /* */ } return { m: [0, 1, 2, 3].map(k => v[k] && v[k].uid && v[k].sid !== (N.past() || {}).s ? v[k] : null), g }; };
 let busy = false, again = 0, againT = 0;
 async function rejoin() {
   if (!N.online || busy) return; busy = true; alone = null; const rf = N.rf;
-  try { const k = await claim(rf, N.slot); if (!N.online || N.rf !== rf) { /* つなぎ直しているあいだに ぬけた: 席を かえす */ if (k >= 0) { rf.child('m/' + k).onDisconnect().cancel().catch(noop); rf.child('m/' + k).remove().catch(noop); } return; } if (k < 0) { lost('full'); return; } if (k !== N.slot) { N.slot = k; } const h = await to(N.rf.child('h').once('value')); if (!h.exists()) { await N.rf.child('h').set(String(k)); if (N.g) await N.rf.child('g').set(JSON.stringify(N.g)); } syncPeers(); }
+  try { const k = await claim(rf, N.slot); if (!N.online || N.rf !== rf) { /* つなぎ直しているあいだに ぬけた: 席を かえす */ if (k >= 0) { rf.child('m/' + k).onDisconnect().cancel().catch(noop); rf.child('m/' + k).remove().catch(noop); } return; } if (k < 0) { lost('full'); return; } if (k !== N.slot) { N.slot = k; keep(); } const h = await to(N.rf.child('h').once('value')); if (!h.exists()) { await N.rf.child('h').set(String(k)); if (N.g) await N.rf.child('g').set(JSON.stringify(N.g)); } syncPeers(); }
   catch (e) { /* 次の再接続でやり直す */ } finally { busy = false; }
 }
-function lost(why) { N.leave(true); call('lost', why); }
+function lost(why) { N.leave(true); N.forget(); call('lost', why); }
 
 /* ---------- 部屋の変化を受け取る ---------- */
 let offs = [], first = true;
@@ -84,7 +105,7 @@ function listen() {
     const v = s.val() || {}, o = N.mem, m = [0, 1, 2, 3].map(k => v[k] && v[k].uid ? v[k] : null); const mine = m[N.slot]; N.raw = m;
     /* 自分の席が 消えていた(まえの接続の 後かたづけが おくれて来たときなど): 外れたことにせず、同じ席に すわり直す */
     if (!mine || mine.sid !== N.sid) { if (N.conn && !busy && !first) { if (pn() - againT > 60000) again = 0; againT = pn(); if (again++ < 3) { N.mem = m; rejoin(); } else lost('kick'); return; } if (busy || !N.conn) return; }
-    first = false; N.mem = m; m.forEach((x, k) => { const p = o[k]; if (x && (!p || p.sid !== x.sid)) { N.last[k] = pn(); N.lt[k] = 0; N.their[k] = 0; N.lastP[k] = 0; if (k !== N.slot && o.some(Boolean)) call('come', k, x); } if (p && (!x || x.sid !== p.sid) && k !== N.slot) call('gone', k, p); if (x && p && x.sid === p.sid && x.em !== p.em && x.em) call('emote', k, Math.floor(x.em / 1000)); });
+    first = false; N.mem = m; m.forEach((x, k) => { const p = o[k]; if (x && (!p || p.sid !== x.sid)) { N.last[k] = pn(); N.lt[k] = 0; N.their[k] = 0; N.lastP[k] = 0; N.okl[k] = -1; if (k !== N.slot && o.some(Boolean)) call('come', k, x); } if (p && (!x || x.sid !== p.sid) && k !== N.slot) call('gone', k, p); if (x && p && x.sid === p.sid && x.em !== p.em && x.em) call('emote', k, Math.floor(x.em / 1000)); });
     syncPeers(); solo(); call('mem');
   });
   on('h', s => { const v = s.val(); if (v === null) return; if (v !== N.h) { N.h = v; N.hostT = pn(); call('host'); } });
@@ -100,8 +121,8 @@ function solo() {
   else N.rf.onDisconnect().cancel().then(() => { N.rf.child('m/' + N.slot).onDisconnect().remove().catch(noop); N.rf.child('p/' + N.slot).onDisconnect().remove().catch(noop); }).catch(noop);
 }
 N.leave = quiet => {
-  if (!N.online) { N.slot = 0; return; } const only = N.mem.filter(Boolean).length === 1, rf = N.rf, sl = N.slot; offs.forEach(f => f()); offs = []; N.peers.forEach(p => p && p.close()); N.peers = [null, null, null, null]; N.online = false; alone = null; U.sess.set('last', '');
-  if (!quiet) { rf.onDisconnect().cancel().catch(noop); if (only) rf.remove().catch(noop); else { rf.child('m/' + sl).onDisconnect().cancel().catch(noop); rf.child('p/' + sl).onDisconnect().cancel().catch(noop); rf.child('p/' + sl).remove().catch(noop); rf.child('m/' + sl).remove().catch(noop); } }
+  if (!N.online) { N.slot = 0; return; } const only = N.mem.filter(Boolean).length === 1, rf = N.rf, sl = N.slot; offs.forEach(f => f()); offs = []; N.peers.forEach(p => p && p.close()); N.peers = [null, null, null, null]; N.online = false; alone = null;
+  if (!quiet) { N.forget(); rf.onDisconnect().cancel().catch(noop); if (only) rf.remove().catch(noop); else { rf.child('m/' + sl).onDisconnect().cancel().catch(noop); rf.child('p/' + sl).onDisconnect().cancel().catch(noop); rf.child('p/' + sl).remove().catch(noop); rf.child('m/' + sl).remove().catch(noop); } }
   N.slot = 0; N.h = '0'; N.mem = [null, null, null, null]; N.g = null; N.code = '';
 };
 N.isHost = () => !N.online || +N.h === N.slot;
@@ -110,8 +131,14 @@ N.human = (s, early) => { const m = N.mem[s]; if (!m) return false; if (s === N.
 N.setG = g => { N.g = g; if (N.online) N.rf.child('g').set(JSON.stringify(g)).catch(e => call('err', e)); };
 N.setMine = o => { if (N.online && N.conn) N.rf.child('m/' + N.slot).update(o).catch(noop); };
 N.kick = k => { if (N.online && N.isHost() && k !== N.slot) N.rf.child('m/' + k).remove().catch(noop); };
+/* ---------- チャット ----------
+ * p/{席} の文字列に のせて送る(ルールは そのまま)。直接通信と サーバーの 両方で送り、送った時刻を 番号にして 重なりを消す。
+ * 中継で 自分の p が すぐ 上書きされるので、2.5秒のあいだは ふつうの通信にも のせておく */
+let chO = null, chT = -1e9; N.chL = [0, 0, 0, 0];
+N.chat = t => { t = String(t || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40); if (!N.online || !t) return; chO = [Math.round(N.now()), t]; chT = pn(); const s = JSON.stringify({ n: -2, t: chO[0], h: mask(chT), ch: chO }); send('P' + s); if (N.conn && !busy) N.rf.child('p/' + N.slot).set(s).catch(noop); call('chat', N.slot, t); };
+const gotCh = (k, c) => { if (!Array.isArray(c) || typeof c[0] !== 'number' || typeof c[1] !== 'string' || c[0] <= N.chL[k] || Math.abs(N.now() - c[0]) > 20000) return; N.chL[k] = c[0]; call('chat', k, c[1].slice(0, 40)); };
 let emN = 0; N.emote = i => { emN = (emN + 1) % 999 + 1; N.setMine({ em: i * 1000 + emN }); };
-document.addEventListener('visibilitychange', () => { if (!N.online) return; N.setMine({ a: document.hidden }); if (!document.hidden) { const t = pn(); N.hostT = t; N.last = N.last.map(() => t); } });
+let hidT = 0; document.addEventListener('visibilitychange', () => { if (!N.online) return; N.setMine({ a: document.hidden }); if (document.hidden) { hidT = Date.now(); keep(); } else { const t = pn(); N.hostT = t; N.last = N.last.map(() => t); const g = TW.Match.cur; /* 閉じている間は CPUが 動かしていたので、その続きから */ if (g && g.onl && hidT && Date.now() - hidT > 900) g._lateOn(); } });
 window.addEventListener('pagehide', () => N.setMine({ a: true })); window.addEventListener('pageshow', () => { if (N.online && !document.hidden) N.setMine({ a: false }); });
 
 /* 自分の席が 名簿から 消えたままになっていないか、ときどき確かめる */
@@ -132,13 +159,13 @@ const mask = t => { let h = 0; for (let k = 0; k < 4; k++) if (t - N.lastP[k] < 
 const needRelay = t => { for (let k = 0; k < 4; k++) { const m = N.mem[k]; if (!m || k === N.slot || m.a) continue; if (!(N.their[k] && t - N.last[k] < 2500)) return true; } return false; };
 function send(s) { for (const p of N.peers) if (p && p.open && p.dc.bufferedAmount < 24000) { try { p.dc.send(s); } catch (e) { /* 中継側で届く */ } } }
 N.tick = g => {
-  if (!N.online) return; const t = pn(); if (t - tC > 300) { tC = t; hostCheck(t, !!g); selfCheck(t); if (!N.online) return; } const rl = needRelay(t); if (rl && !wasR) wd = true; wasR = rl;
-  if (!g) { if (t - tP > 450) { tP = t; send('P' + JSON.stringify({ n: -1, t: Math.round(N.now()), h: mask(t), r: 0 })); } return; }
-  if (t - tP >= 40) { tP = t; const p = g.packP(); p.n = g.cfg.n; p.t = Math.round(N.now()); p.h = mask(t); p.r = N.rd ? 1 : 0; const s = JSON.stringify(p); send('P' + s); if (rl && N.conn && !busy && t - tPr >= 95) { tPr = t; N.rf.child('p/' + N.slot).set(s).catch(noop); } }
+  if (!N.online) return; const t = pn(); if (t - tC > 300) { tC = t; if (t - kpT > 60000) keep(); hostCheck(t, !!g); selfCheck(t); if (!N.online) return; } const rl = needRelay(t); if (rl && !wasR) wd = true; wasR = rl;
+  if (!g) { if (t - tP > 450) { tP = t; const p = { n: -1, t: Math.round(N.now()), h: mask(t), r: 0 }; if (t - chT < 2500) p.ch = chO; send('P' + JSON.stringify(p)); } return; }
+  if (t - tP >= 40) { tP = t; const p = g.packP(); p.n = g.cfg.n; p.t = Math.round(N.now()); p.h = mask(t); p.r = N.rd ? 1 : 0; p.l = g._late ? 0 : 1; if (t - chT < 2500) p.ch = chO; const s = JSON.stringify(p); send('P' + s); if (rl && N.conn && !busy && t - tPr >= 95) { tPr = t; N.rf.child('p/' + N.slot).set(s).catch(noop); } }
   if (N.isHost() && t - tW >= 50) { const s = JSON.stringify(g.W); if (s !== lw || t - lwT > 500) { if (s !== lw) wd = true; lw = s; tW = lwT = t; send('W' + JSON.stringify({ n: g.cfg.n, t: Math.round(N.now()), w: 0 }).replace('"w":0', () => '"w":' + s)); } if (rl && wd && N.conn && !busy && t - tWr >= 115) { wd = false; tWr = t; N.rf.child('w').set(JSON.stringify({ n: g.cfg.n, t: Math.round(N.now()), w: 0 }).replace('"w":0', () => '"w":' + s)).catch(noop); } }
 };
 function recvP(k, str, direct) {
-  let p; try { p = JSON.parse(str); } catch (e) { return; } const t = pn(), age = N.now() - p.t; if (!direct && age > 6000) return; N.last[k] = t; if (direct) N.lastP[k] = t; N.their[k] = p.h >> N.slot & 1; N.rdy[k] = p.r;
+  let p; try { p = JSON.parse(str); } catch (e) { return; } if (p.ch) gotCh(k, p.ch); if (p.n === -2) return; const t = pn(), age = N.now() - p.t; if (!direct && age > 6000) return; N.last[k] = t; if (direct) N.lastP[k] = t; N.their[k] = p.h >> N.slot & 1; N.rdy[k] = p.r; if (p.n !== undefined && !(p.t <= N.lt[k] && p.t > N.lt[k] - 4000)) N.okl[k] = p.l === 0 ? -1 : p.n;
   if (p.t <= N.lt[k] && p.t > N.lt[k] - 4000) return; N.lt[k] = p.t; const d = U.clamp(age, 0, 500); N.jit = Math.max(d, U.lerp(N.jit, d, .02)); const g = TW.Match.cur; if (g && g.cfg.n === p.n) g.recvP(k, p);
 }
 let lwt = 0;

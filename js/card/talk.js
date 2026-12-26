@@ -33,7 +33,7 @@ const qual = s => { const Z = Pen.dec(s), P = pts(s); if (!P.length) return 0; c
 /* ---------- 場面の ひな形 ---------- */
 /* みんな同時にする場面。d={nd:する人, dn:できた人, at:{CPUが できる時刻}, T:制限時間}  o={cpu(g,d,s)→値, take(g,s,v,d)→falseで受けつけない, next(g,d), over} */
 const all = o => ({
-  strict: 1, lim: (g, d) => d.T, over: (g, d, s) => ['ok', o.over ? o.over(g, d, s) : o.cpu ? o.cpu(g, d, s) : 0], who: (g, d) => d.nd.filter(s => !d.dn.includes(s)), think: (g, d, s) => d.at && d.at[s] !== undefined ? d.at[s] : 3, cpu: (g, d, s) => ['ok', o.cpu ? o.cpu(g, d, s) : 0],
+  strict: 1, lim: (g, d) => d.T, over: (g, d, s) => { d.to = 1; return ['ok', o.over ? o.over(g, d, s) : o.cpu ? o.cpu(g, d, s) : 0]; }, who: (g, d) => d.nd.filter(s => !d.dn.includes(s)), think: (g, d, s) => d.at && d.at[s] !== undefined ? d.at[s] : 3, cpu: (g, d, s) => ['ok', o.cpu ? o.cpu(g, d, s) : 0],
   on(g, d, s) { if (g.in && d.nd.includes(g.me)) A.play('turn'); if (o.on) o.on(g, d, s); }, step: o.step,
   act(g, s, k, v, d) { if (k === 'rd' && o.redo) { const i = d.dn.indexOf(s); if (i >= 0) d.dn.splice(i, 1); return; } if (k !== 'ok' || d.dn.includes(s) || !d.nd.includes(s)) return; if (o.take && o.take(g, s, v, d) === false) return; d.dn.push(s); g.hemit('dn', s); if (d.nd.every(q => d.dn.includes(q))) o.next(g, d); }, demoEl: g => g.uPn.querySelector('[data-ok]') || g.uKn.querySelector('.kg')
 });
@@ -48,6 +48,11 @@ class TK extends BT {
   setup3() {}
   dispose() { super.dispose(); this.dis.forEach(k => k && k.free()); this.pn2.forEach(e => e.el.remove()); }
   hum(s) { return this.W.o[s] === 'h' && !this.demo; }
+  /* つぎの場面へ。時間ぎれで 終わったときは しるし(to)を のこす */
+  go(ph, s, d) { const to = this.W.d && this.W.d.to; super.go(ph, s, d); if (ph === 'wait' && to) this.W.d.to = 1; }
+  endT(t) { return '<div class="ttl rd">' + (this.W.d.to ? '時間ぎれ！ そこまで' : t) + '</div>'; }
+  /* のこり時間の文。「なし」(900秒)のときは 出さない。のこり10秒から 赤くして 音も 出す */
+  lfT(d) { if (d.T >= 900) return ''; const n = Math.max(0, Math.ceil(d.T - this.el)); if (n < 11 && n > 0 && this.lt !== n && this.ip && !this.dn(this.me)) { this.lt = n; A.play('tick'); } return '　<em class="lf' + (n < 11 ? ' hot' : '') + '">のこり ' + n + '秒</em>'; }
   dn(s) { const d = this.W.d; return !!(d.dn && d.dn.includes(s)); }
   view(dt) { this.edL = this.demo ? 6 : L.rem * 6.4; super.view(dt); }
   /* 画面に出してよいとき(ルール映像でも出す)/ 自分が さわれるとき */
@@ -67,7 +72,13 @@ class TK extends BT {
   str(gn, s) { const k = gn + ':' + s, c = this.W.G.cp && this.W.G.cp[k]; if (c) return this.cpD(c); const a = this.arc[k] || '', q = gn === this.gen ? this.cur1(s) : ''; return q.length > a.length ? q : a; }
   /* [ことば, 番号, へたさ, ようす, 大きさ, かざり, 色のくせ] */
   cpD(c) { const x = (c[3] !== undefined && c[3] !== null && this.addOf ? this.addOf(c[3]) : []).concat(DECO[c[5] || 0]); return drawOf(c[0], c[1], c[2], x.length ? x : null, c[4] || 1, c[6] || 0); }
-  packP() { const o = super.packP(), k = this.shw; if (!this.onl || !k || !this.in) return o; const [gn, s] = k.split(':').map(Number); /* かいた人が 抜けていたら、ホストが かわりに 送る */ if (s !== this.me && !(this.host && this.W.o[s] !== 'h')) return o; const t = this.str(gn, s); if (!t) return o; if (this.sh0 !== k) { this.sh0 = k; this.txK = 0; } if (this.txK >= t.length + 2100) this.txK = 0; if (this.txK < t.length) o.c = [k, t.length, this.txK, t.slice(this.txK, this.txK + 420)]; this.txK += 420; return o; }
+  /* 入り直した人・とちゅうから来た人へ: それまでに かいた絵を、リーダーが まとめて 送りなおす */
+  helpP(o) {
+    const w0 = this.ho0, w1 = this.W.o; if (w0 !== w1) { this.ho0 = w1; if (w0 && this.simT > 4 && this.slots.some(s => s !== this.me && w0[s] !== 'h' && w1[s] === 'h')) { const cp = this.W.G.cp || {}, K = Object.keys(this.arc), g = this.gen; for (const s of this.slots) if (this.cur1(s) && !K.includes(g + ':' + s)) K.push(g + ':' + s); this.hq = { L: K.filter(k => !cp[k]).sort((a, b) => parseInt(b, 10) - parseInt(a, 10)).slice(0, 40), i: 0, f: 0, n: 0 }; } }
+    const q = this.hq; if (!q || o.c) return o; for (let z = 0; z < 50 && this.hq; z++) { const k = q.L[q.i], [g, s] = (k || '0:0').split(':').map(Number), t = k ? this.str(g, s) : ''; if (q.f < t.length) { o.c = [k, t.length, q.f, t.slice(q.f, q.f + 420)]; q.f += 420; break; } q.f = 0; if (++q.i >= q.L.length) { q.i = 0; if (++q.n > 7 || !q.L.length) this.hq = null; } } return o;
+  }
+  packP() { const o = this.packP1(); return this.onl && this.host ? this.helpP(o) : o; }
+  packP1() { const o = super.packP(), k = this.shw; if (!this.onl || !k || !this.in) return o; const [gn, s] = k.split(':').map(Number); /* かいた人が 抜けていたら、ホストが かわりに 送る */ if (s !== this.me && !(this.host && this.W.o[s] !== 'h')) return o; const t = this.str(gn, s); if (!t) return o; if (this.sh0 !== k) { this.sh0 = k; this.txK = 0; } if (this.txK >= t.length + 2100) this.txK = 0; if (this.txK < t.length) o.c = [k, t.length, this.txK, t.slice(this.txK, this.txK + 420)]; this.txK += 420; return o; }
   recvP(from, p) { super.recvP(from, p); if (p.c && from !== this.me) this.inC(p.c); }
   inC([k, n, f, d]) { if (typeof d !== 'string' || (this.arc[k] && this.arc[k].length >= n)) return; let b = this.rk[k]; if (!b || b.n !== n) b = this.rk[k] = { n, a: [], h: 0 }; for (let i = 0; i < d.length; i++) if (b.a[f + i] === undefined) { b.a[f + i] = d[i]; b.h++; } if (b.h >= n) { this.arc[k] = b.a.join(''); delete this.rk[k]; } }
 

@@ -68,6 +68,7 @@ class Robo extends TW.Game {
     if (ro !== 'drive' && e) { const tt = ed / VB, k = .35 + lv * .3; b.n = (b.n || 0) * .97 + U.rr(-1, 1) * (.055 - lv * .017); const tx = e.x + (e.vx || 0) * tt * k, tz = e.z + (e.vz || 0) * tt * k, an = Math.atan2(tx - m.x, tz - m.z) + b.n; out.ax = Math.sin(an); out.ay = -Math.cos(an); const los = this.los(m.x, m.z, e.x, e.z); b.f = (b.f || 0) - h; out.fire = (los && ed < 11 && b.f < 0) || (!los && b.f < 0 && Math.random() < .012); if (out.fire && Math.random() < .055 - lv * .02) b.f = U.rr(.4, 1.3 - lv * .3); if (los && ed > 2.5 && ed < 8 && a.mc <= 0 && Math.random() < .02 + lv * .02) { if (ro === 'gun') out.ap = true; else out.bp = true; } }
     return out;
   }
+  /* かわって動かすとき、まえの「出なおし」を もう一度 しない */ adopt(a) { this.seen[a.s] = this.W.rn[this.rob(a.s).r]; }
   packX(a) { return [U.q(U.wrap(a.aim || 0))]; } unpackX(a, r, i) { a.aim = r[i]; }
   draw(dt) {
     R.drawStatic(this.st); K.floorDraw(this.map.fl, R.t, dt); if (this.map.th) K.fall(this.map.th, dt); const t = R.t, W = this.W, T = this.simT;

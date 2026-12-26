@@ -9,11 +9,13 @@ App.sel = Object.assign({ mode: 'ffa', lv: 1 }, U.store.get('sel', {}));
 App.mps = U.store.get('mps', {}); const lastMp = {}; /* 種目ごとにえらんだマップ(-1 か無し = おまかせ) */
 const MODES = { ffa: '個人戦', team: '2対2' }, LV = ['よわい', 'ふつう', 'つよい'];
 /* ロビーのしぼりこみ */
-const NEWT = ['mane', 'kake', 'jiwa', 'nisee', 'usot', 'monst', 'dengon', 'giri', 'kabu', 'mono', 'hira', 'shiri'], HIDE = ['hen', 'kan', 'fue', 'kyo', 'taka', 'kei'], NEWG = TW.NEWG = ['toride', 'soccar', 'gobyo', 'sima', 'haya', 'isu', 'pin', 'shiro', 'jin', 'crane', 'hane', 'homer', 'mochi', 'saba'], CATS = [['ぜんぶ', []], ['NEW', NEWG], ['すすむ', ['kart', 'asure', 'race', 'river', 'sky', 'spin']], ['たたかう', ['sima', 'toride', 'shiro', 'jin', 'isu', 'saba', 'smash', 'boss', 'fps', 'boom', 'snake', 'ice', 'bomb', 'robo', 'pillow', 'daru']], ['スポーツ', ['soccar', 'homer', 'hane', 'bowl', 'ball', 'golf']], ['あつめる', ['crane', 'fish', 'gold', 'shot', 'egg', 'paint', 'cook', 'grav']], ['あたま・わざ', ['gobyo', 'haya', 'pin', 'mochi', 'dango', 'tower', 'nise', 'ghost', 'choux', 'flag', 'quiz', 'taiko']]];
-const STAMPS = App.STAMPS = ['やりたい！', 'いいね', 'まって', 'もう一回！', 'わらった', 'くやしい', 'すごい！', 'がんばれ！', 'やめて〜', 'ありがとう']; /* ロビーに出すのは はじめの6つ */
+const NEWT = ['mane', 'kake', 'jiwa', 'nisee', 'usot', 'monst', 'dengon', 'giri', 'kabu', 'mono', 'hira', 'shiri'], HIDE = ['hen', 'kan', 'fue', 'kyo', 'taka', 'kei'], NEWG = TW.NEWG = ['roku', 'toride', 'soccar', 'gobyo', 'sima', 'haya', 'isu', 'pin', 'shiro', 'jin', 'crane', 'hane', 'homer', 'mochi', 'saba'], CATS = [['ぜんぶ', []], ['NEW', NEWG], ['すすむ', ['kart', 'asure', 'race', 'river', 'sky', 'spin']], ['たたかう', ['roku', 'sima', 'toride', 'shiro', 'jin', 'isu', 'saba', 'smash', 'boss', 'fps', 'boom', 'snake', 'ice', 'bomb', 'robo', 'pillow', 'daru']], ['スポーツ', ['soccar', 'homer', 'hane', 'bowl', 'ball', 'golf']], ['あつめる', ['crane', 'fish', 'gold', 'shot', 'egg', 'paint', 'cook', 'grav']], ['あたま・わざ', ['gobyo', 'haya', 'pin', 'mochi', 'dango', 'tower', 'nise', 'ghost', 'choux', 'flag', 'quiz', 'taiko']]];
+const STAMPS = App.STAMPS = ['やりたい！', 'いいね', 'まって', 'もう一回！', 'わらった', 'くやしい', 'すごい！', 'がんばれ！', 'やめて〜', 'ありがとう']; /* ロビーに出すのは はじめの4つ */
 TW.colOf = (g, s) => { if (g.mode !== 'team') return TW.FFA[s]; let i = 0; for (let k = 0; k < s; k++) if (g.pl[k] && g.tm[k] === g.tm[s]) i++; return TW.TEAMC[g.tm[s]][i]; };
 let tt = 0;
 App.toast = (t, ms = 2600) => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), ms); };
+/* ゲームの とちゅうで 落ちた人が 同じ席に もどれるように、席に さいごに すわっていた人の名前を いっしょに 配る。on=大会や すごろくの つづき */
+App.hnOf = (g, on) => { g.hn = App.slots().map((m, k) => N.online && m ? m.nm : (on && g.hn && g.hn[k]) || ''); };
 App.newG = () => ({ st: 'lobby', n: 0, ver: TW.VERSION, mode: 'ffa', lv: 1, tm: [0, 0, 1, 1], tot: [0, 0, 0, 0], ts: ['', '', '', ''], pl: [null, null, null, null], cup: null });
 App.setG = g => { if (N.online) N.setG(g); else App.onG(g); };
 const prof = () => ({ nm: (App.prof.nm || '').trim() || Mo.SP[App.prof.sp].n, sp: App.prof.sp });
@@ -23,7 +25,7 @@ const isHost = () => N.isHost();
 /* ---------- 画面 ---------- */
 App.show = s => {
   if (s !== 'lobby') App.closeRule(true); if (App.scr === s) { if (s === 'lobby') App.lobby(); return; } App.scr = s; FX.clear(); $('labels').innerHTML = ''; H.reset(); $('gl').style.visibility = '';
-  for (const k of ['title', 'lobby', 'result']) $(k).hidden = k !== s; if (s !== 'game') { $('card').hidden = true; if (s !== 'edit') L.setWant('any'); }
+  for (const k of ['title', 'lobby', 'result']) $(k).hidden = k !== s; if (s !== 'game') { $('card').hidden = true; L.setWant('any'); }
   if (s === 'title') { A.music('matsuri'); syncTitle(); } if (s === 'lobby') { A.music('matsuri'); App.lobby(); } if (s === 'result') { A.music('result'); }
 };
 function syncTitle() { $('spN').textContent = Mo.SP[App.prof.sp].n; $('nm').value = App.prof.nm; }
@@ -42,13 +44,13 @@ App.lobby = () => {
   $('codeBox').innerHTML = N.online ? '<div class="cd"><small>パーティーコード</small><b>' + N.code + '</b></div><button class="btn sm yel" id="bInv">さそう</button>' : ''; if (N.online) $('bInv').onclick = invite;
   const sgT = App.tab === 'sugo', dnT = App.tab === 'dan', cdT = App.tab === 'card' || App.tab === 'talk', what = sgT ? 'マップ' : dnT ? 'ダンジョン' : cdT ? 'ゲーム' : '屋台'; $('lobbyMsg').textContent = !N.online ? what + 'を えらぼう' : h ? (alone ? '友だちを さそおう' : what + 'を えらぼう') : 'やりたい' + what + 'をタップ！'; $('bCupL').hidden = sgT || cdT || dnT; $('lobby').classList.toggle('sgt1', sgT || cdT || dnT); $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === App.tab); b.onclick = () => { A.unlock(); A.play('ui'); App.tabGo(b.dataset.t); }; });
   $('bLeave').textContent = N.online ? 'ぬける' : 'タイトルへ'; $('bSpL').textContent = Mo.SP[App.prof.sp].e;
-  $('stamps').innerHTML = N.online ? STAMPS.slice(0, 6).map((s, i) => '<button data-s="' + i + '">' + s + '</button>').join('') : ''; $('stamps').querySelectorAll('button').forEach(b => b.onclick = () => { A.play('ui'); N.emote(+b.dataset.s + 1); });
+  $('stamps').innerHTML = N.online ? '<button data-chat class="cht">💬 チャット<i></i></button>' + STAMPS.slice(0, 4).map((s, i) => '<button data-s="' + i + '">' + s + '</button>').join('') : ''; if (TW.Chat) TW.Chat.badge(); $('stamps').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { A.play('ui'); N.emote(+b.dataset.s + 1); });
   const box = $('stalls');
   if (dnT) { App.danTab(box, sl); return; }
   if (sgT) {
-    const sv = h && App.sugoSaved(), key = 'sg' + (sv ? sv.t : ''); if (box.dataset.k !== key) {
-      box.dataset.k = key; const B = TW.SG.BOARDS, q = sv && sv.B; box.innerHTML = (q ? '<button class="stall wide sv" id="bSv"><span class="em">🎲</span><span>つづきから<small>' + B[q.b].n + '　ターン ' + q.t + '／' + q.tn + '</small></span></button>' : '') + B.map((d, i) => '<button class="stall bd" data-b="' + i + '" style="--c1:' + d.cols[0] + ';--c2:' + d.cols[1] + '"><span class="awn"></span><img class="pic" alt="" src="img/sg_' + d.id + '.jpg"><span class="nmx">' + d.n + '<em>' + '★'.repeat(d.lv) + '☆'.repeat(3 - d.lv) + '</em><small>' + d.sub + '</small></span><span class="vt"></span></button>').join('') + '<button class="stall wide hp" id="bSH"><span class="em">📖</span><span>マスとアイテムの 説明<small>コインの もらい方や ハプニングも わかる</small></span></button>';
-      box.querySelectorAll('.bd').forEach(b => { b.onclick = () => { A.unlock(); A.play('ui'); App.mps.sugo = +b.dataset.b; U.store.set('mps', App.mps); App.openRule('sugo'); }; const im = b.querySelector('img'); im.onerror = () => { im.style.visibility = 'hidden'; }; }); $('bSH').onclick = () => { A.play('ui'); App.sugoHelp(); }; if (q) $('bSv').onclick = () => { A.unlock(); A.play('ui'); App.sugoLoad(); };
+    const key = 'sg'; if (box.dataset.k !== key) {
+      box.dataset.k = key; const B = TW.SG.BOARDS; box.innerHTML = B.map((d, i) => '<button class="stall bd" data-b="' + i + '" style="--c1:' + d.cols[0] + ';--c2:' + d.cols[1] + '"><span class="awn"></span><img class="pic" alt="" src="img/sg_' + d.id + '.jpg"><span class="nmx">' + d.n + '<em>' + '★'.repeat(d.lv) + '☆'.repeat(3 - d.lv) + '</em><small>' + d.sub + '</small></span><span class="vt"></span></button>').join('') + '<button class="stall wide hp" id="bSH"><span class="em">📖</span><span>マスとアイテムの 説明<small>コインの もらい方や ハプニングも わかる</small></span></button>';
+      box.querySelectorAll('.bd').forEach(b => { b.onclick = () => { A.unlock(); A.play('ui'); App.mps.sugo = +b.dataset.b; U.store.set('mps', App.mps); App.openRule('sugo'); }; const im = b.querySelector('img'); im.onerror = () => { im.style.visibility = 'hidden'; }; }); $('bSH').onclick = () => { A.play('ui'); App.sugoHelp(); };
     }
     box.querySelectorAll('.bd .vt').forEach((v, i) => { const s = sl.map((m, k) => m && m.v === 100 + i ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; }); return;
   }
@@ -70,10 +72,10 @@ App.lobby = () => {
   if (box.dataset.k !== 'mini') {
     box.dataset.k = 'mini';
     box.innerHTML = '<div class="cats">' + CATS.map((c, k) => '<button data-c="' + k + '">' + c[0] + '</button>').join('') + '</div>' + TW.GAMES.map((d, i) => d.cat === 'hide' ? '' : '<button class="stall" data-i="' + i + '" style="--c1:' + d.cols[0] + ';--c2:' + d.cols[1] + '"><span class="awn"></span><img class="pic" alt="" loading="lazy" src="img/' + d.id + '.jpg">' + (NEWG.includes(d.id) ? '<em class="nw">NEW</em>' : '') + '<span class="nmx">' + d.n + '<small>' + d.sub + '</small></span><span class="vt"></span></button>').join('')
-      + '<button class="stall wide" id="bCup"><span class="em">🏆</span><span>おまかせ大会<small>3種目から ぜんぶまで。個人戦と2対2を まぜても遊べる</small></span></button><button class="stall wide ed" id="bEdit"><span class="em">🔨</span><span>ゴルフのコースを作る<small>マス目に置くだけ。パーティー中はみんなで同時に作れる</small></span></button>';
+      + '<button class="stall wide" id="bCup"><span class="em">🏆</span><span>おまかせ大会<small>3種目から ぜんぶまで。個人戦と2対2を まぜても遊べる</small></span></button>';
     box.querySelectorAll('.stall[data-i]').forEach(b => { b.onclick = () => { A.unlock(); A.play('ui'); App.stall(+b.dataset.i); }; const im = b.querySelector('img'); im.onerror = () => { im.style.visibility = 'hidden'; }; });
     const cat = k => { App.cat = k; box.querySelectorAll('.cats button').forEach((b, i) => b.classList.toggle('on', i === k)); box.querySelectorAll('.stall[data-i]').forEach(b => { b.hidden = !!k && !CATS[k][1].includes(TW.GAMES[+b.dataset.i].id); }); /* NEW は 新しい順 */ [...box.children].forEach(b => { if (!b.classList.contains('cats')) b.style.order = k !== 1 ? '' : b.dataset.i === undefined ? 99 : NEWG.indexOf(TW.GAMES[+b.dataset.i].id) + 1; }); }; box.querySelectorAll('.cats button').forEach((b, k) => { b.onclick = () => { A.unlock(); A.play('ui'); cat(k); box.scrollTop = 0; }; }); cat(App.cat || 0);
-    $('bCup').onclick = $('bCupL').onclick = () => { A.unlock(); A.play('ui'); isHost() ? App.cupModal() : App.toast('大会を始められるのはリーダーだけです'); }; $('bEdit').onclick = () => { A.play('ui'); App.openEdit(); };
+    $('bCup').onclick = $('bCupL').onclick = () => { A.unlock(); A.play('ui'); isHost() ? App.cupModal() : App.toast('大会を始められるのはリーダーだけです'); };
   }
   box.querySelectorAll('.stall[data-i] .vt').forEach(v => { const i = +v.parentNode.dataset.i, s = sl.map((m, k) => m && m.v === i ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; });
 };
@@ -88,7 +90,9 @@ function invite() {
 /* ---------- ふきだし窓 ---------- */
 App.modal = (html, cls = '') => { const m = $('modal'); m.innerHTML = '<div class="sheet ' + cls + '">' + html + '</div>'; m.hidden = false; m.onclick = e => { if (e.target === m && !App.sticky) App.closeModal(); }; const x = m.querySelector('.x'); if (x) x.onclick = () => { A.play('back'); App.closeModal(); };
   /* 下に続きがあるときだけ「つづき」の印を出す */ const sh = m.firstChild, y = m.querySelector('.in'); if (y) { const f = () => sh.classList.toggle('more', y.scrollHeight - y.clientHeight - y.scrollTop > 6); y.addEventListener('scroll', f, { passive: true }); requestAnimationFrame(f); setTimeout(f, 300); } return sh; };
-App.closeModal = () => { joinT++; App.setBack = null; $('modal').hidden = true; $('modal').innerHTML = ''; App.sticky = false; App.open = null; if (App.paused) { const d = N.now() - App.paused; App.paused = 0; if (M.cur && !N.online) { M.cur.cfg.t0 += d; } I.block = false; } };
+/* ゲームの とちゅうで 画面を 開くとき。ひとりなら 止める。パーティーなら CPUに まかせる(ダンジョン) */
+App.awayOn = g => { if (!g || g.demo) return; I.block = true; if (!N.online) App.paused = App.paused || N.now(); else { g.away = true; App.awayG = g; } };
+App.closeModal = () => { if (App.awayG) { App.awayG.away = false; App.awayG = null; I.block = false; } joinT++; App.setBack = null; $('modal').hidden = true; $('modal').innerHTML = ''; App.sticky = false; App.open = null; if (App.paused) { const d = N.now() - App.paused; App.paused = 0; if (M.cur && !N.online) { M.cur.cfg.t0 += d; } I.block = false; } };
 const X = '<button class="x" aria-label="閉じる">✕</button>';
 
 App.mpOf = d => { const v = App.mps[d.id]; return d.maps && v >= 0 && v < d.maps.length ? v : -1; };
@@ -104,7 +108,7 @@ const optOf = App.optOf = d => { App.opt = App.opt || {}; return d.getOpt ? d.ge
 /* 設定で ルールが変わる種目は、その設定の説明にする */
 const howOf = App.howOf = (d, o) => { const t = TW.HOW[d.id], q = t.by && t.by(o || {}); return q ? Object.assign({}, t, q) : t; };
 /* いま画面に出ている設定(リーダーは自分の、ほかの人はリーダーの) */
-const lookNow = () => { const g = App.g || App.newG(), l = g.look, S = App.sel; if (HW.fo && l) return { mode: l.m, lv: l.lv, mp: l.mp, opt: l.o || {} }; if (HW.cup) return { mode: cupMode(HW.cup), lv: HW.cup.lv, mp: -1, opt: TW.GAMES[HW.i].cupOpt ? TW.GAMES[HW.i].cupOpt(HW.cup) : {} }; const d = TW.GAMES[HW.i], team = S.mode === 'team' && !solo1(d); return { mode: solo1(d) ? 'ffa' : S.mode, lv: (team || d.flow === 1 || d.all4) && S.lv < 0 ? 1 : S.lv, mp: App.mpOf(d), opt: optOf(d) }; };
+const lookNow = () => { const g = App.g || App.newG(), l = g.look, S = App.sel; if (HW.fo && l) return { mode: l.m, lv: l.lv, mp: l.mp, opt: l.o || {} }; if (HW.cup) return { mode: cupMode(HW.cup), lv: HW.cup.lv, mp: -1, opt: TW.GAMES[HW.i].cupOpt ? TW.GAMES[HW.i].cupOpt(HW.cup) : {} }; const d = TW.GAMES[HW.i], team = S.mode === 'team' && !solo1(d); return { mode: solo1(d) ? 'ffa' : S.mode, lv: d.fixLv ? d.fixLv() : (team || d.flow === 1 || d.all4) && S.lv < 0 ? 1 : S.lv, mp: App.mpOf(d), opt: optOf(d) }; };
 App.stall = i => App.openRule(i);
 App.openRule = (i, o = {}) => { HW.on = true; HW.i = i; HW.fo = !!o.fo; HW.cup = o.cup || null; HW.t = 0; HW.key = ''; App.open = i; App.closeModal(); App.open = i; ruleDraw(); share(); };
 App.closeRule = keep => { if (!HW.on) return; HW.on = false; HW.fo = false; HW.cup = null; App.open = null; D.close(); $('howto').hidden = true; $('howto').innerHTML = ''; if (A.cur !== 'matsuri' && App.scr === 'lobby') A.music('matsuri'); if (!keep) { unready(); share(); } };
@@ -120,11 +124,11 @@ function ruleDraw() {
   const d = TW.GAMES[HW.i], h = isHost(), q = lookNow(), team = q.mode === 'team', tx = howOf(d, q.opt), k = team ? 1 : 0, g = App.g || App.newG(), e = $('howto'), key = [HW.i, h, q.mode, q.lv, q.mp, JSON.stringify(q.opt), g.tm.join(), HW.fo, HW.cup ? HW.cup.i : '', L.touch].join('|');
   if (HW.key !== key) {
     const nv = !e.firstChild || HW.g !== HW.i; HW.key = key; HW.kf = HW.kt = null; HW.g = HW.i; e.hidden = false; e.style.setProperty('--c1', d.cols[0]); e.style.setProperty('--c2', d.cols[1]); const sc = e.querySelector('.sc'), ro = e.querySelector('.hwo'), t0 = sc ? sc.scrollTop : 0, t1 = ro ? ro.scrollTop : 0;
-    const rules = '<div class="win"><b>かちかた</b><span>' + tx.w[k] + '</span></div><ol class="stp">' + tx.s.map(r => '<li><i>' + r[0] + '</i><span>' + (team && r[2] ? r[2] : r[1]) + '</span></li>').join('') + '</ol><div class="ctl">' + d.ctl(team, L.touch, q.opt || {}).map(keyChip).join('') + '</div>'; HW.tip = tx.tip[k];
+    const rules = '<div class="win"><b>かちかた</b><span>' + tx.w[k] + '</span></div><ol class="stp">' + tx.s.map(r => '<li><i>' + r[0] + '</i><span>' + (team && r[2] ? r[2] : r[1]) + '</span></li>').join('') + '</ol><div class="ctl">' + d.ctl(team, L.touch, q.opt || {}).map(keyChip).join('') + '</div>'; HW.tip = (d.tipM && d.tipM(q.mp)) || tx.tip[k];
     const mpN = d.maps ? (q.mp < 0 ? 'おまかせ' : d.maps[q.mp]) : '', lvN = q.lv < 0 ? 'なし' : LV[q.lv];
-    let op = ''; const cq = HW.cup || (g.look && g.look.cup ? g.cup : null); if (h && !HW.cup) op = '<div class="op1">' + (solo1(d) ? '' : seg('mode', [['ffa', '個人戦'], ['team', '2対2']], q.mode)) + '<span>CPU</span>' + seg('lv', (team || d.flow === 1 || d.all4 ? [] : [['-1', 'なし']]).concat(LV.map((t, n) => [n, t])), q.lv) + '</div>' + (d.maps && !d.flow ? '<div class="stpr"><button data-d="-1" aria-label="前へ">‹</button><b>' + (d.mapL || 'マップ') + '：' + mpN + '<small>' + (q.mp + 2) + '/' + (d.maps.length + 1) + '</small></b><button data-d="1" aria-label="次へ">›</button></div>' : '') + (d.opts ? '<div class="opt' + (d.flow === 1 ? ' sgo' : '') + (d.optc || '') + '">' + d.opts(optOf(d)) + '</div>' : '');
-    else op = '<div class="inf">' + (cq && cq.sg ? sgInf(cq) : HW.cup || (g.look && g.look.cup) ? '<em>大会 ' + (HW.cup ? HW.cup.i + 1 : g.look.cup[0] + 1) + ' / ' + (HW.cup ? HW.cup.l.length : g.look.cup[1]) + '</em>' : '') + (h || HW.fo ? (solo1(d) ? '' : '<em class="md ' + q.mode + '">' + (cq && cq.k === 'duel' ? '1対1' : MODES[q.mode]) + '</em>') + '<em>CPU ' + lvN + '</em>' + (d.maps ? '<em>' + (d.mapL || 'マップ') + '：' + mpN + '</em>' : '') + (d.inf ? d.inf(q.opt) : '') + (d.cupNote && (HW.cup || (g.look && g.look.cup)) ? '<em>' + d.cupNote(cq) + '</em>' : '') : '') + '</div>';
-    e.innerHTML = awn(d) + '<header><h3>' + (d.flow ? (d.flow === 2 ? d.n : 'すごろく') + '<small>' + mpN + '</small>' : d.n) + '</h3>' + (d.help ? '<button class="btn sm" data-help>' + (d.helpL || '📖 マスとアイテム') + '</button>' : '') + (HW.cup || HW.fo ? '' : '<button class="x" aria-label="閉じる">✕</button>') + '</header><div class="vid" id="vid"></div><div class="sc"><div class="rl">' + rules + '</div><div class="hwo">' + op + '<div class="tmr" id="hwT"></div></div></div><footer id="hwF"></footer>';
+    let op = ''; const cq = HW.cup || (g.look && g.look.cup ? g.cup : null); if (h && !HW.cup) op = (d.fixLv ? '' : '<div class="op1">' + (solo1(d) ? '' : seg('mode', [['ffa', '個人戦'], ['team', '2対2']], q.mode)) + '<span>CPU</span>' + seg('lv', (team || d.flow === 1 || d.all4 ? [] : [['-1', 'なし']]).concat(LV.map((t, n) => [n, t])), q.lv) + '</div>') + (d.maps && !d.flow ? '<div class="stpr"><button data-d="-1" aria-label="前へ">‹</button><b>' + (d.mapL || 'マップ') + '：' + mpN + '<small>' + (q.mp + 2) + '/' + (d.maps.length + 1) + '</small></b><button data-d="1" aria-label="次へ">›</button></div>' : '') + (d.opts ? '<div class="opt' + (d.flow === 1 ? ' sgo' : '') + (d.optc || '') + '">' + d.opts(optOf(d)) + '</div>' : '');
+    else op = '<div class="inf">' + (cq && cq.sg ? sgInf(cq) : HW.cup || (g.look && g.look.cup) ? '<em>大会 ' + (HW.cup ? HW.cup.i + 1 : g.look.cup[0] + 1) + ' / ' + (HW.cup ? HW.cup.l.length : g.look.cup[1]) + '</em>' : '') + (h || HW.fo ? (solo1(d) ? '' : '<em class="md ' + q.mode + '">' + (cq && cq.k === 'duel' ? '1対1' : MODES[q.mode]) + '</em>') + (d.fixLv ? '' : '<em>CPU ' + lvN + '</em>') + (d.maps ? '<em>' + (d.mapL || 'マップ') + '：' + mpN + '</em>' : '') + (d.inf ? d.inf(q.opt) : '') + (d.cupNote && (HW.cup || (g.look && g.look.cup)) ? '<em>' + d.cupNote(cq) + '</em>' : '') : '') + '</div>';
+    e.innerHTML = awn(d) + '<header><h3' + (d.flow ? ' class="tw2"' : '') + '>' + (d.flow ? (d.flow === 2 ? d.n : 'すごろく') + '<small>' + mpN + '</small>' : d.n) + '</h3>' + (d.help ? '<button class="btn sm" data-help>' + (d.helpL || '📖 マスとアイテム') + '</button>' : '') + (N.online ? '<button class="round" data-chat aria-label="チャット">💬<i></i></button>' : '') + (HW.cup || HW.fo ? '' : '<button class="x" aria-label="閉じる">✕</button>') + '</header><div class="vid" id="vid"></div><div class="sc"><div class="rl">' + rules + '</div><div class="hwo">' + op + '<div class="tmr" id="hwT"></div></div></div><footer id="hwF"></footer>';
     const n0 = e.querySelector('.sc'), n1 = e.querySelector('.hwo'); if (!nv) { n0.scrollTop = t0; n1.scrollTop = t1; }
     /* 設定が 下に続いているときの しるし */ const mo = () => { const y = L.rport ? n0 : n1; e.classList.toggle('more', y.scrollHeight - y.clientHeight - y.scrollTop > 10); }; n0.addEventListener('scroll', mo, { passive: true }); n1.addEventListener('scroll', mo, { passive: true }); mo(); requestAnimationFrame(mo);
     const re = () => { U.store.set('sel', App.sel); A.unlock(); A.play('ui'); ruleDraw(); share(); }; const x = e.querySelector('.x'); if (x) x.onclick = () => { A.play('back'); if (HW.fo && App.g && App.g.look) HW.hide = App.g.look.i + ':' + App.g.n; App.closeRule(); };
@@ -133,7 +137,7 @@ function ruleDraw() {
     const dk = [d.id, q.mode, q.mp, JSON.stringify(q.opt)].join('|'); if (HW.dk !== dk || !D.on) { HW.dk = dk; clearTimeout(HW.tm); const go = () => { if (HW.on && $('vid')) D.open($('vid'), { id: d.id, mode: q.mode, mp: q.mp, opt: q.opt, pl: demoPl(), tm: [0, 0, 1, 1] }); }; if (nv || !D.on) go(); else { D.slot = $('vid'); D.place(); $('veil').classList.add('on'); HW.tm = setTimeout(go, 220); } } else { D.slot = $('vid'); D.place(); }
     HW.li = [...e.querySelectorAll('.stp li')]; HW.on1 = -1;
   }
-  ruleFoot(); fitV(e);
+  ruleFoot(); fitV(e); if (TW.Chat) TW.Chat.badge();
 }
 /* 横長の画面: 設定が 下に かくれないように、映像を 少しだけ 小さくする */
 function fitV(e) { const q = e.querySelector('.hwo'), v = e.querySelector('.vid'); if (!q || !v) return; e.style.setProperty('--vk', 1); const o = L.rport ? 0 : q.scrollHeight - q.clientHeight; if (o > 1) e.style.setProperty('--vk', Math.max(.6, 1 - (o + 2) / v.clientHeight).toFixed(3)); D.place(); }
@@ -164,7 +168,7 @@ D.onLoop = () => { HW.t = 0; };
  *         sc: 1人ずつの合計点, w: 1位の回数, m: ぜんぶ個人'ffa' / ぜんぶ2対2'team' / ごちゃまぜ'mix', lv, cn・cs: CPUの名前と動物 } */
 const PAIRS = [[0, 0, 1, 1], [0, 1, 0, 1], [0, 1, 1, 0]], CUPC = { cols: ['#ffc21a', '#e5352d'] }, CUPM = { ffa: 'ぜんぶ個人戦', team: 'ぜんぶ2対2', mix: 'ごちゃまぜ' };
 const CUPR = { ffa: ['1位4点・2位2点・3位1点', '合計が いちばん多い人が 総合優勝'], team: ['勝ったチームに3点、負けても1点', '合計が 多いチームが 総合優勝'], mix: ['個人戦と2対2が <b>ゲームごとに変わる</b>。組む相手も変わる', '点は1人ずつ。合計が いちばん多い人が 総合優勝'] };
-const CUPT = { sima: 1, gobyo: .6, soccar: 1.3, toride: .8, hen: .7, kan: .9, fue: .5, taka: .7, kyo: .9, kei: 1, jin: .8, shiro: .8, pin: .45, isu: .55, haya: .6, saba: .6, mochi: .45, homer: .5, hane: 1, crane: .6, boss: 1, smash: .8, kart: .5, bowl: .5, fish: .5, dango: .5, fps: 1.1, asure: .35, robo: 1, ball: 1, river: 1, cook: .8, pillow: .65, egg: .65, nise: .35, race: .35, quiz: .4, daru: .4, choux: .4, flag: .4, golf: .4 }; /* 2対2に向いているほど大きい */
+const CUPT = { roku: .55, sima: 1, gobyo: .6, soccar: 1.3, toride: .8, hen: .7, kan: .9, fue: .5, taka: .7, kyo: .9, kei: 1, jin: .8, shiro: .8, pin: .45, isu: .55, haya: .6, saba: .6, mochi: .45, homer: .5, hane: 1, crane: .6, boss: 1, smash: .8, kart: .5, bowl: .5, fish: .5, dango: .5, fps: 1.1, asure: .35, robo: 1, ball: 1, river: 1, cook: .8, pillow: .65, egg: .65, nise: .35, race: .35, quiz: .4, daru: .4, choux: .4, flag: .4, golf: .4 }; /* 2対2に向いているほど大きい */
 const cupMode = c => c.ms && c.ms[c.i] === 't' ? 'team' : 'ffa', cupMin = n => Math.max(5, Math.round(n * 1.72));
 App.cupS = Object.assign({ n: 5, m: 'ffa', lv: 1 }, U.store.get('cup', {}));
 App.cupModal = () => {
@@ -199,7 +203,7 @@ App.start = (id, mode, lv, opt, cup) => {
   if (id === 'dan') { App.danStart({ f: opt && opt.f, mp: opt && opt.mp !== undefined ? +opt.mp : Math.max(0, App.mpOf(TW.GAMES.dan)) }, lv); return; }
   if (id === 'sugo') { App.sugoStart(opt || {}, lv, opt && opt.mp !== undefined ? +opt.mp : App.mpOf(TW.GAMES.sugo)); return; }
   const g = clone(App.g || App.newG()), d = TW.GAMES[id], sl = App.slots(), cn = U.rng(Math.random() * 1e9).shuffle(TW.CPUN.slice()), used = sl.filter(Boolean).map(m => m.sp), cs = cup && cup.cs, sps = U.rng(Math.random() * 1e9).shuffle(Mo.all().filter(k => !used.includes(k) && !(cs && cs.includes(k))));
-  g.n = (g.n || 0) + 1; g.st = 'play'; g.id = id; g.mode = mode; g.lv = Math.max(0, lv); g.seed = Math.floor(Math.random() * 1e9); g.opt = d.pack ? d.pack(opt || {}) : {}; g.cup = cup || null;
+  App.hnOf(g, !!cup || g.st === 'result'); g.n = (g.n || 0) + 1; g.st = 'play'; g.id = id; g.mode = mode; g.lv = Math.max(0, lv); g.seed = Math.floor(Math.random() * 1e9); g.opt = d.pack ? d.pack(opt || {}) : {}; g.cup = cup || null;
   if (d.maps) { let v = opt && opt.mp !== undefined ? +opt.mp : cup ? -1 : App.mpOf(d); if (!(v >= 0 && v < d.maps.length)) { const n = d.maps.length, o = lastMp[id]; v = Math.floor(Math.random() * n); if (n > 1 && v === o) v = (v + 1 + Math.floor(Math.random() * (n - 1))) % n; } lastMp[id] = v; g.opt.mp = v; }
   g.res = null;
   g.pl = sl.map((m, k) => m ? { nm: m.nm, sp: m.sp, b: 0 } : (lv >= 0 || mode === 'team') ? { nm: cs ? cup.cn[k] : cn[k], sp: cs && !used.includes(cs[k]) ? cs[k] : sps.pop(), b: 1 } : null); if (cup && cup.k === 'duel') g.pl = g.pl.map((p, k) => k === cup.a || k === cup.b ? p : null); if (!(cup && cup.sg)) g.sg = null;
@@ -208,14 +212,14 @@ App.start = (id, mode, lv, opt, cup) => {
 App.again = () => { const g = App.g; App.start(g.id, g.mode, g.pl.some(p => p && p.b) || g.pl.every(Boolean) ? g.lv : -1, TW.GAMES[g.id].card ? Object.assign({}, g.opt, { mp: undefined }) : g.optRaw || App.opt, null); };
 App.onG = g => {
   const o = App.g; App.g = g; if (g.ver && g.ver !== TW.VERSION && !App.warned) { App.warned = 1; App.toast('アプリの版が友だちとちがいます。ページを読みこみ直してください', 6000); }
-  if (g.st === 'lobby') { M.stop(); if (!HW.on && !(g.cup && g.cup.sg)) TW.SG.free(); /* すごろくの盤を かたづける */ if (TW.Edit && TW.Edit.on) TW.Edit.close(); App.show('lobby'); follow(g); if (HW.on) ruleDraw(); }
-  else if (g.st === 'play') { if (!M.cur || M.cur.cfg.n !== g.n) { if (TW.Edit && TW.Edit.on) TW.Edit.close(); App.closeModal(); begin(g); } else M.cur.cfg.t0 = g.t0; }
+  if (g.st === 'lobby') { M.stop(); if (!HW.on && !(g.cup && g.cup.sg)) TW.SG.free(); /* すごろくの盤を かたづける */ App.show('lobby'); follow(g); if (HW.on) ruleDraw(); }
+  else if (g.st === 'play') { if (!M.cur || M.cur.cfg.n !== g.n) { App.closeModal(); begin(g); } else M.cur.cfg.t0 = g.t0; }
   else if (g.st === 'result') { M.stop(); App.show('result'); result(g); }
-  else if (g.st === 'edit') { M.stop(); if (TW.Edit && !TW.Edit.on) { App.closeModal(); App.show('edit'); TW.Edit.open(); } }
 };
 let wl = null; const wake = async () => { try { if (navigator.wakeLock && !document.hidden) wl = await navigator.wakeLock.request('screen'); } catch (e) { /* 使えなくても遊べる */ } };
 function begin(g) {
-  App.show('game'); if (N.online) N.setMine({ v: -1 }); N.rd = false; N.rdy = [0, 0, 0, 0]; FX.clear(); try { M.start(clone(g)); } catch (e) { console.error(e); App.toast('種目を始められませんでした'); if (isHost()) App.toLobby(); return; } wake();
+  if (TW.Chat) TW.Chat.close(); App.show('game'); if (N.online) N.setMine({ v: -1 }); N.rd = false; N.rdy = [0, 0, 0, 0]; FX.clear(); try { M.start(clone(g)); } catch (e) { console.error(e); App.toast('種目を始められませんでした'); if (isHost()) App.toLobby(); return; } wake();
+  if (N.online && N.now() - g.t0 > 5000) App.toast(g.pl[N.slot] ? 'とちゅうから 参加しました' : '見学中です。つぎの ゲームから 参加できます', 3200);
   if (g.t0 - N.now() > 3900) card(g); else if (!M.cur.def.flow) M.pads(M.cur);
 }
 /* 始まるまでの2秒ほど: 種目とマップと顔ぶれ */
@@ -233,7 +237,7 @@ App.matchEnd = m => {
   for (let s = 0; s < 4; s++) { if (!m.cfg.pl[s]) continue; const id = N.online ? (N.mem[s] ? N.mem[s].sid : 'cpu') : s ? 'cpu' : 'me'; if (g.ts[s] !== id) { g.ts[s] = id; g.tot[s] = 0; } g.tot[s] += r.pts[s]; if (g.cup) { g.cup.sc[s] += r.pts[s]; if (r.rank[s] === 0) g.cup.w[s]++; } const w = m.who(s); g.pl[s].nm = w.nm; g.pl[s].sp = w.sp; }
   if (g.cup) g.cup.dn++; g.st = 'result'; g.res = { rank: r.rank, pts: r.pts, v: m.W.ov.v, tie: r.tie, team: r.team, nt: m.W.ov.nt, ex: m.extra ? m.extra() : null }; App.setG(g);
 };
-App.toLobby = () => { const g = clone(App.g); if (g.cup && g.cup.m === 'mix') g.tm = PAIRS[0].slice(); g.st = 'lobby'; g.cup = null; g.res = null; g.look = null; if (g.sg) { g.sg = null; g.tm = PAIRS[0].slice(); } App.setG(g); if (N.online) N.setMine({ v: -1 }); };
+App.toLobby = () => { const g = clone(App.g); if (g.cup && g.cup.m === 'mix') g.tm = PAIRS[0].slice(); g.st = 'lobby'; g.cup = null; g.res = null; g.look = null; g.hn = null; if (g.sg) { g.sg = null; g.tm = PAIRS[0].slice(); } App.setG(g); if (N.online) N.setMine({ v: -1 }); };
 function result(g) {
   if (TW.GAMES[g.id].res) { TW.GAMES[g.id].res(g); return; }
   const r = g.res, d = TW.GAMES[g.id], sl = [0, 1, 2, 3].filter(k => g.pl[k]).sort((a, b) => r.rank[a] - r.rank[b]), w = sl.filter(k => r.rank[k] === 0), h = isHost(), sg = r.sg && g.cup, sf = r.fin === 2, cup = sg ? null : g.cup, lastCup = cup && cup.i >= cup.l.length - 1;
@@ -241,9 +245,9 @@ function result(g) {
   const unit = v => sf ? v + '枚' : r.fin ? v + 'pt' : d.score ? d.score(v, g.mode === 'team') : v + '点';
   $('result').innerHTML = '<div class="rs">' + awn(r.fin ? CUPC : d) + '<div class="in">' + (sg ? '<p class="cno">すごろく　ターン ' + sg.t + '／' + sg.tn + (sg.x > 1 ? '　コイン ' + sg.x + '倍' : '') + '</p>' : sf ? '<p class="cno">' + TW.SG.BOARDS[g.sg.b].n + '　' + g.sg.tn + 'ターン</p>' : '') + (cup ? '<p class="cno">' + (r.fin ? '大会 ' + cup.dn + '種目の合計' : '大会 ' + (cup.i + 1) + ' / ' + cup.l.length) + '</p>' : '') + '<h3>' + U.esc(ttl) + '</h3>' + (r.team && !r.fin && d.team !== 0 ? '<p class="tsc"><b style="--c:' + TW.TEAMC[0][0] + '">' + (d.tscore ? d.tscore(r.team[0]) : r.team[0]) + '</b>対<b style="--c:' + TW.TEAMC[1][0] + '">' + (d.tscore ? d.tscore(r.team[1]) : r.team[1]) + '</b></p>' : '') + (r.nt && !d.coop ? '<p style="margin-bottom:.6rem;font-size:1.3rem">' + U.esc(r.nt) + '</p>' : '')
     + sl.map(k => '<div class="row' + (k === N.slot ? ' me' : '') + '" style="--c:' + TW.colOf(g, k) + '"><span class="rk">' + (r.rank[k] + 1) + '</span><span class="ic">' + Mo.SP[g.pl[k].sp].e + '</span><span class="nn">' + U.esc(g.pl[k].nm) + '</span><span class="sc">' + unit(r.v[k]) + '</span><span class="pt">' + (sg ? '<b class="cn">＋' + r.pts[k] + '</b><small>計' + sg.sc[k] + '枚</small>' : sf ? '<small class="sfw">📦' + g.sg.P[k].st[6] + '　🎪' + g.sg.P[k].st[0] + '勝</small>' : r.fin ? (cup && cup.w ? '<small>1位 ' + cup.w[k] + '回</small>' : '') : '+' + r.pts[k] + '<small>計' + (cup ? cup.sc[k] : g.tot[k]) + 'pt</small>') + '</span></div>').join('') + (d.resHtml && r.ex && !r.fin ? d.resHtml(g) : '') + '</div><div class="foot">'
-    + (sg ? (h ? '<button class="btn sm" id="rK">メニュー</button><button class="btn sm red" id="rB">すごろくへ もどる</button>' : '<p>リーダーが すごろくへ もどります</p>') : h ? (cup && !r.fin ? '<button class="btn sm" id="rM">大会メニュー</button><button class="btn sm red" id="rN">' + (lastCup ? '総合結果を見る' : 'つぎの屋台へ') + '</button>' : r.fin ? (sf ? '<button class="btn sm" id="rR">もう一回</button>' : '') + '<button class="btn sm red" id="rL">ロビーへ</button>' : (d.long && g.opt && g.opt.ed ? '<button class="btn sm" id="rE">コースを直す</button>' : '') + '<button class="btn sm" id="rA">もう一回</button><button class="btn sm red" id="rL">' + (d.card ? 'ほかのゲームへ' : '屋台をえらぶ') + '</button>') : (cup && !r.fin ? '<p>リーダーが つぎの屋台へ すすめます</p>' : '<p>リーダーがつぎを選んでいます</p><button class="btn sm" id="rS">もう一回！</button>')) + '</div></div>';
+    + (sg ? (h ? '<button class="btn sm" id="rK">メニュー</button><button class="btn sm red" id="rB">すごろくへ もどる</button>' : '<p>リーダーが すごろくへ もどります</p>') : h ? (cup && !r.fin ? '<button class="btn sm" id="rM">大会メニュー</button><button class="btn sm red" id="rN">' + (lastCup ? '総合結果を見る' : 'つぎの屋台へ') + '</button>' : r.fin ? (sf ? '<button class="btn sm" id="rR">もう一回</button>' : '') + '<button class="btn sm red" id="rL">ロビーへ</button>' : '<button class="btn sm" id="rA">もう一回</button><button class="btn sm red" id="rL">' + (d.card ? 'ほかのゲームへ' : '屋台をえらぶ') + '</button>') : (cup && !r.fin ? '<p>リーダーが つぎの屋台へ すすめます</p>' : '<p>リーダーがつぎを選んでいます</p><button class="btn sm" id="rS">もう一回！</button>')) + '</div></div>';
   const cl = (id, f) => { const b = $(id); if (b) b.onclick = () => { A.play('ok'); f(); }; };
-  cl('rL', App.toLobby); cl('rA', App.again); cl('rS', () => { N.emote(4); App.toast('「もう一回！」と伝えました'); }); cl('rE', () => { const q = clone(App.g); q.st = 'edit'; App.setG(q); });
+  cl('rL', App.toLobby); cl('rA', App.again); cl('rS', () => { N.emote(4); App.toast('「もう一回！」と伝えました'); });
   cl('rR', () => { const q = g.sg; App.sugoStart({ tn: q.tn, bn: q.bn, v: q.v }, q.lv, q.b); }); cl('rN', App.cupGo); cl('rM', App.cupMenu); cl('rB', App.sugoBack); cl('rK', App.sugoMenu);
   if (App.resN !== g.n + (r.fin ? 'f' : '')) { App.resN = g.n + (r.fin ? 'f' : ''); A.play(r.rank[N.slot] === 0 || r.fin ? 'win' : 'lose'); setTimeout(() => A.play('cheer'), 500); FX.confetti(-1, 1.5, 0, 36, 2.5, 8); }
 }
@@ -257,7 +261,7 @@ App.menu = () => {
   $('mC').onclick = App.closeModal; $('mS').onclick = () => { App.setBack = App.menu; App.settings(); }; if ($('mL')) $('mL').onclick = () => { App.closeModal(); App.toLobby(); }; if ($('mU')) $('mU').onclick = () => { A.play('ui'); if (g.cfg.cup.sg) App.sugoMenu(); else App.cupMenu(); }; if ($('mQ')) $('mQ').onclick = () => { App.closeModal(); quit(); };
 };
 App.quit = () => quit();
-function quit() { if (TW.Edit && TW.Edit.on) TW.Edit.close(); M.stop(); N.leave(); App.g = null; App.show('title'); }
+function quit() { M.stop(); N.leave(); App.g = null; App.show('title'); }
 
 /* ---------- 参加・作成 ---------- */
 function hello() { App.prof.nm = $('nm').value.trim().slice(0, 8); U.store.set('nm', App.prof.nm); U.store.set('sp', App.prof.sp); App.hops = [0, 0, 0, 0]; }
@@ -265,28 +269,36 @@ async function make() { hello(); A.unlock(); A.play('ok'); wait('パーティー
 function wait(t) { App.modal(awn({ cols: ['#ffc21a', '#ffffff'] }) + '<div class="in"><h3>' + t + '</h3><p style="padding:.6rem 0 1.4rem">少しだけまってね</p></div>'); App.sticky = true; }
 function fail(e) { console.warn('net', e); A.play('ng'); App.sticky = false; App.modal(awn({ cols: ['#e5352d', '#ffffff'] }) + X + '<div class="in"><h3>つながりませんでした</h3><p style="margin:.8rem 0">' + U.esc(N.explain(e)) + '</p></div><div class="foot"><button class="btn sm" id="fO">ひとりで遊ぶ</button><button class="btn sm red" id="fC">もどる</button></div>'); $('fC').onclick = App.closeModal; $('fO').onclick = () => { App.closeModal(); solo(); }; }
 let joinT = 0; /* 参加の途中で やめたかどうか */
+async function joinGo(c, ng) { const my = ++joinT; try { await N.join(c, prof()); if (my !== joinT) { /* 待っているあいだに 閉じた・一人で始めた */ N.leave(); return; } App.closeModal(); if (App.scr !== 'game' && App.scr !== 'result') App.show('lobby'); } catch (e) { if (my !== joinT) return; N.leave(true); console.warn('net', e); ng(N.explain(e)); A.play('ng'); } }
+/* さっきまで いたパーティーが まだ あれば、1回 押すだけで もどれる(ページが 閉じてしまった・電池が切れた など) */
+App.backAsk = async q => {
+  let r = null; try { r = await N.peek(q.c); } catch (e) { return; } const on = r ? r.m.filter(Boolean) : []; if (!on.length) { N.forget(); return; } if (App.scr !== 'title' || N.online || !$('modal').hidden) return;
+  const g = r.g || {}, sg = g.id === 'sugo' || (g.cup && g.cup.sg), d = g.st !== 'lobby' && TW.GAMES[g.id], now = sg ? 'いま <b>すごろく</b>で 遊んでいます。コインも アイテムも そのままで、つづきに 入れます' : g.cup ? 'いま <b>大会</b>の とちゅうです。点も そのままで、つづきに 入れます' : g.st === 'play' && d ? 'いま <b>' + d.n + '</b>で 遊んでいます。とちゅうから 参加できます' : 'いま みんな ロビーに います';
+  App.modal(awn({ cols: ['#2672ff', '#ffffff'] }) + '<div class="in"><h3 class="ka">さっきの パーティーに もどる？</h3><p class="rjn"><b>' + q.c + '</b><span>' + on.map(m => '<i>' + (Mo.SP[m.sp] || Mo.SP[0]).e + '</i>' + U.esc(m.nm)).join('　') + '</span></p><p style="margin:.6rem 0 1rem">' + now + '</p><p class="err" id="cE"></p></div><div class="foot"><button class="btn sm" id="cN">もどらない</button><button class="btn red" id="cG">もどる</button></div>');
+  $('cN').onclick = () => { A.play('back'); joinT++; N.forget(); App.closeModal(); }; $('cG').onclick = () => { hello(); A.unlock(); A.play('ok'); $('cG').disabled = true; $('cE').textContent = 'つないでいます…'; joinGo(q.c, t => { if ($('cG')) { $('cG').disabled = false; $('cE').textContent = t; } }); };
+};
 App.joinModal = (code = '') => {
   hello(); A.unlock(); const m = App.modal(awn({ cols: ['#2672ff', '#ffffff'] }) + X + '<div class="in"><h3>コードで参加</h3><p style="margin:.4rem 0 .8rem">友だちの画面に出ている5けたの数字を入れてね</p><input class="codein" id="cd" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="パーティーコード" value="' + U.esc(code) + '"><p class="err" id="cE"></p></div><div class="foot"><button class="btn red" id="cG">参加する</button></div>');
-  const go = async () => { const c = $('cd').value.replace(/[０-９]/g, x => String.fromCharCode(x.charCodeAt(0) - 65248)).replace(/\D/g, ''); if (c.length !== 5) { $('cE').textContent = '5けたの数字を入れてください'; A.play('ng'); return; } $('cG').disabled = true; $('cE').textContent = 'つないでいます…'; $('cd').blur(); const my = ++joinT; try { await N.join(c, prof()); if (my !== joinT) { /* 待っているあいだに 閉じた・一人で始めた */ N.leave(); return; } App.closeModal(); if (App.scr !== 'game' && App.scr !== 'result' && App.scr !== 'edit') App.show('lobby'); } catch (e) { if (my !== joinT) return; N.leave(true); console.warn('net', e); if ($('cG')) { $('cG').disabled = false; $('cE').textContent = N.explain(e); } A.play('ng'); } };
+  const go = () => { const c = $('cd').value.replace(/[０-９]/g, x => String.fromCharCode(x.charCodeAt(0) - 65248)).replace(/\D/g, ''); if (c.length !== 5) { $('cE').textContent = '5けたの数字を入れてください'; A.play('ng'); return; } $('cG').disabled = true; $('cE').textContent = 'つないでいます…'; $('cd').blur(); joinGo(c, t => { if ($('cG')) { $('cG').disabled = false; $('cE').textContent = t; } }); };
   $('cG').onclick = go; $('cd').onkeydown = e => { if (e.key === 'Enter') go(); }; if (!code) setTimeout(() => $('cd') && $('cd').focus(), 60); return m;
 };
 function solo() { joinT++; hello(); if (N.online) N.leave(); A.unlock(); A.play('ok'); App.g = App.newG(); App.show('lobby'); }
-App.openEdit = () => { if (!isHost()) { App.toast('コース作りを始められるのはリーダーだけです'); return; } const g = clone(App.g); g.st = 'edit'; App.setG(g); };
 
+/* ロビーの キャラの ふきだし */
+App.bubL = (k, t, ms) => { if (App.bubs[k]) App.bubs[k].remove(); const b = document.createElement('div'); b.className = 'bub'; b.textContent = t; b.style.animationDuration = ms + 'ms'; $('labels').appendChild(b); App.bubs[k] = b; App.hops[k] = .9; setTimeout(() => { b.remove(); if (App.bubs[k] === b) App.bubs[k] = null; }, ms); };
 N.cb = {
   mem: () => { if (App.scr === 'lobby') { App.lobby(); if (HW.on) ruleDraw(); } }, host: () => { if (App.scr === 'lobby') { App.lobby(); if (App.g) { follow(App.g); if (HW.on) { HW.key = ''; ruleDraw(); } } } if (App.scr === 'result' && App.g && App.g.st === 'result') result(App.g); if (N.isHost() && N.mem.filter(Boolean).length) App.toast('あなたがリーダーになりました'); }, g: g => App.onG(g),
-  come: (k, m) => { App.toast(m.nm + ' が来ました'); A.play('coin'); App.hops[k] = 1.2; }, gone: (k, m) => { App.toast(m.nm + ' がぬけました'); A.play('drop'); },
-  emote: (k, i) => { const t = STAMPS[i - 1]; if (!t) return; A.play('pop'); if (App.scr === 'lobby') { if (App.bubs[k]) App.bubs[k].remove(); const b = document.createElement('div'); b.className = 'bub'; b.textContent = t; $('labels').appendChild(b); App.bubs[k] = b; App.hops[k] = .9; setTimeout(() => { b.remove(); if (App.bubs[k] === b) App.bubs[k] = null; }, 2200); } else if (App.scr === 'game' && M.cur && M.cur.bub) M.cur.bub(k, t); else if (N.mem[k]) App.toast(N.mem[k].nm + '「' + t + '」', 1600); },
-  conn: c => { App.toast(c ? 'つながりました' : '通信が切れました。つなぎ直しています…', c ? 1500 : 5000); }, lost: w => { M.stop(); if (TW.Edit && TW.Edit.on) TW.Edit.close(); App.closeModal(); App.g = null; App.show('title'); App.toast(w === 'full' ? 'パーティーが満員になっていました' : 'パーティーから外れました', 4000); }, err: e => { App.toast(N.explain(e), 5000); }
+  come: (k, m) => { const g = App.g; App.toast(m.nm + (g && g.hn && g.hn[k] === m.nm && (g.st !== 'lobby' || g.cup) ? ' が もどってきた！' : ' が来ました')); A.play('coin'); App.hops[k] = 1.2; }, gone: (k, m) => { App.toast(m.nm + ' がぬけました' + (App.g && App.g.st === 'play' && App.g.pl[k] ? '（CPUが つづけます）' : '')); A.play('drop'); },
+  emote: (k, i) => { const t = STAMPS[i - 1]; if (!t) return; A.play('pop'); if (App.scr === 'lobby') App.bubL(k, t, 2200); else if (App.scr === 'game' && M.cur && M.cur.bub) M.cur.bub(k, t); else if (N.mem[k]) App.toast(N.mem[k].nm + '「' + t + '」', 1600); },
+  conn: c => { App.toast(c ? 'つながりました' : '通信が切れました。つなぎ直しています…', c ? 1500 : 5000); }, lost: w => { M.stop(); App.closeModal(); App.g = null; App.show('title'); App.toast(w === 'full' ? 'パーティーが満員になっていました' : 'パーティーから外れました', 4000); }, err: e => { App.toast(N.explain(e), 5000); }
 };
 
 /* ---------- 毎フレーム ---------- */
 let last = 0, errs = 0, chk = 0;
 App.step = (dt, draw = true) => {
-  if (App.hop > 0) App.hop = Math.max(0, App.hop - dt * 1.9); App.hops = App.hops.map(v => Math.max(0, v - dt));
+  if (TW.Chat) TW.Chat.tick(); if (App.hop > 0) App.hop = Math.max(0, App.hop - dt * 1.9); App.hops = App.hops.map(v => Math.max(0, v - dt));
   N.tick(M.cur && M.cur.onl ? M.cur : null); if (App.scr === 'game' && M.cur) { if (!App.paused) M.tick(dt); if (!M.cur) return; if (draw) { R.begin(App.paused ? 0 : dt); M.draw(App.paused ? 0 : dt); R.end(); } }
   else if (HW.on && App.scr === 'lobby') { ruleTick(dt); D.step(dt, draw); }
-  else if (App.scr === 'edit' && TW.Edit.on) { if (draw) { R.begin(dt); TW.Edit.draw(dt); R.end(); } }
   else if (draw && App.scr) { const g = App.g; if (App.scr === 'result' && !(g && g.res)) return; R.begin(dt); TW.Scene.draw(App.scr, dt, App.scr === 'title' ? { sp: App.prof.sp, hop: App.hop } : App.scr === 'lobby' ? { slots: App.slots(), crown: App.crown(), tot: g && g.tot.some(Boolean) ? g.tot : null } : (App.resO = App.resO && App.resO.g === g ? App.resO : { g })); R.end(); }
 };
 function frame(ts) {
@@ -300,9 +312,10 @@ function boot() {
   App.quality(U.store.get('q', 'auto')); I.init(); if (document.fonts && document.fonts.ready) { document.fonts.ready.then(() => R.refreshText()); try { document.fonts.load('20px "Potta One"', 'てんやわ').then(() => R.refreshText()).catch(() => {}); } catch (e) { /* */ } }
   $('spL').onclick = () => pick(-1); $('spR').onclick = () => pick(1); $('spB').onclick = $('bSpL').onclick = () => { A.unlock(); A.play('ui'); App.spModal(); }; $('nm').onchange = hello; $('bMake').onclick = make; $('bJoin').onclick = () => { A.play('ui'); App.joinModal(); }; $('bSolo').onclick = solo; $('bSetT').onclick = $('bSetL').onclick = () => { A.unlock(); A.play('ui'); App.setBack = null; App.settings(); }; $('bLeave').onclick = () => { A.play('back'); quit(); }; $('menuBtn').onclick = () => { A.play('ui'); App.menu(); };
   document.addEventListener('pointerdown', A.unlock, { passive: true }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault()); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!N.online && App.scr === 'game' && M.cur && !App.paused && !App.manual) App.menu(); } else if (App.scr === 'game') wake(); });
-  document.addEventListener('keydown', e => { if (e.code === 'Escape') { if (!$('modal').hidden) { if (!App.sticky) App.closeModal(); } else if (HW.on) { const x = $('howto').querySelector('.x'); if (x) x.click(); } else if (App.scr === 'game') App.menu(); } if (e.code === 'Enter' && HW.on && $('modal').hidden && !(document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.id !== 'bGo')) { const b = $('bGo') || $('hO'); if (b && !b.disabled) b.click(); } });
+  document.addEventListener('keydown', e => { if (e.code === 'Escape' && TW.Chat && TW.Chat.on) { TW.Chat.close(); return; } if (e.code === 'Escape') { if (!$('modal').hidden) { if (!App.sticky) App.closeModal(); } else if (HW.on) { const x = $('howto').querySelector('.x'); if (x) x.click(); } else if (App.scr === 'game') App.menu(); } if (e.code === 'Enter' && HW.on && $('modal').hidden && !(document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.id !== 'bGo')) { const b = $('bGo') || $('hO'); if (b && !b.disabled) b.click(); } });
   App.show('title'); requestAnimationFrame(frame); setTimeout(() => $('boot').classList.add('off'), 250);
-  const q = /[?&]r=(\d{5})/.exec(location.search), back = U.sess.get('last'); if (q) { App.joinModal(q[1]); try { history.replaceState(null, '', location.pathname); } catch (e) { /* */ } } else if (back && /^\d{5}$/.test(back) && N.configured()) App.joinModal(back);
+  const q = /[?&]r=(\d{5})/.exec(location.search), past = N.past(); if (q) { App.joinModal(q[1]); try { history.replaceState(null, '', location.pathname); } catch (e) { /* */ } } else if (past && N.configured()) App.backAsk(past);
+  try { localStorage.removeItem('tw_sgs'); } catch (e) { /* むかしの「つづきから」の記録は もう 使わない */ }
   if (N.configured()) setTimeout(() => N.load().catch(() => {}), 1200);
 }
 boot();

@@ -8,7 +8,7 @@ class Hen extends HD {
   times(o) { return { h: 20, s: +o.sec || [65, 80, 110][o.t === undefined ? 1 : +o.t] || 80 }; }
   setup() { this.outGhost = true; this.slots.forEach(s => { Object.assign(this.A[s], { sz: 0, tg: null }); }); }
   enter(a) { super.enter(a); a.sz = 0; a.tg = null; }
-  speed(a, oni) { return super.speed(a) * (oni ? 1.08 : a.k >= 0 ? .52 : 1); }
+  speed(a, oni) { return super.speed(a, oni) * (!oni && a.k >= 0 ? .55 : 1); }
   /* たたける物(おいてある物も へんしんした人も まぜて、いちばん 正面のもの) */
   target(a, dir) { let b = null, bv = 1e9; const see = (x, z, r, o) => { const X = x - a.x, Z = z - a.z, d = Math.hypot(X, Z), g = d - r; if (g > 1.35 || Math.abs((o.y || 0) - a.y) > 1.3) return; const an = Math.abs(U.wrap(Math.atan2(X, Z) - dir)); if (an > 1.25 && g > .25) return; const v = g + an * .7; if (v < bv) { bv = v; b = Object.assign({ x, z, r }, o); } }; for (const s of this.wd.near(a.x, a.z)) if (s.t === 'pr' || s.t === 'sp') see(s.x, s.z, s.rd || Math.min(s.w, s.d), { y: s.y0, i: 1 }); for (const s of this.slots) { const e = this.A[s]; if (e === a || !this.alive(s)) continue; see(e.x, e.z, e.k >= 0 ? this.prK(e.k).r : .4, { y: e.y, s }); } return b; }
   propNear(a) { let b = null, bd = 1.5; for (const q of this.wd.props) { const d = Math.hypot(q.x - a.x, q.z - a.z) - q.r; if (d < bd && Math.abs(q.y - a.y) < 1.5) { bd = d; b = q; } } return b; }

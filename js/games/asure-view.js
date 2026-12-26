@@ -4,7 +4,7 @@
 const TW = window.TW, { U, R, Mo, FX, HUD: H, Audio: A, Kit: K } = TW, G = TW.Asure, { ham, press, jet, logs, FW, SD, YAW, LAST } = G.K;
 const N0 = { r: 0 }, NS = { r: 0, ns: true }, WH = '#fffaf0';
 Object.assign(G.prototype, {
-  foc() { const m = this.A[this.me]; return m && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? m : this.A[this.slots[0]]; },
+  foc() { const m = this.A[this.me]; return m || this.A[this.slots[0]]; },
   /* ---- 動かない物 ---- */
   slab(b, o = {}) {
     const P = this.pal, T = o.t || P.t, w = b.w * 2, d = b.d * 2, h = b.h; R.at('box', b.x, b.y - .08 - h / 2, b.z, w - .06, h - .1, d - .06, o.s || P.s, { p: 2, c2: R.mul(o.s || P.s, .84), s: 1.3 }); R.at('rbox', b.x, b.y - .11, b.z, w + .1, .22, d + .1, T[0], { p: T[2], c2: T[1], s: T[3], r: .6 });

@@ -199,23 +199,32 @@ vec3 pat(int k,vec3 a,vec3 b,float s,vec3 n,inout float em,inout float gl){
   /* 島のまわりの海。法線の長さ-1 = 岸に近いほど 1 */
   if(k==23){ vec2 p=vW.xz*s; float d=vL.w-1.0, w=vn(p+vec2(uT*0.32,uT*0.13))+vn(p*1.63-vec2(uT*0.21,-uT*0.17)), l=smoothstep(0.075,0.0,abs(w-1.0)), e=d+(vn(vW.xz*0.55+uT*0.17)-0.5)*0.16; gl+=0.45;
     float fo=smoothstep(0.90,0.98,e), bd=smoothstep(0.075,0.02,abs(fract(e*3.2-uT*0.13)-0.5))*smoothstep(0.42,0.86,e)*0.45; return mix(mix(a,b,d*d)+l*(0.07+0.13*d),vec3(1.0),clamp(fo*0.85+bd,0.0,0.92)*uTr[1].w); }
-  /* ダンジョンの床。法線の長さ-1 = かべからの遠さ(0〜1)。uTr: 0すみに生える物(w=こさ) 1つぎ目(w=光) 2(x=床のかたち y=かべのかたち) 3かべの上 4やみ */
+  /* ダンジョンの床。法線の長さ-1 = かべからの遠さ(0〜1)。uTr: 0すみに生える物(w=こさ) 1つぎ目(w=光) 2(x=床のかたち y=かべのかたち) 3かべの上 4やみ
+   *  床: 0石だたみ 1草 2氷 3レンガ 5板 6竹の葉 7海の砂 8ワッフル 9鉄板 10大理石 / かべ: 0岩 1木 2氷 3レンガ 4鉄 5しっくい 6竹 7ケーキ 8雲 */
   if(k==24){ float d=vL.w-1.0, st=uTr[2].x; vec2 p=vW.xz; float n1=vn(p*0.52), n2=vn(p*2.7); vec3 c; float j=0.0;
     if(st<0.5||(st>3.5&&st<4.5)){ vec2 q2=p*s, g=floor(q2-0.5), id=g; float f1=9.0,f2=9.0; for(int y=0;y<2;y++) for(int x=0;x<2;x++){ vec2 o=g+vec2(float(x),float(y)); vec2 e=o+0.5+(vec2(h21(o),h21(o+17.3))-0.5)*0.62-q2; float l=max(abs(e.x)*0.92+abs(e.y)*0.38,abs(e.y)*0.92+abs(e.x)*0.38); if(l<f1){ f2=f1; f1=l; id=o; } else if(l<f2) f2=l; } j=smoothstep(0.10,0.02,f2-f1); c=mix(a,b,h21(id+3.7))*(0.86+0.2*n2); }
     else if(st<1.5){ float m=fbm(p*0.6*s), t=vn(p*8.0); c=mix(a,b,smoothstep(0.34,0.62,m))*(0.88+0.2*t); vec2 q3=p*4.2; vec2 o3=vec2(h21(floor(q3)+5.0),h21(floor(q3)+9.0))*0.4+0.3; j=step(0.982,h21(floor(q3)))*smoothstep(0.24,0.13,length(fract(q3)-o3)); }
     else if(st<2.5){ float m=fbm(p*0.4*s); c=mix(a,b,m)*(0.95+0.08*n2); j=smoothstep(0.022,0.0,abs(vn(p*0.9*s+3.0)-0.5))*0.7+smoothstep(0.014,0.0,abs(vn(p*2.1*s+9.0)-0.5))*0.35; gl+=0.55; }
     else if(st<3.5){ vec2 q2=p*s; q2.x+=0.5*mod(floor(q2.y),2.0); vec2 f=fract(q2); float e=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y)); j=smoothstep(0.065,0.015,e); c=mix(a,b,h21(floor(q2)))*(0.88+0.17*n2); }
+    else if(st>9.5){ vec2 q2=vec2(p.x+p.y,p.x-p.y)*s, f=fract(q2), g=floor(q2); float e=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y)); j=smoothstep(0.045,0.015,e); c=mix(a,b,mod(g.x+g.y,2.0))*(0.93+0.09*n2); c*=1.0-0.10*smoothstep(0.03,0.0,abs(vn(p*1.3+g*3.1)-0.5)); gl+=0.5; }
+    else if(st>8.5){ vec2 q2=p*s, f=fract(q2); float e=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y)), rv=smoothstep(0.05,0.035,length(abs(f-0.5)-0.4)); j=smoothstep(0.030,0.010,e); c=mix(a,b,h21(floor(q2))*0.7+0.3*vn(vec2(p.x*0.9,p.y*20.0)))*(1.0+rv*0.45)*(0.92+0.1*n2); gl+=0.35; }
+    else if(st>7.5){ vec2 q2=p*s, f=abs(fract(q2)-0.5); float e=max(f.x,f.y); c=mix(a,b,smoothstep(0.42,0.32,e))*(0.93+0.1*n2); vec2 q3=p*1.9, g3=floor(q3); float r3=h21(g3); if(r3>0.80){ float ag=r3*97.0; vec2 d3=fract(q3)-0.5; d3=vec2(d3.x*cos(ag)+d3.y*sin(ag),d3.y*cos(ag)-d3.x*sin(ag)); vec3 cs=r3>0.93?vec3(1.0,0.22,0.42):(r3>0.87?vec3(0.18,0.56,1.0):vec3(1.0,0.80,0.12)); c=mix(c,cs,smoothstep(1.0,0.75,length(d3*vec2(4.6,13.0)))); } }
+    else if(st>6.5){ float r=sin(p.y*5.0+vn(p*0.9)*5.0+p.x*0.7); c=mix(a,b,smoothstep(-0.2,0.9,r)*0.6+0.3*n1)*(0.93+0.1*n2); float w=vn(p*1.1+vec2(uT*0.30,uT*0.12))+vn(p*1.75-vec2(uT*0.22,-uT*0.16)); j=smoothstep(0.085,0.0,abs(w-1.0))*0.62; }
+    else if(st>5.5){ float m=fbm(p*0.6*s), t=vn(p*8.0); c=mix(a,b,smoothstep(0.3,0.66,m))*(0.9+0.17*t); vec2 q3=p*1.45, g3=floor(q3); float r3=h21(g3), ag=r3*6.283; vec2 d3=fract(q3)-0.5-vec2(h21(g3+3.0)-0.5,h21(g3+7.0)-0.5)*0.4; d3=vec2(d3.x*cos(ag)+d3.y*sin(ag),d3.y*cos(ag)-d3.x*sin(ag)); j=step(0.42,h21(g3+11.0))*smoothstep(1.0,0.7,length(d3*vec2(3.4,12.0))); }
     else { float r=floor(p.y*s), f=fract(p.y*s), o=h21(vec2(r,2.0)), cx=fract(p.x*0.3+o); c=mix(a,b,vn(vec2(p.x*1.1+r*13.7,p.y*s*7.0))*0.7+0.3*h21(vec2(r,floor(p.x*0.3+o)))); j=max(smoothstep(0.07,0.01,min(f,1.0-f)),smoothstep(0.012,0.0,min(cx,1.0-cx))); gl+=0.18; }
     c=mix(c,uTr[1].rgb,j*0.8); em=max(em,j*uTr[1].w*(0.55+0.45*vn(p*0.8+uT*0.35))); c=mix(c,uTr[0].rgb*(0.82+0.34*n2),smoothstep(0.62,0.12,d+(n1-0.5)*0.85)*uTr[0].w);
-    return c*mix(0.42,1.0,smoothstep(0.0,0.62,d+(n2-0.5)*0.12)); }
+    return c*mix(st>9.5?0.8:(st>7.5&&st<8.5?0.62:0.42),1.0,smoothstep(0.0,0.62,d+(n2-0.5)*0.12)); }
   /* ダンジョンのかべ。法線の長さ-1 = 0ねもと 1上のはし 2やみ */
   if(k==25){ float w=vL.w-1.0, st=uTr[2].y; float n1=vn(q*0.7), n2=vn(q*3.1); vec3 c; float j=0.0;
     if(st<0.5){ float r=vn(vec2(q.x*0.5,q.y*1.9))*0.6+n2*0.4; c=mix(a,b,smoothstep(0.25,0.7,r))*(0.9+0.16*vn(q*7.0)); }
     else if(st<1.5){ float r=vn(vec2(q.x*2.6,q.y*0.45)); c=mix(a,b,r)*(0.8+0.35*vn(vec2(q.x*7.0,q.y*0.8))); }
     else if(st<2.5){ vec2 c2=q*vec2(0.62,0.85); c2.x+=0.5*mod(floor(c2.y),2.0); vec2 f=fract(c2); float e=min(min(f.x,1.0-f.x)*1.2,min(f.y,1.0-f.y)); j=smoothstep(0.09,0.01,e)*0.7; c=mix(a,b,h21(floor(c2))*0.6+n1*0.4); gl+=0.5; }
+    else if(st>7.5){ c=mix(b,a,smoothstep(0.05,0.8,w+(n1-0.5)*0.9))*(0.96+0.06*n2); }
+    else if(st>6.5){ float z=fract(w*2.6+0.05*sin(q.x*2.0)+0.03*n2); c=mix(a,b,step(0.60,z)); c=mix(c,uTr[0].rgb,step(0.72,z)*step(z,0.86)); c*=0.92+0.12*n2; float dr=0.86-0.20*abs(sin(q.x*1.9+1.6*sin(q.x*0.8))); c=mix(c,uTr[3].rgb,smoothstep(dr,dr+0.03,w)); }
+    else if(st>5.5){ float x=q.x*2.1, id=floor(x), f=fract(x)-0.5, y=q.y*0.8+h21(vec2(id,3.0))*3.0; c=mix(a,b,h21(vec2(id,9.0)))*(1.08-1.7*f*f)*(0.93+0.1*n2); c=mix(c,vec3(0.72,0.80,0.45),smoothstep(0.05,0.015,abs(fract(y)-0.5))*0.6); c*=smoothstep(0.5,0.42,abs(f))*0.6+0.4; }
     else if(st<3.5||st>4.5){ vec2 c2=q*vec2(0.72,1.5); c2.x+=0.5*mod(floor(c2.y),2.0); vec2 f=fract(c2); float e=min(min(f.x,1.0-f.x)*1.6,min(f.y,1.0-f.y)); j=smoothstep(0.1,0.02,e); c=mix(a,b,h21(floor(c2)))*(0.88+0.18*n2); if(st>4.5){ c=mix(a,b,n2*0.5); float z=fract(q.x*0.31); j=0.0; c=mix(c,uTr[1].rgb,max(step(z,0.09),step(0.86,w)*step(w,1.0))); } }
     else { vec2 c2=q*vec2(0.55,0.8), f=fract(c2); float e=min(min(f.x,1.0-f.x),min(f.y,1.0-f.y)); j=smoothstep(0.05,0.01,e); float rv=smoothstep(0.06,0.04,length(abs(f-0.5)-0.38)); c=mix(a,b,h21(floor(c2))*0.6+n2*0.4)*(1.0+rv*0.5); gl+=0.25; }
-    c=mix(c,uTr[1].rgb*0.7,j*0.65); em=max(em,j*uTr[1].w*0.7*(1.0-smoothstep(0.0,0.75,w))); c=mix(c,uTr[0].rgb*(0.72+0.42*n2),smoothstep(0.4,0.1,w+(n1-0.5)*0.55+(n2-0.5)*0.35)*uTr[0].w*0.8); c*=0.6+0.4*smoothstep(0.0,0.42,w);
+    c=mix(c,uTr[1].rgb*0.7,j*0.65); em=max(em,j*uTr[1].w*0.7*(1.0-smoothstep(0.0,0.75,w))); c=mix(c,uTr[0].rgb*(0.72+0.42*n2),smoothstep(0.4,0.1,w+(n1-0.5)*0.55+(n2-0.5)*0.35)*uTr[0].w*0.8); c*=mix(st>6.5?0.82:0.6,1.0,smoothstep(0.0,0.42,w));
     c=mix(c,uTr[3].rgb*(0.85+0.3*vn(vW.xz*1.3)),smoothstep(1.0,1.12,w)); if(w>1.25){ c=mix(c,uTr[4].rgb,smoothstep(1.3,1.95,w)); em=max(em,smoothstep(1.5,1.95,w)*0.8); } return c; }
   return a;
 }
@@ -241,7 +250,7 @@ void main(){
   c=mix(c,a*1.25,clamp(em,0.0,1.0)); if(em>1.0) c+=a*(em-1.0);
   float ds=distance(uEye,vW); c=mix(c,uFogC,smoothstep(uFog.x,uFog.y,ds));
   vec3 s=0.72+0.28*(1.0-exp(-(c-0.72)/0.28)); c=mix(c,s,step(0.72,c));
-  o=vec4(pow(max(c,0.0),vec3(0.4545)),1.0)*vE.w;
+  o=vec4(pow(max(c,0.0),vec3(0.4545)),1.0)*abs(vE.w);
 }`;
 const SVS = `#version 300 es
 precision highp float;
@@ -322,7 +331,7 @@ R.init = canvas => {
 };
 function setup() {
   gen++;
-  /* cut: カメラと 自分の間にある物を 丸く すかす(広いマップ用)。discard は 重いので べつの プログラムにして、はじめて使うときに 作る */ P = { main: prog(VS, FS), cutf: () => P.cut || (P.cut = prog(VS, FS.replace('out vec4 o;', 'out vec4 o; uniform vec4 uCut;').replace('/*CUT*/', 'if(uCut.w>0.0){ vec3 A=uCut.xyz-uEye,w=vW-uEye; float t=dot(w,A)/dot(A,A); if(t<0.84){ float q=uCut.w*max(t,0.0), k=smoothstep(q+0.16,q*0.8,length(w-A*t)); k=max(k,smoothstep(2.4,1.3,length(w))); if(k*0.96>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))) discard; } }'))), sh: prog(SVS, SFS), sky: prog(KVS, KFS), spr: prog(PVS, PFS), dec: prog(DVS, DFS) };
+  /* cut: カメラと 自分の間にある物を 丸く すかす(広いマップ用)。discard は 重いので べつの プログラムにして、はじめて使うときに 作る */ P = { main: prog(VS, FS), cutf: () => P.cut || (P.cut = prog(VS, FS.replace('out vec4 o;', 'out vec4 o; uniform vec4 uCut;').replace('/*CUT*/', 'if(uCut.w>0.0&&vE.w>0.0){ vec3 A=uCut.xyz-uEye,w=vW-uEye; float t=dot(w,A)/dot(A,A); if(t<0.84){ float q=uCut.w*max(t,0.0), k=smoothstep(q+0.16,q*0.8,length(w-A*t)); k=max(k,smoothstep(2.4,1.3,length(w))); if(k*0.96>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))) discard; } }'))), sh: prog(SVS, SFS), sky: prog(KVS, KFS), spr: prog(PVS, PFS), dec: prog(DVS, DFS) };
   dyn = gl.createBuffer(); sprBuf = gl.createBuffer(); quad = gl.createBuffer(); emptyVao = gl.createVertexArray();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   sprVao = gl.createVertexArray(); gl.bindVertexArray(sprVao); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -362,13 +371,15 @@ R.tp = (x, y, z) => [m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y 
 
 /* ---------- 描画リスト ---------- */
 class Buck { constructor() { this.n = 0; this.a = new Float32Array(24 * 8); } room() { if ((this.n + 1) * 24 > this.a.length) { const b = new Float32Array(this.a.length * 2); b.set(this.a); this.a = b; } } }
-const newLists = () => [[], [], []];
+/* 0=影あり 1=影なし 2=すきとおる物 3=うすくした体(中の顔などが すけないように、先に 奥ゆきだけ かく) */ const newLists = () => [[], [], [], []];
 let lists = newLists(), cur = lists, statics = [], decals = [], noSh = 0;
 let spr = new Float32Array(12 * 256), sprN = 0; const lights = [];
 const OD = {};
 R.noShadow = v => { noSh = v ? 1 : 0; };
 /* これから描く物を まとめて すきとおらせる(1で もとどおり) */
 let ga = 1; R.fade = v => { ga = v; };
+/* 家のかべ・天井など、カメラの前でも すかさない物。すきとおり度の 符号を しるしに つかう */
+let gs = 1; R.solid = v => { gs = v ? -1 : 1; };
 /* mesh名, 位置, 大きさ, 色, {e発光 g光沢 p模様 c2模様色 s模様の細かさ a透明度 r縁の光} */
 /* 数の多い動かない絵(すごろくの町)で、小さい物の形を 軽いものに かえる */
 const LITE2 = { rcone: 'conel', cone: 'conel', sph: 'sphs', sphl: 'sphs', rcyl: 'cyls', cyll: 'cyls', cyl: 'cyls', cap: 'cyls', rbox: 'box', rboxs: 'box', dome: 'sphs', frus: 'cyls', torust: 'torul' };
@@ -381,7 +392,7 @@ const wideName = (n, x, y, z) => { const M = Math.max(x, y, z); if (R.lite === 4
 const liteName = (n, x, y, z) => n === 'sphl' && x < .8 && y < .8 && z < .8 ? 'sphs' : n === 'rbox' && (x < .32 || y < .32 || z < .32) ? 'box' : n === 'cap' && x < .2 ? 'cyll' : n === 'puff' && x < 1 ? 'sphl' : n;
 R.at = (name, x, y, z, sx, sy, sz, col, o) => {
   if (R.lite) { name = liteName(name, sx, sy, sz); /* 2=遠くの飾り: もっと軽い形 */ if (R.lite === 2) name = LITE2[name] || name; else if (R.lite > 2) name = wideName(name, sx, sy, sz); }
-  o = o || OD; const id = R.lod && name === 'sphl' && sx < .16 && sy < .16 && sz < .16 ? MESH.sphs : MESH[name], c = C(col), al = (o.a === undefined ? 1 : o.a) * ga, L = cur[al < 1 ? 2 : (noSh || o.ns ? 1 : 0)];
+  o = o || OD; const id = R.lod && name === 'sphl' && sx < .16 && sy < .16 && sz < .16 ? MESH.sphs : MESH[name], c = C(col), al = (o.a === undefined ? 1 : o.a) * ga, L = cur[al < 1 ? (ga < 1 && !(o.a < 1) ? 3 : 2) : (noSh || o.ns ? 1 : 0)];
   let b = L[id]; if (!b) b = L[id] = new Buck(); b.room();
   const a = b.a; let k = b.n++ * 24;
   if (sx === 0) sx = 1e-4; if (sy === 0) sy = 1e-4; if (sz === 0) sz = 1e-4;
@@ -390,7 +401,7 @@ R.at = (name, x, y, z, sx, sy, sz, col, o) => {
   a[k + 8] = m[8] * sx; a[k + 9] = m[9] * sy; a[k + 10] = m[10] * sz; a[k + 11] = m[8] * x + m[9] * y + m[10] * z + m[11];
   a[k + 12] = c[0]; a[k + 13] = c[1]; a[k + 14] = c[2]; a[k + 15] = o.e || 0;
   if (o.c2) { const d = C(o.c2); a[k + 16] = d[0]; a[k + 17] = d[1]; a[k + 18] = d[2]; } else { a[k + 16] = a[k + 17] = a[k + 18] = 0; }
-  a[k + 19] = o.p || 0; a[k + 20] = o.g || 0; a[k + 21] = o.r === undefined ? 1 : o.r; a[k + 22] = o.s || 1; a[k + 23] = al;
+  a[k + 19] = o.p || 0; a[k + 20] = o.g || 0; a[k + 21] = o.r === undefined ? 1 : o.r; a[k + 22] = o.s || 1; a[k + 23] = al * gs;
 };
 /* 2点を結ぶ棒 */
 R.limb = (x0, y0, z0, x1, y1, z1, r, col, o, name) => {
@@ -502,10 +513,10 @@ R.end = () => {
   /* 動くものを1本のバッファにまとめて送る */
   let tot = 0; for (const L of lists) for (const b of L) if (b) tot += b.n * 24;
   if (big.length < tot) big = new Float32Array(Math.ceil(tot * 1.4));
-  let off = 0; const batch = [[], [], []];
+  let off = 0; const batch = [[], [], [], []];
   lists.forEach((L, ps) => L.forEach((b, id) => { if (b && b.n) { big.set(b.a.subarray(0, b.n * 24), off); batch[ps].push({ id, n: b.n, off: off * 4 }); off += b.n * 24; } }));
   gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); if (tot) gl.bufferData(gl.ARRAY_BUFFER, big.subarray(0, tot), gl.DYNAMIC_DRAW);
-  const sb = [[], [], []], ss = [], sc = [], cut = R.cut; statics.forEach(s => s.parts.forEach(p => { p.m = s.far && p.nl !== undefined ? p.nl : p.n; if (!p.m) return; if (cut && s.cut && p.pass < 2) sc.push(p); else sb[p.pass].push(p); if (!p.pass && !s.ns) ss.push(p); }));
+  const sb = [[], [], [], []], ss = [], sc = [], cut = R.cut; statics.forEach(s => s.parts.forEach(p => { p.m = s.far && p.nl !== undefined ? p.nl : p.n; if (!p.m) return; if (cut && s.cut && p.pass < 2) sc.push(p); else sb[p.pass].push(p); if (!p.pass && !s.ns) ss.push(p); }));
   const run = (ps, L) => {
     for (const p of L || sb[ps]) { const me = meshes[p.id]; if (p.gen !== gen) { p.vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, p.vbo); gl.bufferData(gl.ARRAY_BUFFER, p.a, gl.STATIC_DRAW); p.vao = meshVao(me, p.vbo); p.gen = gen; } gl.bindVertexArray(p.vao); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, p.m); drawn.inst += p.m; drawn.tri += p.m * me.g.count / 3; drawn.calls++; }
     if (batch[ps]) for (const b of batch[ps]) { const me = meshes[b.id]; if (me.gen !== gen || !me.vao) me.vao = meshVao(me, dyn); gl.bindVertexArray(me.vao); gl.bindBuffer(gl.ARRAY_BUFFER, dyn); ptr(b.off); gl.drawElementsInstanced(gl.TRIANGLES, me.g.count, gl.UNSIGNED_SHORT, 0, b.n); drawn.inst += b.n; drawn.tri += b.n * me.g.count / 3; drawn.calls++; }
@@ -524,13 +535,13 @@ R.end = () => {
   const setU = P1 => { const u = P1.u; gl.useProgram(P1.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uEye, cam.e); gl.uniform3fv(u.uSun, sun); gl.uniform3fv(u.uSunC, R.mul(E.sunC, E.sunK)); gl.uniform3fv(u.uSky, R.mul(E.sky, E.skyK)); gl.uniform3fv(u.uGnd, R.mul(E.gnd, E.gndK)); gl.uniform3fv(u.uFogC, C(E.fogC)); gl.uniform2fv(u.uFog, E.fog); gl.uniform1f(u.uT, R.t % 1000); gl.uniform1f(u.uShOn, shOn ? 1 : 0); gl.uniform1f(u.uPx, 1 / R.shadowSize); if (SM) gl.uniformMatrix4fv(u.uSMat, false, SM);
   const la = new Float32Array(16), lc = new Float32Array(12); lights.forEach((l, i) => { la.set(l.slice(0, 4), i * 4); lc.set(l.slice(4, 7), i * 3); }); gl.uniform4fv(u.uPL, la); gl.uniform3fv(u.uPC, lc); if (u.uTr) gl.uniform4fv(u.uTr, R.tr || TR0);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.uniform1i(u.uSM, 0); };
-  if (sc.length) { const q = P.cutf(); setU(q); gl.uniform4fv(q.u.uCut, cut); run(3, sc); } setU(P.main); run(0); run(1);
+  if (sc.length) { const q = P.cutf(); setU(q); gl.uniform4fv(q.u.uCut, cut); run(9, sc); } setU(P.main); run(0); run(1);
   /* 空 */
   const k = P.sky.u; gl.useProgram(P.sky.p); gl.bindVertexArray(emptyVao); gl.disable(gl.CULL_FACE); gl.uniformMatrix4fv(k.uIVP, false, IVP); gl.uniform3fv(k.uEye, cam.e); gl.uniform3fv(k.uTop, C(E.top)); gl.uniform3fv(k.uMid, C(E.mid)); gl.uniform3fv(k.uBot, C(E.bot)); gl.uniform4f(k.uP, E.stars, E.clouds, E.aurora, E.disc); gl.uniform1f(k.uT, R.t % 1000); gl.uniform3fv(k.uSun, sun); gl.uniform3fv(k.uSunCol, C(E.sunC)); gl.drawArrays(gl.TRIANGLES, 0, 3);
   /* 半透明 */
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   if (decals.length) { const d = P.dec.u; gl.useProgram(P.dec.p); gl.bindVertexArray(decVao); gl.uniformMatrix4fv(d.uVP, false, VP); gl.uniform1i(d.uTx, 0); gl.uniform3fv(d.uEye, cam.e); gl.uniform3fv(d.uFogC, C(E.fogC)); gl.uniform2fv(d.uFog, E.fog); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -4); for (const q of decals) { bindTex(q.t); const a = q.m; gl.uniform4f(d.uM0, a[0] * q.w, a[1] * q.h, a[2], a[3]); gl.uniform4f(d.uM1, a[4] * q.w, a[5] * q.h, a[6], a[7]); gl.uniform4f(d.uM2, a[8] * q.w, a[9] * q.h, a[10], a[11]); const c = q.c || [1, 1, 1]; gl.uniform4f(d.uCol, c[0], c[1], c[2], q.a); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); drawn.calls++; } gl.disable(gl.POLYGON_OFFSET_FILL); }
-  if (batch[2].length || sb[2].length) { gl.useProgram(P.main.p); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.enable(gl.CULL_FACE); run(2); gl.disable(gl.CULL_FACE); }
+  if (batch[2].length || sb[2].length || batch[3].length) { gl.useProgram(P.main.p); gl.bindTexture(gl.TEXTURE_2D, shTex); gl.enable(gl.CULL_FACE); run(2); if (batch[3].length) { gl.colorMask(false, false, false, false); gl.depthMask(true); run(3); gl.colorMask(true, true, true, true); gl.depthMask(false); run(3); } gl.disable(gl.CULL_FACE); }
   if (sprN) { const s = P.spr.u; gl.useProgram(P.spr.p); gl.bindVertexArray(sprVao); gl.bindBuffer(gl.ARRAY_BUFFER, sprBuf); gl.bufferData(gl.ARRAY_BUFFER, spr.subarray(0, sprN * 12), gl.DYNAMIC_DRAW); gl.uniformMatrix4fv(s.uVP, false, VP); gl.uniform3fv(s.uR, basis.r); gl.uniform3fv(s.uU, basis.u); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, sprN); drawn.calls++; }
   gl.depthMask(true); gl.bindVertexArray(null);
 };

@@ -15,7 +15,7 @@ class Kei extends HD {
   enter(a) { super.enter(a); a.cap = false; a.fz = 0; }
   startAt(a, o, an) { if (o) return [this.J[0] + Math.sin(an) * 3.4, this.J[1] + Math.cos(an) * 3.4, an]; const i = this.hiders().indexOf(a.s), B = this.B[i % 2]; return [B[0] + .8, B[1] + .4, Math.atan2(-B[0], -B[1])]; }
   frozen(a, oni) { return super.frozen(a, oni) || a.fz > 0; }
-  speed(a, oni) { return super.speed(a) * (oni ? 1.05 : 1 - (this.W.bg[a.s] || 0) * .05); }
+  speed(a, oni) { return super.speed(a, oni) * (oni ? 1 : 1 - (this.W.bg[a.s] || 0) * .05); }
   alive(s) { return !this.oni(s) && !this.W.out[s]; }
   pre(a, inp, h) { a.fz -= h; const W = this.W; if (W.out[a.s] && !this.oni(a.s)) { if (!a.cap) { a.cap = true; a.cr = false; a.in = -1; const an = a.s * 1.6; this.place(a, this.J[0] + Math.sin(an) * .9, this.J[1] + Math.cos(an) * .9, 0, an); } this.move(a, W.rd.p === 1 ? inp : TW.NOIN, h, true, { sp: 2.6 }); const X = a.x - this.J[0], Z = a.z - this.J[1], d = Math.hypot(X, Z); if (d > JR - .5) { a.x = this.J[0] + X / d * (JR - .5); a.z = this.J[1] + Z / d * (JR - .5); } return true; } if (a.cap) { a.cap = false; const an = a.s * 1.6 + .5; this.place(a, this.J[0] + Math.sin(an) * (JR + 1), this.J[1] + Math.cos(an) * (JR + 1), 0, an); } this.spotPre(a, h); return false; }
   on_ck(s, [i]) { this.spotCk(s, i); }

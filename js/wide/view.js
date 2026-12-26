@@ -1,5 +1,5 @@
 /* wide/view.js — 広いマップの 絵と、後ろから見るカメラ・歩き方・CPUの道
- *  WD.view(world) … 14mごとに まとめて組み立て、カメラに映る所だけ かく。遠くは 28mごとの 軽い形。いる家の屋根は かかない
+ *  WD.view(world) … 14mごとに まとめて組み立て、カメラに映る所だけ かく。遠くは 28mごとの 軽い形
  *  WD.Game        … かくれんぼ などの土台(TW.Game を ひろげたもの) */
 (function () {
 'use strict';
@@ -13,24 +13,25 @@ WD.view = D => {
   const gnd = R.makeStatic(() => { R.noShadow(1); if (out) at('plane', 0, -.09, 0, 340, 1, 340, out[0], { p: out[2], c2: out[1], s: out[3] }); at('plane', 0, 0, 0, X * 2 + 1.6, 1, Z * 2 + 1.6, base[0], { p: base[2], c2: base[1], s: base[3] }); if (!out) at('box', 0, -1.6, 0, X * 2 + 2.4, 3, Z * 2 + 2.4, R.mul(base[1], .7), { p: 9, c2: R.mul(base[1], .6), s: .6 });
     for (const g of D.gs) at(g.rd ? 'disc' : 'plane', g.x, .011 + (g.i % 5) * .0006, g.z, g.rd ? g.w + .3 : g.w * 2 + .5, 1, g.rd ? g.d + .3 : g.d * 2 + .5, WD.GR[g.k].g, { p: 8, c2: mul(WD.GR[g.k].g, .9), s: 1.6 });
     for (const g of D.gd) { const o = g.p ? { p: g.p, c2: g.c2, s: g.s, e: g.e || 0 } : { e: g.e || 0 }; if (g.rd) at('disc', g.x, g.y, g.z, g.w, 1, g.d, g.c, o); else at('plane', g.x, g.y, g.z, g.w * 2, 1, g.d * 2, g.c, o); if (g.rim) { if (g.rd) at('torul', g.x, .05, g.z, g.w * 1.02, 2.4, g.d * 1.02, g.rim, { r: 0 }); else for (const k of [-1, 1]) { at('box', g.x, .08, g.z + k * g.d, g.w * 2 + .5, .26, .42, g.rim, { p: 6, c2: R.mul(g.rim, .88), s: 1.6 }); at('box', g.x + k * g.w, .08, g.z, .42, .26, g.d * 2 + .5, g.rim, { p: 6, c2: R.mul(g.rim, .88), s: 1.6 }); } } } R.noShadow(0); });
-  D.S.forEach((s, i) => { if (s.edge) return; if (s.t === 'pr') put(s.x, s.z, () => WD.put(WD.PR, s.p.k, s.x, s.y0, s.z, s.p.ry)); else if (s.t === 'sp') put(s.x, s.z, () => WD.put(WD.SK, s.p.k, s.x, 0, s.z, s.p.f)); else { const f = WD.DRW[s.t]; if (!f) throw new Error('絵がない: ' + s.t); if (s.t !== 'none' && s.t !== 'dk') put(s.x, s.z, () => f(s, t, i)); } });
-  D.fr.forEach(f => put(f.x, f.z, () => WD.frame(f))); /* 草むら。大きい物は 分けて おく */ for (const g of D.gs) { const a = Math.ceil(g.w * 2 / 10), b = Math.ceil(g.d * 2 / 10); if (g.rd || a * b < 2) put(g.x, g.z, () => WD.grass(g)); else for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { const w = g.w / a, d = g.d / b, q = { k: g.k, w, d, x: g.x - g.w + (i * 2 + 1) * w, z: g.z - g.d + (j * 2 + 1) * d }; put(q.x, q.z, () => WD.grass(q)); } } const BG = []; D.fx.forEach(f => { if (f.all) BG.push(f); else put(f.x, f.z, f.d); });
+  /* カメラが 通れない物(かべ・大きな物)は、カメラの前でも すかさない */ const hard = (s, f) => s.nc ? f : () => { R.solid(1); f(); R.solid(0); };
+  D.S.forEach((s, i) => { if (s.edge) return; if (s.t === 'pr') put(s.x, s.z, () => WD.put(WD.PR, s.p.k, s.x, s.y0, s.z, s.p.ry)); else if (s.t === 'sp') put(s.x, s.z, hard(s, () => WD.put(WD.SK, s.p.k, s.x, 0, s.z, s.p.f))); else { const f = WD.DRW[s.t]; if (!f) throw new Error('絵がない: ' + s.t); if (s.t !== 'none' && s.t !== 'dk') put(s.x, s.z, hard(s, () => f(s, t, i))); } });
+  D.fr.forEach(f => put(f.x, f.z, hard(f, () => WD.frame(f)))); /* 草むら。大きい物は 分けて おく */ for (const g of D.gs) { const a = Math.ceil(g.w * 2 / 10), b = Math.ceil(g.d * 2 / 10); if (g.rd || a * b < 2) put(g.x, g.z, () => WD.grass(g)); else for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { const w = g.w / a, d = g.d / b, q = { k: g.k, w, d, x: g.x - g.w + (i * 2 + 1) * w, z: g.z - g.d + (j * 2 + 1) * d }; put(q.x, q.z, () => WD.grass(q)); } } const BG = []; D.fx.forEach(f => { if (f.all) BG.push(f); else put(f.x, f.z, f.d); });
   D.deco.forEach(q => put(q.x, q.z, () => { if (DC[q.t] && !O[q.t]) DC[q.t](q); else O[q.t](q.x, q.z, q.s, q.i, q.c); }));
   /* まわりの かこい と 外の景色 */
   const ed = df.edge === 'none' ? null : df.edge || 'brick', eh = df.eh || 1.3, sg = (x, z, w, d) => { if (!ed) return; const s = { x, z, w, d, y0: 0, y1: eh, t: ed, c: df.ec }; put(x, z, () => WD.DRW[ed](s, t, 0)); }; for (const [len, f] of [[X, (q, l) => { sg(q, -Z - .3, l, .22); sg(q, Z + .3, l, .22); }], [Z, (q, l) => { sg(-X - .3, q, .22, l); sg(X + .3, q, .22, l); }]]) { const n = Math.ceil(len * 2 / 10), l = len / n; for (let i = 0; i < n; i++) f(-len + (i * 2 + 1) * l, l); }
   const r = U.rng(77), OB = df.ob || t.ob, P = (X + Z) * 4, NO = df.rin ? 0 : Math.round(P / (df.os || 4.4)); for (let i = 0; i < NO; i++) { let u = i / NO * P; const o = OB[i % OB.length], off = r.range(3, 13); let x, z; if (u < X * 2) { x = -X + u; z = -Z - off; } else if ((u -= X * 2) < Z * 2) { x = X + off; z = -Z + u; } else if ((u -= Z * 2) < X * 2) { x = X - u; z = Z + off; } else { u -= X * 2; x = -X - off; z = Z - u; } const s = o[1] * r.range(1.2, 2.2); put(x, z, () => { if (o[0] === 'bld') { const h = r.range(5, 13), w = 2.4; at('box', x, h / 2 - .4, z, w * 2, h, w * 2, o[2][i % o[2].length], { p: o[3] || 21, c2: o[4] || '#8fc8e8', s: .7 }); at('box', x, h - .3, z, w * 2 + .3, .3, w * 2 + .3, R.mul(o[2][i % o[2].length], .8)); } else O[o[0]](x, z, s, i, o[2]); }); }
   /* 組み立て。大きい物から ならべて、遠くでは はじめの nl 個だけ かく */
   const sort = st => { for (const p of st.parts) { if (p.pass > 1) continue; const v = p.a, S = []; for (let i = 0; i < p.n; i++) { const o = i * 24; S.push([Math.max(Math.hypot(v[o], v[o + 4], v[o + 8]), Math.hypot(v[o + 1], v[o + 5], v[o + 9]), Math.hypot(v[o + 2], v[o + 6], v[o + 10])), i]); } S.sort((a, b) => b[0] - a[0]); const a = new Float32Array(p.n * 24); S.forEach((q, j) => a.set(v.subarray(q[1] * 24, q[1] * 24 + 24), j * 24)); p.a = a; p.nl = S.filter(q => q[0] >= .52).length; } return st; };
-  R.lite = 3; const C = [...M.values()].map(c => ({ x: c.x, z: c.z, h: c.h, st: sort(R.makeStatic(() => c.L.forEach(f => f()))) })), RF = D.hs.map(h => ({ i: h.i, x: h.x, z: h.z, h: Math.max(h.w, h.d) * 2 + 2, st: sort(R.makeStatic(() => WD.roof(h))) })); /* 遠くで使う 軽い形 */ R.lite = 4; [...M.values()].forEach((c, i) => { C[i].s2 = sort(R.makeStatic(() => c.L.forEach(f => f()))); });
+  R.lite = 3; const C = [...M.values()].map(c => ({ x: c.x, z: c.z, h: c.h, st: sort(R.makeStatic(() => c.L.forEach(f => f()))) })), RF = D.hs.map(h => ({ i: h.i, x: h.x, z: h.z, h: Math.max(h.w, h.d) * 2 + 2, st: sort(R.makeStatic(hard(h, () => WD.roof(h)))) })); /* 遠くで使う 軽い形 */ R.lite = 4; [...M.values()].forEach((c, i) => { C[i].s2 = sort(R.makeStatic(() => c.L.forEach(f => f()))); });
   const GM = new Map(); [...M.values()].forEach((c, i) => { let g = GM.get(c.g); if (!g) GM.set(c.g, g = { x: c.gx, z: c.gz, h: CS * 2, C: [], F: [] }); g.C.push(C[i]); g.F.push(...c.L); }); const G = [...GM.values()].map(g => ({ x: g.x, z: g.z, h: g.h, C: g.C, st: sort(R.makeStatic(() => g.F.forEach(f => f()))) })); R.lite = 0;
   return { gnd, C, G, RF, D, /* いつも かく物。side=[nx,nz,はし] のかべは、カメラが 外がわに出たら かかない */ big: BG.map(f => ({ s: f.side, st: R.makeStatic(() => { R.noShadow(1); f.d(); R.noShadow(0); }) })) };
 };
 WD.free = V => { if (!V) return; R.freeStatic(V.gnd); V.big.forEach(b => R.freeStatic(b.st)); V.C.forEach(c => { R.freeStatic(c.st); R.freeStatic(c.s2); }); V.G.forEach(c => R.freeStatic(c.st)); V.RF.forEach(c => R.freeStatic(c.st)); };
-/* カメラに映る まとまりだけ かく。ins=いる家(屋根を かかない) far=霧で見えなくなる遠さ */
-WD.draw = (V, cam, sh, ins, far) => {
+/* カメラに映る まとまりだけ かく。far=霧で見えなくなる遠さ */
+WD.draw = (V, cam, sh, far) => {
   const e = cam.eye, a = cam.at, l = Math.hypot(a[0] - e[0], a[1] - e[1], a[2] - e[2]) || 1, f = [(a[0] - e[0]) / l, (a[1] - e[1]) / l, (a[2] - e[2]) / l], q = Math.hypot(f[0], f[2]) || 1, r = [-f[2] / q, f[0] / q], H1 = Math.tan(cam.fov * PI / 360) * R.w / R.h; let n = 0;
   /* 自分の前にある物は すかす */ const ct = R.cut, mx = ct && (ct[0] + e[0]) / 2, mz = ct && (ct[2] + e[2]) / 2, mr = ct && Math.hypot(ct[0] - e[0], ct[2] - e[2]) / 2 + 2.5; const see = (c, st) => { const x = c.x - e[0], y = 1.5 - e[1], z = c.z - e[2], d = x * f[0] + y * f[1] + z * f[2], s = Math.abs(x * r[0] + z * r[1]), k = c.h * .8, D2 = Math.hypot(x, z); if (d < -k * .75 || s > (Math.max(0, d) + k * .5) * H1 + k || D2 > far + k) return; n++; const fr = D2 > 27; R.drawStatic(fr && c.s2 ? c.s2 : st, sh && Math.max(Math.abs(c.x - sh[0]), Math.abs(c.z - sh[2])) > sh[3] + c.h * .5 + 3, D2 > 40 ? 1 : 0, !!ct && Math.max(Math.abs(c.x - mx), Math.abs(c.z - mz)) < c.h * .5 + mr); };
-  R.drawStatic(V.gnd, true); for (const b of V.big) if (!b.s || e[0] * b.s[0] + e[2] * b.s[1] < b.s[2]) R.drawStatic(b.st, true); for (const g of V.G) { if (Math.max(Math.abs(g.x - e[0]), Math.abs(g.z - e[2])) > CS + 27 && (!sh || Math.max(Math.abs(g.x - sh[0]), Math.abs(g.z - sh[2])) > sh[3] + CS + 3)) see(g, g.st); else for (const c of g.C) see(c, c.st); } for (const c of V.RF) if (c.i !== ins) see(c, c.st); return n;
+  R.drawStatic(V.gnd, true); for (const b of V.big) if (!b.s || e[0] * b.s[0] + e[2] * b.s[1] < b.s[2]) R.drawStatic(b.st, true); for (const g of V.G) { if (Math.max(Math.abs(g.x - e[0]), Math.abs(g.z - e[2])) > CS + 27 && (!sh || Math.max(Math.abs(g.x - sh[0]), Math.abs(g.z - sh[2])) > sh[3] + CS + 3)) see(g, g.st); else for (const c of g.C) see(c, c.st); } for (const c of V.RF) see(c, c.st); return n;
 };
 
 /* ================= 土台 ================= */
@@ -38,13 +39,13 @@ const fovA = TW.FpsDraw.fovA;
 class Game extends TW.Game {
   /* 世界を用意する */
   world(def, seed) {
-    const D = this.wd = WD.world(def, seed), t = K.TH[def.th]; this.env = Object.assign(K.env(def.th), def.env || {}); this.env.fog = def.fog || [48, 116]; this.far = this.env.fog[1]; this.vw = WD.view(D); void t; this.cy = 0; this.cp = .3; this.dkk = 4.8; this.inK = 0; this.lkT = -99; this.xmax = .22; this.snap = 5; this.eyeH = 1.3; this.bnd = { x: D.X, z: D.Z };
+    const D = this.wd = WD.world(def, seed), t = K.TH[def.th]; this.env = Object.assign(K.env(def.th), def.env || {}); this.env.fog = def.fog || [48, 116]; this.far = this.env.fog[1]; this.vw = WD.view(D); void t; this.cy = 0; this.cp = .3; this.dkk = 4.8; this.lkT = -99; this.xmax = .22; this.snap = 5; this.eyeH = 1.3; this.bnd = { x: D.X, z: D.Z };
     this.slots.forEach(s => { const a = this.A[s]; this.body(a); });
   }
   /* 動く体(参加者も CPUの住人も 同じ) */
   body(a) { return Object.assign(a, { gr: true, cj: 0, jb: 0, dy: 0, cr: false, ck: 0, ho: 0, pcp: false }); }
   dispose() { document.getElementById('log').classList.remove('rlog'); WD.free(this.vw); this.vw = null; if (document.exitPointerLock && document.pointerLockElement) try { document.exitPointerLock(); } catch (e) { /* もう はなれている */ } }
-  foc() { const m = this.A[this.me]; return m && !this.demo && this.slots.includes(this.me) && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? m : this.A[this.demo ? 0 : this.slots[0]]; }
+  foc() { const m = this.A[this.me]; return m && !this.demo ? m : this.A[this.demo ? 0 : this.slots[0]]; }
   /* いま画面で見ている人 */
   watch() { return this.foc(); }
   mineView(a) { return this.isMe(a.s) || (this.demo && a.s === 0); }
@@ -74,24 +75,38 @@ class Game extends TW.Game {
   /* 道のりの長さ(歩いて行く長さ) */
   way(a, to) { const D = this.wd, n = D.at(to[0], to[1], to[2] || 0), m = D.at(a.x, a.z, a.y); return n && m ? D.flow(n.i, m.i).D[m.i] : 999; }
 
-  /* ---------- 見まわす ---------- 右を なぞる・マウス・キー。何もしなければ 進む向きに ゆっくり回る */
+  /* ---------- 見まわす ---------- 右を なぞる・マウス・矢印キー でだけ 回る。歩く向きに つられて 勝手に回ることは ない */
   look(dt, F) {
-    const own = this.isMe(F.s) && !this.demo && !this.autoY; let [dx, dy] = own || !this.demo ? I.look(false) : [0, 0]; if (this.demo) dx = dy = 0; if (!this.demo && (I.ax || I.ay)) { dx += I.ax * 2.7 * dt; dy -= I.ay * 1.6 * dt; } if (this.t < -.6) return;
-    if (dx || dy) { this.lkT = this.t; this.cy = U.wrap(this.cy - dx); this.cp = cl(this.cp + dy, -.3, 1.25); } if (I.by === 'mouse' && !L.touch && own) return;
-    if (own) { if (this.t - this.lkT > .7 && F.go && !this.fixY) { this.cy = U.wrap(this.cy - I.x * 1.55 * dt * Math.min(1, F.mv + .2)); this.cp = U.damp(this.cp, .3, .7, dt); } } else if (F.mv > .2) this.cy = U.angDamp(this.cy, F.dir, 1.7, dt);
+    if (this.demo) { this.lookD(dt, F); return; } let [dx, dy] = I.look(false); if (I.ax || I.ay) { dx += I.ax * 2.7 * dt; dy -= I.ay * 1.6 * dt; } if (this.t < -.6) return;
+    if (dx || dy) { this.lkT = this.t; this.lkN = (this.lkN || 0) + Math.abs(dx) + Math.abs(dy); this.cy = U.wrap(this.cy - dx); this.cp = cl(this.cp + dy, -.3, 1.25); }
+    /* まだ 見まわしていない人に 1回だけ 教える(3試合まで) */ if (!this.lkH && this.isMe(F.s)) { if ((this.lkN || 0) > .3) this.lkH = 1; else if (this.simT > 5) { this.lkH = 1; const n = U.store.get('lkh', 0); if (n < 3) { U.store.set('lkh', n + 1); TW.HUD.banner(L.touch ? '右がわを なぞると 見まわせるよ' : '画面を クリックすると、マウスで 見まわせるよ', 'sub', 2800); } } }
   }
-  /* 後ろに どこまで 引けるか */
-  backTo(P, v, l) { const D = this.wd, q = D.ray(P[0], P[1], P[2], v[0], v[1], v[2], l + .3, true); let t = Math.min(l, q.t - .24); const ex = D.def.rin ? 12 : 2.5; for (const [k, m] of [[0, D.X + ex], [2, D.Z + ex]]) if (Math.abs(v[k]) > 1e-6) { const u = ((v[k] > 0 ? m : -m) - P[k]) / v[k]; if (u < t) t = u; } return Math.max(.3, t); }
+  /* 説明の映像: さわる人が いないので、かべで 見えなくなったときだけ あいている向きへ ゆっくり 回す */
+  lookD(dt, F) {
+    this.lkB = (this.bkk === undefined ? 9 : this.bkk) < 2.3 ? (this.lkB || 0) + dt : 0; if (this.lkB > .7 && this.lkG === undefined) { let b = 0, bv = -1; const P = [F.x, F.y + 1.3, F.z]; for (let i = 0; i < 12; i++) { const a = this.cy + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * .52, v = Math.min(4.6, this.wd.ray(P[0], P[1], P[2], -Math.sin(a), .1, -Math.cos(a), 5, true).t) - Math.abs(U.wrap(a - this.cy)) * .35; if (v > bv) { bv = v; b = a; } } this.lkG = b; }
+    if (this.lkG !== undefined) { this.cy = U.angDamp(this.cy, this.lkG, 3.2, dt); if (Math.abs(U.wrap(this.lkG - this.cy)) < .04) { this.lkG = undefined; this.lkB = 0; } }
+  }
+  /* 後ろに どこまで 引けるか。まん中・左右・上の 4本の線で しらべて、かべや 天井に めりこまないように する */
+  backTo(P, v, l) {
+    const D = this.wd, W = this.camL ? .34 : .22, k = Math.hypot(v[0], v[2]) || 1, rx = v[2] / k * W, rz = -v[0] / k * W; let t = l; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1]]) { const q = D.ray(P[0] + rx * a, P[1] + b * W, P[2] + rz * a, v[0], v[1], v[2], l + .3, true); if (q.t < l + .3) t = Math.min(t, q.t - .2); }
+    const ex = D.def.rin ? 12 : 2.5; for (const [i, m] of [[0, D.X + ex], [2, D.Z + ex]]) if (Math.abs(v[i]) > 1e-6) { const u = ((v[i] > 0 ? m : -m) - P[i]) / v[i]; if (u < t) t = u; } return Math.max(.12, t);
+  }
   camera(dt) {
-    const F = this.watch(), D = this.wd, t = this.t; this.look(dt, F); if (this.wsl !== F.s) { this.wsl = F.s; this.cyy = undefined; this.bkk = undefined; if (!this.isMe(F.s) || this.simT < .5) this.cy = F.dir; } const cy = F.y + (F.dy || 0); this.cyy = this.cyy === undefined || Math.abs(this.cyy - cy) > 3 ? cy : U.damp(this.cyy, cy, 16, dt); const ck = F.ck || 0; if (!F.mine) F.ck = U.damp(ck, F.cr ? 1 : 0, 12, dt);
-    D.ins = D.inside(F.x, F.z, F.y); this.inK = U.damp(this.inK, D.ins >= 0 ? 1 : 0, 5, dt); /* 草むらでは 少し 上から */ { const i = D.gs.length && F.y < .5 && !this.camL ? D.soft(F.x, F.z) : -1; this.gsK = U.damp(this.gsK || 0, i < 0 ? 0 : WD.GR[D.gs[i].k].tall ? .86 : .55, 4, dt); } const y = this.cy, l = this.camL || U.lerp(this.dkk, 5.4, this.inK), P = [F.x, this.cyy + U.lerp(this.eyeH, .95, ck), F.z], p0 = Math.max(U.lerp(this.cp, Math.max(this.cp, .92), this.inK), this.gsK > .2 ? this.gsK : -9), vec = p => [-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)];
-    /* 後ろが ふさがっていたら、上から見おろす */ let bp = p0, bf = -1; for (let p = p0; p < 1.42; p += .16) { const q = this.backTo(P, vec(p), l), v = q - (p - p0) * 1.7; if (v > bf + .05) { bf = v; bp = p; } if (q > l * .93) break; } this.cps = this.cps === undefined ? bp : U.damp(this.cps, bp, bp > this.cps ? 9 : 3.2, dt); const v = vec(this.cps), bk = this.backTo(P, v, l); this.bkk = this.bkk === undefined ? bk : bk < this.bkk ? bk : U.damp(this.bkk, bk, 5, dt); const b = this.bkk; let eye = [P[0] + v[0] * b, Math.max(.15, P[1] + v[1] * b), P[2] + v[2] * b], p2 = this.cps - Math.atan(.42 / l), to = [eye[0] + Math.sin(y) * Math.cos(p2) * 9, eye[1] - Math.sin(p2) * 9, eye[2] + Math.cos(y) * Math.cos(p2) * 9], fov = this.fovv || 58; this.near = b < 1.05;
+    const F = this.watch(), D = this.wd, t = this.t; this.look(dt, F); if (this.wsl !== F.s) { this.wsl = F.s; this.cyy = this.bkk = this.cdp = this.cll = undefined; if (!this.isMe(F.s) || this.simT < .5) this.cy = F.dir; } const cy = F.y + (F.dy || 0); this.cyy = this.cyy === undefined || Math.abs(this.cyy - cy) > 3 ? cy : U.damp(this.cyy, cy, 16, dt); const ck = F.ck || 0; if (!F.mine) F.ck = U.damp(ck, F.cr ? 1 : 0, 12, dt);
+    /* いつも 同じ向き・同じ遠さ。天井が 低い所だけ、天井の下に おさまるように する */
+    const y = this.cy, l0 = this.camL || this.dkk, bx = -Math.sin(y), bz = -Math.cos(y), hs = F.in >= 0 && D.spots[F.in], P = [F.x, hs ? Math.max(this.eyeH, WD.SK[hs.k].h + .3) : this.cyy + U.lerp(this.eyeH, .95, ck), F.z]; P[1] = Math.min(P[1], D.ceil(P[0], P[2], 0, 0, 0, hs ? .5 : this.cyy + .5) - .34);
+    const p0 = this.cp, hl = Math.min(l0 * Math.cos(p0), D.ray(P[0], P[1], P[2], bx, 0, bz, l0 + .3, true).t), up = D.ceil(P[0], P[2], bx, bz, hl, P[1] - .05) - .3 - P[1]; let l = l0, p = p0;
+    if (p0 > 0 && l0 * Math.sin(p0) > up) { l = cl(up / Math.sin(p0), l0 * U.lerp(.56, .3, cl((p0 - .35) / .9, 0, 1)), l0); p = Math.min(p0, Math.asin(cl(up / l, -.9, 1))); }
+    this.cdp = this.cdp === undefined ? p - p0 : U.damp(this.cdp, p - p0, 9, dt); this.cll = this.cll === undefined ? l : U.damp(this.cll, l, 9, dt); this.cps = p0 + this.cdp;
+    const v = [bx * Math.cos(this.cps), Math.sin(this.cps), bz * Math.cos(this.cps)], bk = this.backTo(P, v, this.cll); this.bkk = this.bkk === undefined ? bk : bk < this.bkk ? bk : U.damp(this.bkk, bk, 5, dt); const b = this.bkk; let eye = [P[0] + v[0] * b, Math.max(.15, P[1] + v[1] * b), P[2] + v[2] * b];
+    /* 近づいたときは 頭ごしに 見えるように 少し 上げる */ const nr = this.camL ? 0 : 1 - cl((b - .7) / 1.9, 0, 1); if (nr > 0) eye[1] = Math.max(eye[1], Math.min(eye[1] + nr * .75, D.ceil(eye[0], eye[2], 0, 0, 0, eye[1] - .1) - .24));
+    const p2 = this.cps - Math.atan(.42 / l0); let to = [eye[0] + Math.sin(y) * Math.cos(p2) * 9, eye[1] - Math.sin(p2) * 9, eye[2] + Math.cos(y) * Math.cos(p2) * 9], fov = this.fovv || 58; this.near = b < .75; /* 近いときは 自分の体を うすくする */ this.ownA = this.camL ? 1 : cl((b - .6) / 1.3, .28, 1);
     if (t < 0 && t > -90) { const k = 1 - sm(-3, -.5, t), a1 = y + k * 1.3, e2 = [F.x - Math.sin(a1) * 19, 15, F.z - Math.cos(a1) * 19]; eye = eye.map((q, i) => U.lerp(q, e2[i], k)); to = to.map((q, i) => U.lerp(q, P[i], k)); fov = U.lerp(fov, 52, k); }
     const fx = Math.sin(y), fz = Math.cos(y); this.env.sh = [F.x + fx * 5, 0, F.z + fz * 5, 15]; if (R.env) R.env.sh = this.env.sh; return this.vc = { eye, at: to, fov: fovA(fov), near: .12, far: this.far + 90 };
   }
   /* ---------- 世界を かく ---------- */
   scene(dt) {
-    const D = this.wd, F = this.watch(), e = this.vc.eye; R.env.sh = this.env.sh; if (this.t > -.4 && !this.near) R.cut = [F.x, this.cyy + (this.camL ? this.eyeH * .75 : U.lerp(1.2, .8, F.ck || 0)), F.z, this.camL ? 3.4 : 1.15]; this.drawn = WD.draw(this.vw, this.vc, this.env.sh, D.ins, this.far); K.fall(D.def.th, dt, 11, F.z - 11, F.z + 11, F.x);
+    const D = this.wd, F = this.watch(), e = this.vc.eye; R.env.sh = this.env.sh; if (this.t > -.4 && !this.near) R.cut = [F.x, this.cyy + (this.camL ? this.eyeH * .75 : U.lerp(1.2, .8, F.ck || 0)), F.z, this.camL ? 3.4 : 1.15]; this.drawn = WD.draw(this.vw, this.vc, this.env.sh, this.far); K.fall(D.def.th, dt, 11, F.z - 11, F.z + 11, F.x);
     for (const q of D.sg) { const d = Math.hypot(q.x - e[0], q.z - e[2]); if (d > 40) continue; R.save(); R.move(q.x, q.y, q.z); R.ry(q.ry); R.decal(R.label(q.tx, { c: q.c, bg: q.bg, w: Math.round(128 * Math.max(1, q.w / q.h)), h: 128, fs: 88 }), q.w, q.h); R.restore(); }
     const c = D.def.night; if (c) { const L2 = (D.lt || []).map(q => [q, (q[0] - F.x) ** 2 + (q[2] - F.z) ** 2]).sort((p, q) => p[1] - q[1]).slice(0, 4); for (const [q] of L2) R.light(q[0], q[1], q[2], q[3] || 7, q[4] || '#ffb45c', q[5] || .8); }
   }

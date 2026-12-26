@@ -57,7 +57,7 @@ const GUN = [
 TW.FpsDraw = { DR, DECO, GUN, fovA, CC };
 Object.assign(G.prototype, {
   /* 画面の主役: 自分。いなければ 1人め */
-  foc() { const m = this.A[this.me]; return m && !this.demo && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? m : this.A[this.demo ? 0 : this.slots[0]]; },
+  foc() { const m = this.A[this.me]; return m && !this.demo ? m : this.A[this.demo ? 0 : this.slots[0]]; },
 
   /* ================= マップの絵 ================= */
   build() {

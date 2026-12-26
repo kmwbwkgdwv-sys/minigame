@@ -12,6 +12,7 @@ class World extends TW.FpsWorld {
   constructor(def, seed, raw) {
     super(def, true); Object.assign(this, { S: [], pits: [], pads: [], guns: [], sp: [[], []], mid: [], deco: [], X: def.X || 42, Z: def.Z || 32, gr: def.gr || 22, jv: def.jv || 8, def, hs: [], gd: [], fr: [], sg: [], spots: [], props: [], sl: [], kp: [], ds: [], pt: {}, fx: [], gs: [], stamp: 0, ins: -1 }); if (raw) return; /* 島(js/isle)は 入れ物だけ 使う */
     const r = U.rng(seed || 1); def.mk(new Builder(this, r), r); const X = this.X, Z = this.Z;
+    /* 細い物(木のみき・柱・机の足)では カメラを 近づけない。前に あるときは すかす */ for (const s of this.S) if (s.hi === undefined && (s.rd || Math.max(s.w, s.d)) <= (def.rin ? .95 : .62)) s.nc = 1;
     for (const [x, z, w, d] of [[0, -Z - .5, X + 1, .5], [0, Z + .5, X + 1, .5], [-X - .5, 0, .5, Z + 1], [X + .5, 0, .5, Z + 1]]) this.S.push({ x, z, w, d, y0: -3, y1: 16, t: 'edge', edge: 1 });
     this.gh = new Map(); this.gs.forEach((g, i) => { g.i = i; for (let a = Math.floor((g.x - g.w) / 4); a <= Math.floor((g.x + g.w) / 4); a++) for (let b = Math.floor((g.z - g.d) / 4); b <= Math.floor((g.z + g.d) / 4); b++) { const k = a * 1000 + b; let L = this.gh.get(k); if (!L) this.gh.set(k, L = []); L.push(g); } });
     this.hash(); if (!def.nonav) { this.nav(); this.tidy(); }
@@ -35,21 +36,24 @@ class World extends TW.FpsWorld {
   }
   /* どの家の中か(-1=外) */
   inside(x, z, y = 0) { for (const h of this.hs) if (y < h.h && Math.abs(x - h.x) < h.w && Math.abs(z - h.z) < h.d) return h.i; return -1; }
-  /* 線が いちばん先に当たる物。2mごとのマスを たどるので、物が多くても 軽い。cam=カメラ用(いる家の屋根・外のかべは すりぬける) */
+  /* 線が いちばん先に当たる物。2mごとのマスを たどるので、物が多くても 軽い。cam=カメラ用(外のかこい・小物は すりぬける。まどは ふさがっている あつかい) */
   ray(ox, oy, oz, dx, dy, dz, max = 80, cam) {
     let t = max, h = null, nx = 0, ny = 0, nz = 0; if (dy < -1e-6) { const q = -oy / dy; if (q > 0 && q < t && !this.inPit(ox + dx * q, oz + dz * q)) { t = q; h = 'floor'; ny = 1; } }
     const st = ++this.stamp, G = this.G, si = dx > 0 ? 1 : -1, sj = dz > 0 ? 1 : -1, zx = Math.abs(dx) < 1e-9, zz = Math.abs(dz) < 1e-9, tx = zx ? 1e9 : 2 / Math.abs(dx), tz = zz ? 1e9 : 2 / Math.abs(dz); let i = Math.floor(ox / 2), j = Math.floor(oz / 2), ax = zx ? 1e9 : ((dx > 0 ? i + 1 : i) * 2 - ox) / dx, az = zz ? 1e9 : ((dz > 0 ? j + 1 : j) * 2 - oz) / dz;
     for (let n = 0; n < 260; n++) {
       const L = G.get(i * 1000 + j); if (L) for (const s of L) {
-        if (s.q === st || s.nb) continue; s.q = st; if (cam && (s.edge || s.nc || (s.rf && s.hi === this.ins))) continue;
+        if (s.q === st || s.nb) continue; s.q = st; if (cam && (s.edge || s.nc)) continue;
         if (s.rd) { const X = ox - s.x, Z = oz - s.z, A = dx * dx + dz * dz, B = X * dx + Z * dz, C = X * X + Z * Z - s.rd * s.rd; if (C > 0 && (B > 0 || A < 1e-9)) continue; const D = B * B - A * C; if (D < 0) continue; let q = (-B - Math.sqrt(D)) / A, y = oy + dy * q, top = false; if (q < 0 || y > s.y1) { if (dy < 0 && oy > s.y1) { q = (s.y1 - oy) / dy; const x = X + dx * q, z = Z + dz * q; if (x * x + z * z > s.rd * s.rd) continue; top = true; } else continue; } else if (y < s.y0) continue; if (q > 0 && q < t) { t = q; h = s; if (top) { nx = nz = 0; ny = 1; } else { nx = (X + dx * q) / s.rd; nz = (Z + dz * q) / s.rd; ny = 0; } } continue; }
         let a = 0, b = t, m = -1, sg = 0, ok = true; for (let k = 0; k < 3; k++) { const o = k ? k > 1 ? oz : oy : ox, d = k ? k > 1 ? dz : dy : dx, lo = k ? k > 1 ? s.z - s.d : s.y0 : s.x - s.w, hi = k ? k > 1 ? s.z + s.d : s.y1 : s.x + s.w; if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) { ok = false; break; } continue; } let p = (lo - o) / d, q = (hi - o) / d, g = -1; if (p > q) { const z = p; p = q; q = z; g = 1; } if (p > a) { a = p; m = k; sg = g; } if (q < b) b = q; if (a > b) { ok = false; break; } }
         if (!ok || m < 0 || a >= t) continue; t = a; h = s; nx = m === 0 ? sg : 0; ny = m === 1 ? sg : 0; nz = m === 2 ? sg : 0;
       }
       if (Math.min(ax, az) > t) break; if (ax < az) { i += si; ax += tx; } else { j += sj; az += tz; }
     }
+    if (cam) for (const f of this.wins || (this.wins = this.fr.filter(f => f.k === 'w'))) { const d = f.hz ? dz : dx; if (Math.abs(d) < 1e-6) continue; const q = ((f.hz ? f.z - oz : f.x - ox)) / d; if (q <= .02 || q >= t) continue; const u = f.hz ? ox + dx * q - f.x : oz + dz * q - f.z, y = oy + dy * q - (f.by || 0); if (Math.abs(u) < f.w && y > f.y && y < f.h) { t = q; h = f; nx = f.hz ? 0 : -Math.sign(dx); nz = f.hz ? -Math.sign(dz) : 0; ny = 0; } }
     return { t, h, n: [nx, ny, nz] };
   }
+  /* (x,z) から (dx,dz)の向きへ l m 進む間で、y より上にある いちばん低い 天井の高さ */
+  ceil(x, z, dx, dz, l, y) { let r = 99; const n = Math.ceil(l / .4); for (let i = 0; i <= n; i++) { const u = n ? l * i / n : 0, X = x + dx * u, Z = z + dz * u; for (const s of this.near(X, Z)) if (s.y0 > y && s.y0 < r && !s.edge && !s.nc && !s.nb && this.over(s, X, Z, .2)) r = s.y0; } return r; }
   see(a, b) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0], d[1], d[2]) || 1; return this.ray(a[0], a[1], a[2], d[0] / l, d[1] / l, d[2] / l, l).t >= l - .05; }
   /* t へ向かう道の表。マップが広いので、s から行ける所まで 分かったら 止めて、つづきは 必要なときに しらべる */
   flow(t, s) { let f = this.memo.get(t); if (f) this.memo.delete(t); else { const n = this.N.length; f = { t, nx: new Int32Array(n).fill(-1), jp: new Uint8Array(n), D: new Float32Array(n).fill(1e9), hd: [0], hi: [t], end: false }; f.D[t] = 0; if (this.memo.size > 30) this.memo.delete(this.memo.keys().next().value); } this.memo.set(t, f); return this.grow(f, s); }

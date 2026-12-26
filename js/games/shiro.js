@@ -22,7 +22,7 @@ class Shiro extends TW.Game {
     this.slots.forEach((s, i) => { const f = this.team ? (n === 2 ? [0, PI][i] : this.cfg.tm[s] ? [PI, -PI / 2][this.ix[s]] : [0, PI / 2][this.ix[s]]) : Q[i]; this.PH[s] = f; this.C[s] = FULL.slice(); this.hn[s] = 0; this.ht[s] = -9; Object.assign(this.A[s], { x: Math.sin(f) * RD, y: WY * BS, z: Math.cos(f) * RD, dir: f + PI, aim: 0, av: 0, cg: 0, cd: .6, hold: false, sg: -9, sc0: 0, n: 0, lk: -9, jy: 0, bk: 0, hits: 0, gd: 0, rs: -9, fy: WY * BS }); });
     Object.assign(this.W, { c: this.slots.reduce((q, s) => { q[s] = enc(FULL); return q; }, {}), hn: { ...this.hn }, dn: [0, 0, 0, 0], up: [-9, -9, -9, -9], am: [0, 0, 0, 0], bl: -9, bk: 1 }); this.B = []; this.db = []; this.build();
   }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   near1(s) { return s === this.foc().s; }
   /* お城の中の場所 ←→ 世界 */
   wd(s, x, z) { const f = this.PH[s], c = Math.cos(f), n = Math.sin(f); return [n * RD + x * c + z * n, c * RD - x * n + z * c]; }

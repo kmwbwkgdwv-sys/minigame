@@ -4,7 +4,7 @@
 'use strict';
 const TW = window.TW, { U, R, FX, TK, Pen } = TW, A = TW.Audio, H = TW.HUD, { drawOf, like, all, seg, okv } = TW.tk, sm = U.smooth;
 class Mane extends TK {
-  setup3() { const o = this.cfg.opt; this.N = +(o.n || 3); this.T = +(o.t || 45); this.S = { 0: 8, 1: 5, 2: 3 }[o.s || '1'] || 5; if (!this.G.pt) this.W.G = { rd: 0, w: '', used: [], pt: [0, 0, 0, 0], dg: 0, cp: {} }; }
+  setup3() { const o = this.cfg.opt; this.N = +(o.n || 3); this.T = +(o.t || 60); this.S = { 0: 8, 1: 5, 2: 3 }[o.s || '1'] || 5; if (!this.G.pt) this.W.G = { rd: 0, w: '', used: [], pt: [0, 0, 0, 0], dg: 0, cp: {} }; }
   begin() { this.next1(); }
   next1() { const G = this.G; if (G.rd >= this.N) { this.go('fin', this.slots[0]); return; } G.rd++; G.dg++; G.cp = {}; const K = Object.keys(TW.OEKA_D), i = TW.pickN(K.length, G.used, 1)[0]; G.used.push(i); G.w = K[i]; this.go('look', this.slots[0]); }
   /* CPUの まね(うまさは 強さと 運しだい) */
@@ -24,7 +24,7 @@ class Mane extends TK {
   }
   paint() {
     const G = this.G, W = this.W, d = W.d, el = this.el, me = this.me, o = { r: G.rd ? '<b>' + G.rd + '</b>／' + this.N + '枚目' : '', me: this.me1() }; this.shw = W.ph === 'open' ? G.dg + ':' + me : null;
-    if (W.ph === 'look') { const n = Math.ceil(this.S + .6 - el); o.top = '<small>お手本</small><b>おぼえて！</b>'; o.tm = Math.max(0, n); } else if (W.ph === 'wr') { if (!this.dn(me)) o.pen = this.penO('お手本を <b>思い出して</b> かこう　のこり ' + Math.max(0, Math.ceil(d.T - el)) + '秒'); else o.m = this.wt1(d); this.dmDraw(this.demo ? drawOf(...this.plan(me)) : '', (el - .5) / 8); } else if (W.ph === 'wait') o.big = '<div class="ttl rd">そこまで！</div>'; else if (W.ph === 'open') { o.m = el > this.at2(this.n) ? '1位は <b>' + this.e1(d.od[this.n - 1]) + '</b>！' : 'お手本に いちばん 近いのは…'; }
+    if (W.ph === 'look') { const n = Math.ceil(this.S + .6 - el); o.top = '<small>お手本</small><b>おぼえて！</b>'; o.tm = Math.max(0, n); } else if (W.ph === 'wr') { if (!this.dn(me)) o.pen = this.penO('お手本を <b>思い出して</b> かこう' + this.lfT(d)); else o.m = this.wt1(d); this.dmDraw(this.demo ? drawOf(...this.plan(me)) : '', (el - .5) / 8); } else if (W.ph === 'wait') o.big = this.endT('みんな できた！'); else if (W.ph === 'open') { o.m = el > this.at2(this.n) ? '1位は <b>' + this.e1(d.od[this.n - 1]) + '</b>！' : 'お手本に いちばん 近いのは…'; }
     this.smp(W.ph === 'open' ? this.dink(0) : null); this.ui2(o);
   }
 }
@@ -36,5 +36,5 @@ Mane.PH = {
   gap: { t: 1.3, out: g => g.next1() }, fin: { on: () => A.play('end'), t: 1, out: g => g.finish(g.G.pt.slice(), '') }
 };
 TW.defCard({ id: 'mane', tab: 'talk', n: 'まねっこお絵かき', sub: 'お手本を おぼえて そっくりに かけ', cols: ['#1fa367', '#ffe9a8'], cls: Mane, bgm: 'cardA', big: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? '指' : 'マウス', 'お手本を 思い出して かく'], ['できた！', '出す']],
-  opts: o => '<span>枚数</span>' + seg(o, 'n', '3', [['3', '3枚'], ['5', '5枚'], ['8', '8枚']]) + '<span>お手本</span>' + seg(o, 's', '1', [['0', '8秒'], ['1', '5秒'], ['2', '3秒']]) + '<span>かく時間</span>' + seg(o, 't', '45', [['30', '30秒'], ['45', '45秒'], ['60', '60秒']]), pack: o => ({ n: okv(o, 'n', '3', ['3', '5', '8']), s: okv(o, 's', '1', ['0', '1', '2']), t: okv(o, 't', '45', ['30', '45', '60']) }), note: o => '約' + Math.round((+(o.n || 3)) * 1.2) + '分' });
+  opts: o => '<span>枚数</span>' + seg(o, 'n', '3', [['3', '3枚'], ['5', '5枚'], ['8', '8枚']]) + '<span>お手本</span>' + seg(o, 's', '1', [['0', '8秒'], ['1', '5秒'], ['2', '3秒']]) + '<span>かく時間</span>' + seg(o, 't', '60', [['45', '45秒'], ['60', '60秒'], ['90', '90秒'], ['900', 'なし']]), pack: o => ({ n: okv(o, 'n', '3', ['3', '5', '8']), s: okv(o, 's', '1', ['0', '1', '2']), t: okv(o, 't', '60', ['45', '60', '90', '900']) }), note: o => '約' + Math.round((+(o.n || 3)) * 1.4) + '分' });
 })();

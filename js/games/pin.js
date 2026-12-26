@@ -39,7 +39,7 @@ class Pin extends TW.Game {
     this.fly = []; this.pt = new Map(); if (!this.demo) I.onPtr = (k, p, e) => this.ptr(k, p, e); this.build();
   }
   dispose() { if (!this.demo) I.onPtr = null; if (this.unb) this.unb(); }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   near(s) { return s === this.foc().s; }
   late() { return this.simT > this.dur - 20; }
   /* ---------- 時計だけで決まる しかけ ---------- */

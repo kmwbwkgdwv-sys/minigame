@@ -75,7 +75,7 @@ GO.ball = (x, y, z, m, sp, col, k = 1) => { R.save(); R.move(x, y, z); R.basis(m
 
 class Golf extends TW.Game {
   init() {
-    this.set = GO.set(this.cfg.opt.cs, this.cfg.opt.cd, this.cfg.opt.hn || 3, this.cfg.seed); this.xmax = .3; this.snap = 5; this.W.sc = [0, 0, 0, 0]; Object.assign(this.W, { hi: 0, ph: 0, ht: IN, pt: 0, et: IN + HOLE_T, st: this.set.map(() => [0, 0, 0, 0]), fn: [0, 0, 0, 0] }); this.hi = -1; this.sw = { on: 0, s: -.36, h: [], id: null }; this.cm = { id: null }; this.top = 0; this.K = null; this.load(0);
+    this.set = GO.set(this.cfg.opt.cs, this.cfg.opt.hn || 3, this.cfg.seed); this.xmax = .3; this.snap = 5; this.W.sc = [0, 0, 0, 0]; Object.assign(this.W, { hi: 0, ph: 0, ht: IN, pt: 0, et: IN + HOLE_T, st: this.set.map(() => [0, 0, 0, 0]), fn: [0, 0, 0, 0] }); this.hi = -1; this.sw = { on: 0, s: -.36, h: [], id: null }; this.cm = { id: null }; this.top = 0; this.K = null; this.load(0);
     I.onPtr = (t, p, e) => this.ptr(t, p, e); this.mm = e => { if (document.pointerLockElement) this.mouse(e.movementX || 0, e.movementY || 0, e.timeStamp); }; this.mu = e => { if (e.button === 0 && document.pointerLockElement) this.swOff(); }; this.pl = () => { if (!document.pointerLockElement) this.swOff(); this.key = ''; }; document.addEventListener('mousemove', this.mm); document.addEventListener('mouseup', this.mu); document.addEventListener('pointerlockchange', this.pl); this.wh = e => { this.zm = U.clamp((this.zm || 1) + Math.sign(e.deltaY) * .08, .7, 1.6); }; document.addEventListener('wheel', this.wh, { passive: true });
   }
   dispose() { I.onPtr = null; document.removeEventListener('mousemove', this.mm); document.removeEventListener('mouseup', this.mu); document.removeEventListener('pointerlockchange', this.pl); document.removeEventListener('wheel', this.wh); try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* */ } }
@@ -194,11 +194,11 @@ class Golf extends TW.Game {
     const w = document.getElementById('gw'); if (this.pw) { this.pw.t -= dt; if (w) { w.style.opacity = this.pw.t > .3 ? 1 : 0; const s = 'パワー ' + this.pw.v + '%'; if (w.textContent !== s) w.textContent = s; } if (this.pw.t <= 0) this.pw = null; } const g = document.getElementById('gp'); if (g) g.classList.toggle('dim', !(me && this.can(me)));
   }
 }
-const CSN = { r: 'くじ引き', a: 'はらっぱ', b: 'ゆき', c: 'よいのもり', d: 'さばく', e: 'なつの海', f: 'おかし', g: '宇宙', q: '毎回ちがう自動コース', x: '自作' }, HN = ['3', '6', '9', '18'];
+const CSN = { r: 'くじ引き', a: 'はらっぱ', b: 'ゆき', c: 'よいのもり', d: 'さばく', e: 'なつの海', f: 'おかし', g: '宇宙', q: '毎回ちがう自動コース' }, HN = ['3', '6', '9', '18'];
 TW.def({ id: 'golf', cupNote: c => c && c.sg ? '1ホール勝負' : '2ホール', cupOpt: c => ({ cs: 'r', hn: c.sg ? 1 : 2 }), /* 大会・すごろくの中では 短めに */ n: 'てんやわんやゴルフ', sub: 'いっせいに打つ パターゴルフ', cols: ['#57b85a', '#ffffff'], orient: 'any', dur: 1e6, bgm: 'golf', long: true, cls: Golf, score: v => -v + '打', tscore: v => -v + '打',
   rule: t => ['全員がいっせいに打つミニゴルフ。<b>振った速さがそのまま打つ強さ</b> になる', '玉どうしはぶつかる。じゃまな玉ははじき飛ばそう。水に落ちたら打った場所から', t ? '2対2は、2人のうち <b>少ない方の打数</b> がチームのスコア' : '合計の打数がいちばん少ない人の勝ち。1ホール14打まで、時間切れは+2打'],
   ctl: (t, m) => m ? [['左側をなぞる', '向きを変える'], ['右下(縦画面は下)', '引いてから、上へはじく', 'A']] : [['マウス', '向きを変える'], ['左ボタン', '押したまま引いて、前へ振る', 'A'], ['ホイール', '近づく / はなれる']], pad: () => ['golf', null, null],
   opts: o => { if (!CSN[o.cs]) o.cs = 'r'; if (!HN.includes(o.hn)) o.hn = '3'; return '<span>ホール</span><div class="seg" data-o="hn">' + HN.map(k => '<button data-v="' + k + '" class="' + (o.hn === k ? 'on' : '') + '">' + k + '</button>').join('') + '</div><span>コース</span><div class="seg wrap" data-o="cs">' + Object.keys(CSN).map(k => '<button data-v="' + k + '" class="' + (o.cs === k ? 'on' : '') + '">' + CSN[k] + '</button>').join('') + '</div>'; },
-  pack: o => { if (o.cs === 'x') { const cd = TW.Edit ? TW.Edit.code() : ''; const c = cd && GO.decode(cd); if (c && new GO.Course(c.m, c.th).ok()) return { cs: 'x', cd, ed: o.ed ? 1 : 0 }; TW.App.toast('自作コースがまだ無いので、はらっぱで遊びます'); return { cs: 'a', hn: 3 }; } const cs = CSN[o.cs] ? o.cs : 'r', hn = U.clamp(+o.hn || 3, 1, 18); return { cs, hn: 'abcdefg'.includes(cs) ? Math.min(6, hn) : hn }; },
+  pack: o => { const cs = CSN[o.cs] ? o.cs : 'r', hn = U.clamp(+o.hn || 3, 1, 18); return { cs, hn: 'abcdefg'.includes(cs) ? Math.min(6, hn) : hn }; },
   resHtml: g => { const e = g.res.ex; if (!e || !e.st) return ''; return Golf.prototype.table(e.st, e.par, [0, 1, 2, 3].filter(s => g.pl[s]).map(s => [s, Mo.SP[g.pl[s].sp].e])).replace('<table>', '<table class="tcard">'); } });
 })();

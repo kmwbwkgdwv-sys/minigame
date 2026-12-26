@@ -4,7 +4,7 @@
 'use strict';
 const TW = window.TW, { U, R, FX, TK, Table, Pen } = TW, A = TW.Audio, H = TW.HUD, { all, seg, okv } = TW.tk, norm = Pen.norm, sm = U.smooth;
 class Usot extends TK {
-  setup3() { const o = this.cfg.opt; this.N = +(o.n || 1); this.T = +(o.t || 75); this.up4 = .7; if (!this.G.pt) this.W.G = { lp: 0, th: {}, od: [], i: -1, used: [], um: [], pt: [0, 0, 0, 0], dg: 0, cp: {} }; }
+  setup3() { const o = this.cfg.opt; this.N = +(o.n || 1); this.T = +(o.t || 90); this.up4 = .7; if (!this.G.pt) this.W.G = { lp: 0, th: {}, od: [], i: -1, used: [], um: [], pt: [0, 0, 0, 0], dg: 0, cp: {} }; }
   begin() { this.lap1(); }
   lap1() { const G = this.G; if (G.lp >= this.N) { this.go('fin', this.slots[0]); return; } G.lp++; G.dg++; G.th = {}; G.i = -1; const K = Object.keys(TW.OEKA_D), a = TW.pickN(K.length, G.used, this.n), b = TW.pickN(TW.MODS.length, G.um, this.n); G.used.push(...a); G.um.push(...b); this.slots.forEach((s, i) => { G.th[s] = [b[i], K[a[i]]]; }); G.od = TW.shuf(this.slots.slice()); if (this.demo) G.od = G.od.filter(s => s !== this.me).concat(this.me); this.go('wr', this.slots[0], { nd: this.slots.slice(), dn: [], at: this.ats(10, Math.min(30, this.T * .55)), T: this.T }); }
   ttl(s) { const t = this.G.th[s]; return t ? TW.MODS[t[0]].t + ' ' + t[1] : ''; }
@@ -26,7 +26,7 @@ class Usot extends TK {
   opT(k) { return 1 + k * 2.1; }
   paint() {
     const G = this.G, W = this.W, d = W.d, el = this.el, me = this.me, my = W.s === me, o = { r: G.i >= 0 && W.ph !== 'wr' ? '<b>' + (G.i + 1) + '</b>／' + G.od.length + '枚目' + (this.N > 1 ? '<br>' + G.lp + '周目' : '') : '', me: this.me1() }; this.shw = ['ft', 'pk', 'op'].includes(W.ph) ? G.dg + ':' + W.s : null;
-    if (W.ph === 'wr') { if (!this.dn(me)) o.pen = this.penO('お題「<b>' + this.ttl(me) + '</b>」　のこり ' + Math.max(0, Math.ceil(d.T - el)) + '秒'); else o.m = this.wt1(d); if (this.demo) this.dmDraw(this.cpD(this.plan(me)), (el - .5) / 8.5); } else if (W.ph === 'wait') o.big = '<div class="ttl rd">そこまで！</div>';
+    if (W.ph === 'wr') { if (!this.dn(me)) o.pen = this.penO('お題「<b>' + this.ttl(me) + '</b>」' + this.lfT(d)); else o.m = this.wt1(d); if (this.demo) this.dmDraw(this.cpD(this.plan(me)), (el - .5) / 8.5); } else if (W.ph === 'wait') o.big = this.endT('みんな できた！');
     else if (W.ph === 'ft') { o.top = this.e1(W.s) + ' の絵'; o.tm = d.T - el; if (my) o.m = 'みんなが <b>うそのタイトル</b>を 考えています　' + d.dn.length + '／' + d.nd.length; else if (this.dn(me)) o.m = this.wt1(d); else { o.kana = { id: 'f' + W.pn, max: 16, ok: 'これで だます', ph: 'うそのタイトル', go: t => this.send('ok', t, 1) }; if (this.demo) this.dmType(this.lie(me), el, .8, .2); else o.m = 'それっぽい <b>うそ</b>を つけよう'; } }
     else if (W.ph === 'pk') { o.top = this.e1(W.s) + ' の絵'; o.tm = d.T - el; const F = d.v.some(q => q[0] === me); if (my) o.m = '本物が わかるかな…？　' + d.v.length + '／' + (this.n - 1); else if (F) o.m = 'ほかの人を まっています　<b>' + d.v.length + '／' + (this.n - 1) + '</b>'; else o.ask = { id: 'pk' + W.pn, c: 'sd', ttl: '本物の タイトルは どれ？', opts: d.op.map((q, k) => ({ v: k, h: q[0], no: q[1].includes(me) })), on: v => this.send('pk', v) }; }
     else if (W.ph === 'op') { const L2 = d.sq, k = Math.min(L2.length - 1, Math.floor((el - 1) / 2.1)); if (k >= 0) { const q = d.op[L2[k]], V = d.v.filter(z => z[1] === L2[k]).map(z => this.e1(z[0])), re = q[1][0] < 0, dl = el - this.opT(k) > .9; o.big = '<div class="uo"><h5 class="' + (dl ? re ? 'ok' : 'ng' : '') + '">' + q[0] + '</h5><p>' + (V.length ? 'えらんだ人　<b>' + V.join('・') + '</b>' : 'だれも えらばなかった') + '</p>' + (dl ? re ? '<div class="ok">これが 本物！</div>' : '<div class="ng">うそ！　作ったのは <b>' + q[1].map(s => this.e1(s)).join('・') + '</b></div>' : '') + '</div>'; } else o.m = 'さあ、本物は どれ？'; }
@@ -48,5 +48,5 @@ Usot.PH = {
 };
 Usot.prototype.hon_same = function ([s]) { if (s !== this.my) return; A.play('ng'); H.banner('それは 本物と おなじ！ べつの うそを', 'sub', 2000); };
 TW.defCard({ id: 'usot', tab: 'talk', n: 'うそタイトル', sub: 'へんな絵の 本物の題を 見やぶれ', cols: ['#d8482a', '#ffe08a'], cls: Usot, bgm: 'cardA', big: 1, all4: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? '指' : 'マウス', '絵を かく'], [touch ? 'ひらがなキー' : 'キーボード', 'うその題を つける'], ['えらぶ', '本物は どれ？']],
-  opts: o => '<span>1人が かく枚数</span>' + seg(o, 'n', '1', [['1', '1枚'], ['2', '2枚'], ['3', '3枚']]) + '<span>かく時間</span>' + seg(o, 't', '75', [['45', '45秒'], ['75', '75秒'], ['120', '2分']]), pack: o => ({ n: okv(o, 'n', '1', ['1', '2', '3']), t: okv(o, 't', '75', ['45', '75', '120']) }), note: o => '4人で 約' + Math.round(+(o.n || 1) * 5) + '分' });
+  opts: o => '<span>1人が かく枚数</span>' + seg(o, 'n', '1', [['1', '1枚'], ['2', '2枚'], ['3', '3枚']]) + '<span>かく時間</span>' + seg(o, 't', '90', [['60', '60秒'], ['90', '90秒'], ['150', '2分半'], ['900', 'なし']]), pack: o => ({ n: okv(o, 'n', '1', ['1', '2', '3']), t: okv(o, 't', '90', ['60', '90', '150', '900']) }), note: o => '4人で 約' + Math.round(+(o.n || 1) * 5) + '分' });
 })();

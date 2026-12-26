@@ -4,9 +4,9 @@
 const TW = window.TW, U = TW.U, R = TW.R;
 const H = TW.HUD = {}; const $ = id => document.getElementById(id);
 const cache = {}; const set = (el, k, v) => { if (cache[k] !== v) { cache[k] = v; el.textContent = v; } };
-let tags = [], lastChips = '', logN = 0;
+let tags = [], lastChips = '', logN = 0, says = [];
 H.show = on => { $('hud').style.display = on ? '' : 'none'; $('pad').style.display = on ? '' : 'none'; };
-H.reset = () => { $('chips').innerHTML = ''; lastChips = ''; $('mission').textContent = ''; $('mission').className = ''; $('log').innerHTML = ''; $('banner').className = ''; $('banner').innerHTML = ''; $('gameui').innerHTML = ''; $('gameui').className = ''; $('labels').innerHTML = ''; tags = []; TW.FX.clear(); for (const k in cache) delete cache[k]; $('timer').textContent = ''; $('timer').className = ''; $('teamsc').innerHTML = ''; $('bigcount').textContent = ''; $('bigcount').className = ''; };
+H.reset = () => { $('chips').innerHTML = ''; lastChips = ''; $('mission').textContent = ''; $('mission').className = ''; $('log').innerHTML = ''; $('banner').className = ''; $('banner').innerHTML = ''; $('gameui').innerHTML = ''; $('gameui').className = ''; $('labels').innerHTML = ''; tags = []; says = []; TW.FX.clear(); for (const k in cache) delete cache[k]; $('timer').textContent = ''; $('timer').className = ''; $('teamsc').innerHTML = ''; $('bigcount').textContent = ''; $('bigcount').className = ''; };
 H.timer = (s, warn = true) => { const v = s < 0 ? '' : String(Math.ceil(s)); if (cache.tm !== v) { cache.tm = v; const e = $('timer'); e.textContent = v; e.className = warn && s <= 10 && s > 0 ? 'hot' : ''; } };
 H.team = (a, b) => { const v = a + '|' + b; if (cache.te !== v) { cache.te = v; const e = $('teamsc'); e.innerHTML = '<b style="--c:' + TW.TEAMC[0][0] + '">' + a + '</b><b style="--c:' + TW.TEAMC[1][0] + '">' + b + '</b>'; } };
 H.timerText = v => { if (cache.tm !== v) { cache.tm = v; const e = $('timer'); e.textContent = v; e.className = 'txt'; } };
@@ -22,13 +22,16 @@ let bt = 0;
 H.banner = (t, cls = '', ms = 1400) => { const e = $('banner'); e.className = ''; void e.offsetWidth; e.innerHTML = '<span>' + U.esc(t) + '</span>'; e.className = 'on ' + cls; clearTimeout(bt); bt = setTimeout(() => { e.className = ''; }, ms); };
 H.log = (t, col) => { const L = $('log'), d = document.createElement('div'); d.textContent = t; if (col) d.style.borderColor = col; L.appendChild(d); logN++; while (L.children.length > 3) L.firstChild.remove(); setTimeout(() => d.remove(), 3800); };
 H.big = (t, cls = '') => { const e = $('bigcount'); if (cache.bg === t + cls) return; cache.bg = t + cls; e.className = ''; void e.offsetWidth; e.textContent = t; e.className = t ? 'on ' + cls : ''; };
+/* チャットの ふきだし。名札の上に 出す(名札が 見えないときは 出ない) */
+H.say = (i, t) => { const q = says[i]; if (q) q.el.remove(); const el = document.createElement('div'); el.className = 'chb1'; el.textContent = t; el.style.display = 'none'; $('labels').appendChild(el); says[i] = { el, t: performance.now() + 5200 }; };
 /* 名札 */
 H.tag = (i, x, y, z, nm, col, me) => {
   let t = tags[i]; if (!t) { const el = document.createElement('div'); el.className = 'tag'; $('labels').appendChild(el); t = tags[i] = { el, nm: '', on: true }; }
   if (t.nm !== nm + col) { t.nm = nm + col; t.el.textContent = nm; t.el.style.setProperty('--c', col); t.el.classList.toggle('me', !!me); }
   const s = R.project(x, y, z), on = s.ok && s.x > -80 && s.x < R.w + 80; if (on !== t.on) { t.on = on; t.el.style.display = on ? '' : 'none'; } if (on) t.el.style.transform = 'translate(' + s.x.toFixed(1) + 'px,' + s.y.toFixed(1) + 'px) translate(-50%,-100%)'; t.live = true;
+  const q = says[i]; if (q) { if (performance.now() > q.t) { q.el.remove(); says[i] = null; } else { q.el.style.setProperty('--c', col); q.el.style.display = on ? '' : 'none'; if (on) q.el.style.transform = 'translate(' + s.x.toFixed(1) + 'px,' + (s.y - TW.Layout.rem * 2.6).toFixed(1) + 'px) translate(-50%,-100%)'; } }
 };
-H.tagsEnd = () => { tags.forEach(t => { if (!t) return; if (!t.live && t.on) { t.on = false; t.el.style.display = 'none'; } t.live = false; }); };
+H.tagsEnd = () => { tags.forEach((t, i) => { if (!t) return; if (!t.live) { if (t.on) { t.on = false; t.el.style.display = 'none'; } if (says[i]) says[i].el.style.display = 'none'; } t.live = false; }); };
 H.ui = (html, cls) => { const e = $('gameui'); e.innerHTML = html; e.className = cls || ''; return e; };
 H.vib = p => { try { if (!TW.Audio.mute && navigator.vibrate) navigator.vibrate(p); } catch (e) { /* */ } };
 })();

@@ -1,66 +1,116 @@
-/* mono.js — ものさしトーク(協力)。1〜100の ひみつの数を「もの」に たとえる。ならべ役が 小さい順に ならべる
- *  G={rd, q:お題, nu:[席ごとの数], tx:{席:ことば}, ar:ならべ役, ok:点, used}   W.d.o=[えらんだ順の席] */
+/* mono.js — ものさしトーク。1〜100の ひみつの数を「もの」に たとえる。そのあと 全員が、小さい順に ならべて 予想する
+ *  点: 場所が 当たった数 ＋ 自分のことばを 正しい場所に おいてくれた人の数
+ *  G={rd, q:お題, nu:[席ごとの数], tx:{席:ことば}, od:{席:[予想した順の席]}, pt, used}   W.d.o=[ほんとうの順の席] */
 (function () {
 'use strict';
-const TW = window.TW, { U, R, FX, TK, Table, Pen } = TW, A = TW.Audio, H = TW.HUD, { all, seg, okv } = TW.tk, norm = Pen.norm, sm = U.smooth;
+const TW = window.TW, { U, R, FX, TK, Table, Pen } = TW, A = TW.Audio, H = TW.HUD, { all, seg, okv } = TW.tk, norm = Pen.norm, sm = U.smooth, esc = U.esc;
 /* お題|1のとき|100のとき|CPUが 知っている もの:だいたいの数 */
-const Q = `つよい 生きもの|よわい|つよい|みじんこ:1,あり:6,ひよこ:12,ハムスター:20,うさぎ:27,ねこ:34,いぬ:45,さる:55,いのしし:66,わに:78,ゴリラ:85,ライオン:92,きょうりゅう:99
-値段が 高い 食べもの|やすい|たかい|もやし:3,だがし:8,バナナ:15,おにぎり:22,パン:26,ハンバーガー:32,ラーメン:43,ピザ:55,おすし:64,やきにく:70,うなぎ:79,かに:86,まつたけ:95
-こわい もの|こわくない|こわい|ひよこ:2,ねこ:7,かえる:20,くらやみ:38,くも:46,ちゅうしゃ:53,はち:60,かみなり:67,おばけ:76,さめ:84,じしん:93,ばくだん:98
-大きい もの|ちいさい|おおきい|すな:1,こめつぶ:5,びーだま:12,りんご:22,ねこ:32,じてんしゃ:42,くるま:52,バス:62,いえ:70,がっこう:80,ふじさん:91,ちきゅう:99
-はやい もの|おそい|はやい|なめくじ:1,かめ:8,あるくひと:20,じてんしゃ:38,うま:52,くるま:60,チーター:70,しんかんせん:82,ひこうき:91,ロケット:98
-あつい日に 食べたい もの|いらない|ぜったい 食べたい|なべ:3,おでん:9,やきいも:15,ラーメン:28,カレー:42,サラダ:50,トマト:58,そうめん:73,すいか:85,アイス:92,かきごおり:98
+const Q = `こわい もの|こわくない|こわい|ひよこ:2,ねこ:7,かえる:20,くらやみ:38,くも:46,ちゅうしゃ:53,はち:60,かみなり:67,おばけ:76,さめ:84,じしん:93,ばくだん:98
 学校で たのしい こと|つまらない|たのしい|テスト:3,しゅくだい:9,ちょうれい:15,そうじ:23,さんすう:34,こくご:40,ずこう:64,たいいく:73,きゅうしょく:82,やすみじかん:90,えんそく:98
-あまい 食べもの|あまくない|あまい|ピーマン:2,おちゃ:8,しょくぱん:20,トマト:29,さつまいも:44,みかん:53,バナナ:61,いちご:68,プリン:80,ケーキ:88,チョコ:93,さとう:99
-かたい もの|やわらかい|かたい|わたあめ:1,とうふ:7,プリン:12,まくら:20,パン:28,りんご:46,せんべい:57,つくえ:66,こおり:74,いし:85,てつ:93,ダイヤモンド:100
 うるさい 音|しずか|うるさい|ありのあしおと:1,といき:7,ひそひそばなし:15,えんぴつのおと:22,はなしごえ:38,そうじき:55,あかちゃんのなきごえ:66,たいこ:74,かみなり:87,ひこうき:93,ばくはつ:99
 かわいい もの|かわいくない|かわいい|どろ:3,いし:10,むかで:16,だいこん:28,かえる:42,ペンギン:68,ひよこ:77,パンダ:84,こいぬ:91,こねこ:95,あかちゃん:99
 つかれる こと|らくちん|つかれる|ねる:1,てれびをみる:8,ごはん:14,おふろ:20,さんぽ:35,かいもの:44,そうじ:55,べんきょう:63,やまのぼり:83,マラソン:95,ひっこし:88
-長い もの|みじかい|ながい|まつげ:4,つめ:7,えんぴつ:18,はし:25,かさ:38,ほうき:47,へび:56,はしご:65,でんしゃ:78,かわ:91,ちゅうごくのかべ:97
-重い もの|かるい|おもい|はね:1,かみ:5,えんぴつ:11,りんご:22,ほん:30,すいか:42,れいぞうこ:63,ピアノ:74,くるま:83,ぞう:91,やま:99
 もらって うれしい もの|いらない|うれしい|ごみ:1,いし:6,ティッシュ:16,けしごむ:27,くつした:38,おかし:55,ほん:60,ゲーム:80,じてんしゃ:86,おとしだま:93,おうち:99
 ないと 困る もの|こまらない|こまる|しゃぼんだま:3,ふうせん:7,ぼうし:20,かさ:42,とけい:50,めがね:62,くつ:74,でんき:86,おかね:91,みず:99
 ドキドキする こと|しない|する|はみがき:2,せんたく:7,かいもの:20,せきがえ:46,テスト:58,おばけやしき:73,はっぴょうかい:81,ジェットコースター:90,こくはく:98
 むかしから ある もの|さいきん|むかしから|スマホ:6,ドローン:3,ゲームき:18,テレビ:30,でんしゃ:42,おしろ:66,おてら:74,ピラミッド:86,きょうりゅう:93,うみ:97,うちゅう:100
-早起きが 必要な こと|おそくていい|早起き|よるごはん:3,ねる:6,おひるね:18,えいが:34,バイト:45,がっこう:62,ラジオたいそう:74,つり:85,にゅうよくのかわりにぱんやさん:92,ひので:97
-なつかしい 味|あたらしい|なつかしい|タピオカ:16,ピザ:26,ハンバーガー:33,オムライス:52,カレー:60,だがし:76,ラムネ:80,きゅうしょく:87,おばあちゃんのごはん:97`.split('\n').map(l => { const [t, a, b, w] = l.split('|'); return { t, a, b, w: w.split(',').map(q => { const i = q.indexOf(':'); return [q.slice(0, i), +q.slice(i + 1)]; }) }; });
-Q.forEach(q => { q.w = q.w.filter(w => !/にゅうよくのかわりに|ちゅうごくのかべ/.test(w[0])); });
+早起きが 必要な こと|おそくていい|早起き|よるごはん:3,ねる:6,おひるね:18,えいが:34,バイト:45,がっこう:62,ラジオたいそう:74,つり:85,ひので:97
+なつかしい 味|あたらしい|なつかしい|タピオカ:16,ピザ:26,ハンバーガー:33,オムライス:52,カレー:60,だがし:76,ラムネ:80,きゅうしょく:87,おばあちゃんのごはん:97
+言われて うれしい ことば|うれしくない|うれしい|ふつうだね:12,おつかれ:30,いいひと:38,がんばってるね:55,センスある:68,おもしろい:74,かっこいい:84,ありがとう:80,そんけいする:92,だいすき:98
+ばれたら はずかしい こと|へいき|はずかしい|くつしたにあな:20,ねぐせ:26,おなかのおと:40,すきなうた:33,ねごと:52,へたなえ:45,0てんのテスト:72,ポエム:90,すきなひと:88,にっき:95
+学校や 仕事を 休みたくなる 理由|がんばれる|もうむり|ねむい:22,つめがわれた:8,まえがみがへん:30,つきゆび:35,あめ:28,すきなテレビ:18,ずつう:62,しつれん:74,たいふう:88,こうねつ:97
+おごってもらって うれしい もの|うれしくない|さいこう|みず:3,ガム:12,ジュース:28,にくまん:40,ラーメン:58,パフェ:66,おすし:82,やきにく:90,ステーキ:93,りょこう:100
+デートで 行きたい 場所|いきたくない|いきたい|はいしゃ:2,ほけんじょ:5,スーパー:22,ほんや:38,こうえん:46,カフェ:60,どうぶつえん:68,えいがかん:74,すいぞくかん:82,ゆうえんち:88,やけい:94
+モテそうな 特技|モテない|モテる|みみがうごく:6,はやぐい:12,そろばん:25,けんだま:34,イラスト:52,りょうり:74,バスケ:78,ダンス:84,ギター:88,ピアノ:86,えいご:70
+大人っぽい もの|こどもっぽい|おとなっぽい|よだれかけ:1,シール:9,ランドセル:14,リュック:35,てちょう:55,ネクタイ:72,ブラックコーヒー:80,めいし:88,かぶ:94,ろうがんきょう:97,くるまのキー:82
+1人でも 楽しい こと|つまらない|たのしい|シーソー:1,トランプ:18,ボウリング:34,やきにく:42,カラオケ:58,さんぽ:62,えいが:75,どくしょ:86,おんがく:84,ゲーム:92,ひるね:95
+無人島で 役に立つ もの|いらない|ぜったいいる|テレビ:3,おさいふ:2,スーツ:7,えほん:14,まくら:30,ぼうし:44,なべ:66,ロープ:78,ナイフ:92,ライター:95,みず:99
+言いにくい こと|いいやすい|いえない|おはよう:2,おなかすいた:10,トイレいきたい:32,まちがってるよ:50,おかねかえして:72,くちがくさい:90,すきです:94,ふとった:78,わすれました:58,つまらない:68
+びっくりする できごと|ふつう|びっくり|しんごうがあか:1,どうせいどうめい:35,くしゃみ:12,むかしのともだちにあう:58,にじがふたつ:62,くじがあたる:76,ドッキリ:82,さるがいる:74,うちゅうじん:99,ゆうめいじん:86
+夜中に 食べたら だめな もの|たべていい|ぜったいだめ|みず:1,とうふ:15,ヨーグルト:22,バナナ:28,おにぎり:50,アイス:65,ポテチ:76,ケーキ:82,ピザ:90,ラーメン:94,カツどん:98
+お年よりが 好きそうな もの|すきじゃない|だいすき|ラップ:6,タピオカ:12,ハンバーガー:20,ゲーム:15,おんせん:88,ようかん:84,ラジオたいそう:80,ぼんさい:86,まご:100,おちゃ:92,えんがわ:90
+値段が 高そうな もの|やすい|たかい|わりばし:2,えんぴつ:8,Tシャツ:24,じてんしゃ:42,スマホ:58,ピアノ:74,くるま:82,ダイヤ:90,いえ:94,しま:98,ロケット:100
+人生で 大事な もの|なくていい|だいじ|おまけ:4,テレビ:22,おしゃれ:36,しゅみ:58,おかね:72,ゆうじょう:85,けんこう:95,すいみん:82,えがお:86,かぞく:97,あい:96
+すぐ あきそうな もの|あきない|あきる|ごはん:3,おんがく:14,ねこ:6,さんぽ:28,えいが:35,すごろく:48,ジグソーパズル:56,けんだま:66,ダイエット:88,ぬりえ:62,にっき:80
+自慢できる こと|できない|できる|いきをしている:1,はやおき:28,かわむき:15,さかあがり:36,かいきん:54,100てん:66,しょうじょう:72,ゆうしょう:88,せかいきろく:99,ゆうめいじんのともだち:80
+においが 強い もの|におわない|つよい|みず:1,かみ:8,パン:36,コーヒー:55,カレー:68,こうすい:78,にんにく:86,なっとう:80,くつした:84,くさや:98,ガソリン:82
+なくしたら 泣く もの|へいき|なく|わりばし:1,けしゴム:12,かさ:26,てぶくろ:34,ノート:46,カギ:66,おさいふ:86,スマホ:92,ゲームのデータ:90,ゆびわ:88,ペット:100
+部屋に 出たら いやな もの|いい|いや|100えん:1,ちょうちょ:18,てんとうむし:24,ねずみ:78,くも:58,むかで:88,おばけ:93,どろぼう:99,ゴキブリ:96,ハチ:84,こばえ:46
+もらったら 困る もの|うれしい|こまる|おかね:1,おかし:8,はなたば:32,じしょ:44,てあみのふく:52,ゾウ:94,いし:70,ピアノ:72,はか:90,ヘビ:84,しゃっきん:100
+待つのが つらい 時間|へいき|つらい|カップめん:16,しんごう:12,エレベーター:20,レジ:32,びょういん:64,テストのけっか:72,じゅうたい:80,トイレ:90,らいねんのたんじょうび:58,はみがきちゅう:10
+かっこいい 仕事|ふつう|かっこいい|おてつだい:18,ティッシュくばり:22,レジ:30,せんせい:55,デザイナー:68,シェフ:66,けいさつかん:78,パイロット:88,うちゅうひこうし:98,スパイ:93,いしゃ:84
+強そうな 名前の 食べ物|よわそう|つよそう|とうふ:4,プリン:8,わたあめ:3,おかゆ:6,うどん:30,コロッケ:38,カツどん:72,ジンギスカン:88,ドリアン:92,ごぼう:58,ゴーヤ:76,バッファローウイング:96
+こっそり やってしまう こと|しない|やってしまう|まどふき:4,つまみぐい:86,ひとりごと:74,いねむり:78,スマホ:88,らくがき:66,にどね:92,ひとりカラオケ:52,かがみでポーズ:80,ダンス:48,ボランティア:14
+昔の人が 見たら おどろく もの|おどろかない|おどろく|はし:1,やかん:12,かさ:8,ふとん:10,めがね:30,じてんしゃ:44,でんき:62,テレビ:78,くるま:74,スマホ:94,ひこうき:92,ロボット:96
+春っぽい もの|はるじゃない|はる|ゆきだるま:1,もみじ:4,こたつ:6,おべんとう:44,ランドセル:62,ちょうちょ:78,つくし:86,いちご:66,おはなみ:96,さくら:100,かふんしょう:88,にゅうがくしき:92
+夏っぽい もの|なつじゃない|なつ|マフラー:1,おでん:4,ジュース:42,ぼうし:50,アイス:76,プール:88,せみ:93,ゆかた:84,すいか:92,はなび:96,うみ:94,かぶとむし:90
+冬っぽい もの|ふゆじゃない|ふゆ|うきわ:1,せみ:2,カレー:36,みかん:74,なべ:82,マフラー:90,こたつ:94,クリスマス:93,ゆきだるま:100,おしるこ:80,はくいき:72
+ねむくなる もの|めがさめる|ねむくなる|めざまし:1,からし:4,コーヒー:8,ロック:12,おふろ:56,でんしゃ:70,こうちょうせんせいのはなし:86,すうがく:78,クラシック:80,こたつ:90,ふとん:97,こもりうた:95
+助けて！と 言いたくなる ピンチ|だいじょうぶ|たすけて|けしゴムがない:10,くつひも:6,かさをわすれた:26,おつりがたりない:38,みちにまよう:58,スマホのでんちぎれ:56,トイレにかみがない:84,エレベーターがとまる:86,さめ:98,クマ:97
+テンションが 上がる こと|さがる|あがる|ていでん:14,しゅくだい:6,ぬきうちテスト:2,ゆき:62,きゅうしょくがカレー:72,せきがえ:58,おかわり:64,りょこう:90,おとしだま:93,たからくじ:97,きんようび:80
+はじめて 会った人に 聞ける こと|きけない|きける|なまえ:98,てんきのはなし:92,しゅみ:80,すきなたべもの:84,ねんれい:42,たいじゅう:6,ちょきん:4,すきなひと:18,すんでるまち:62,けつえきがた:70
+静かに しないと いけない 場所|さわいでいい|しずかに|うんどうじょう:6,ライブ:3,ゆうえんち:8,ファミレス:34,でんしゃ:62,びょういん:80,えいがかん:86,としょかん:94,おそうしき:98,テストちゅう:99,ししょしつ:88
+うそっぽい 言いわけ|ほんとっぽい|うそっぽい|ねぼうした:8,でんしゃがおくれた:28,ねつがでた:34,わすれた:16,おなかがいたい:44,いぬがたべた:78,みちにまよった:55,かぜでとばされた:70,うちゅうじんにつかまった:100,きおくがない:86
+パーティーで 盛り上がる もの|しーん|もりあがる|せっきょう:1,しゅくだい:3,おちゃ:16,しりとり:42,ケーキ:70,トランプ:58,クイズ:68,カラオケ:86,プレゼント:88,ビンゴ:84,マジック:78,はなび:92
+かたづけが 大変な もの|らく|たいへん|えんぴつ:3,ふとん:28,トランプ:20,おりがみ:24,つみき:36,ふくろづめ:40,ビーズ:78,パズル:66,すなば:72,キャンプ:82,クリスマスツリー:74,パーティー:84,ひっこし:98
+高い所から 見たい もの|べつに|みたい|じめん:4,ちゅうしゃじょう:8,がっこう:36,こうえん:30,まちなみ:62,もみじ:74,ゆうひ:86,やけい:93,うんかい:92,はなび:90,うみ:80,ちきゅう:100
+にぎやかな もの|しずか|にぎやか|いし:1,ほん:6,ろうそく:10,かぜ:22,こうえん:46,きょうしつ:62,うんどうかい:82,おまつり:92,カラオケ:85,サンバ:98,どうぶつえん:58
+こわれやすい もの|じょうぶ|こわれやすい|ハンマー:2,いし:4,くるま:22,えんぴつ:46,めがね:62,コップ:74,たまご:88,シャボンだま:100,ポテトチップス:86,すなのおしろ:96,ゆうじょう:60
+勇気が いる こと|かんたん|ゆうきがいる|あいさつ:16,てをあげる:44,せきをゆずる:48,ひとりでえいが:36,むしをさわる:58,バンジージャンプ:92,こくはく:90,おばけやしき:66,スカイダイビング:98,しょにちのあいさつ:62
+1日中 できる こと|むり|できる|うでたてふせ:2,いきをとめる:1,にらめっこ:12,マラソン:18,べんきょう:30,そうじ:34,どくしょ:66,どうが:82,ゲーム:88,おしゃべり:78,ねる:95,いきをする:100
+カバンに 入っていたら おどろく もの|ふつう|おどろく|ノート:2,ティッシュ:4,かさ:12,おべんとう:16,まくら:62,やかん:72,ねこ:88,だいこん:70,さつたば:92,ヘビ:97,トロフィー:78,くつ:34
+おなかに たまる もの|たまらない|たまる|みず:8,ガム:2,サラダ:26,ゼリー:14,パン:46,うどん:58,おにぎり:54,カレー:76,カツどん:92,おもち:84,ラーメン:78,やきいも:70
+魔法で 出せたら うれしい もの|いらない|うれしい|どろ:1,わりばし:12,ティッシュ:22,おちゃ:28,かさ:46,タクシー:66,おかし:62,おすし:78,おかね:94,じぶんのコピー:88,いえ:92,やすみのひ:96`.split('\n').map(l => { const [t, a, b, w] = l.split('|'); return { t, a, b, w: w.split(',').map(q => { const i = q.lastIndexOf(':'); return [q.slice(0, i), +q.slice(i + 1)]; }) }; });
 class Mono extends TK {
-  setup3() { const o = this.cfg.opt; this.N = +(o.n || 4); if (!this.G.nu) this.W.G = { rd: 0, q: 0, nu: [0, 0, 0, 0], tx: {}, ar: this.slots[Math.floor(Math.random() * this.n)], ok: 0, used: [], dg: 0 }; }
+  setup3() { const o = this.cfg.opt; this.N = +(o.n || 4); this.up4 = .6; this.my1 = []; this.myP = -1; if (!this.G.nu) this.W.G = { rd: 0, q: 0, nu: [0, 0, 0, 0], tx: {}, od: {}, pt: [0, 0, 0, 0], used: [], dg: 0 }; }
   begin() { this.next1(); }
-  next1() { const G = this.G; if (G.rd >= this.N) { this.go('fin', this.slots[0]); return; } G.rd++; G.dg++; G.q = TW.pickN(Q.length, G.used, 1)[0]; G.used.push(G.q); G.ar = this.demo ? this.slots[(G.rd - 1) % this.n] : this.after(G.ar); const V = []; while (V.length < this.n) { const v = 1 + Math.floor(Math.random() * 100); if (V.every(x => Math.abs(x - v) > 2)) V.push(v); } G.nu = [0, 0, 0, 0]; this.slots.forEach((s, i) => { G.nu[s] = V[i]; }); G.tx = {}; this.go('q', G.ar); }
+  next1() { const G = this.G; if (G.rd >= this.N) { this.go('fin', this.slots[0]); return; } G.rd++; G.dg++; G.q = TW.pickN(Q.length, G.used, 1)[0]; G.used.push(G.q); const V = []; while (V.length < this.n) { const v = 1 + Math.floor(Math.random() * 100); if (V.every(x => Math.abs(x - v) > 2)) V.push(v); } G.nu = [0, 0, 0, 0]; this.slots.forEach((s, i) => { G.nu[s] = V[i]; }); G.tx = {}; G.od = {}; this.go('q', this.slots[0]); }
   sending() { return false; }
   /* 数に いちばん 近い ことば */
   cpW(s) { const G = this.G, v = G.nu[s], us = new Set(Object.values(G.tx).map(norm)), L2 = Q[G.q].w.filter(w => !us.has(norm(w[0]))).map(w => [Math.abs(w[1] - v) + U.hash(s + G.rd, w[1]) * 4, w[0]]).sort((a, b) => a[0] - b[0]); return L2[0][1]; }
-  /* ことばから 数を 見つもる */
-  gu(s, k) { const G = this.G; if (k === s) return G.nu[s]; const q = Q[G.q].w.find(w => norm(w[0]) === norm(G.tx[k] || '')); return (q ? q[1] : 50) + (U.hash(G.rd * 3 + k, s + 5) - .5) * [44, 24, 10][this.lv]; }
+  /* ことばから 数を 見つもる。→ CPUの 予想の順番 */
+  gu(s, k) { const G = this.G; if (k === s) return G.nu[s]; const q = Q[G.q].w.find(w => norm(w[0]) === norm(G.tx[k] || '')); return (q ? q[1] : 50) + (U.hash(G.rd * 3 + k, s + 5) - .5) * [54, 34, 18][this.lv]; }
+  cpO(s) { return this.slots.slice().sort((a, b) => this.gu(s, a) - this.gu(s, b)); }
+  /* ほんとうの順番 と、点 */
+  tru() { return this.slots.slice().sort((a, b) => this.G.nu[a] - this.G.nu[b]); }
+  sco(tr) { const G = this.G, o = {}; for (const s of this.slots) { const d = G.od[s] || [], i = tr.indexOf(s); o[s] = { h: tr.filter((k, j) => d[j] === k).length, t: this.slots.filter(k => k !== s && G.od[k] && G.od[k][i] === s).length }; } return o; }
   camAim() { const W = this.W; if (this.t < 0 || !W.ph || W.ph === 'fin') return null; return this.cam4(this.kon ? 1.12 : 0); }
-  tagOff() { return ['q', 'fin'].includes(this.W.ph) || this.t < .1; }
+  tagOff() { return ['q', 'rs', 'fin'].includes(this.W.ph) || this.t < .1; }
   tagAt(s) { return this.tag4(s); }
   tgP(s) { const b = this.b4(s); return [b.x, b.y + b.w * .36 + .42, b.z]; }
-  badge(s) { const W = this.W; return W.ph === 'wr' ? (this.dn(s) ? 'できた！' : 'かんがえ中…') : s === this.G.ar ? '<em>ならべ役</em>' : ''; }
-  focus(s) { const W = this.W; if (W.ph === 'so' && s !== W.s) return this.eyeOf(W.s); return null; }
-  pose(s) { const W = this.W, d = W.d, el = this.el; if (!W.ph || W.ph === 'fin') return null; const o = this.pose4(s); if (W.ph === 'op' && el > this.oT(this.n)) { o.eye = d.p === this.n - 1 ? 'h' : d.p ? undefined : 'c'; if (d.p === this.n - 1) o.y += Math.abs(Math.sin(el * 7 + s)) * .14; } return o; }
+  badge(s) { const W = this.W; return W.ph === 'wr' ? (this.dn(s) ? 'できた！' : 'かんがえ中…') : W.ph === 'so' ? (this.dn(s) ? '<em>予想した！</em>' : 'ならべています…') : this.G.pt[s] + '点'; }
+  pose(s) { const W = this.W, d = W.d, el = this.el; if (!W.ph || W.ph === 'fin') return null; const o = this.pose4(s); if (W.ph === 'rs') { const p = d.p[s]; o.eye = p.h >= this.n ? 'h' : p.h ? undefined : 'c'; if (p.h >= this.n) o.y += Math.abs(Math.sin(el * 7 + s)) * .14; } return o; }
   oT(k) { return .7 + k * 1.05; }
   cards() {
-    const W = this.W, G = this.G, d = W.d, el = this.el; this.sync(); if (this.t < 0 || !W.ph || W.ph === 'fin' || W.ph === 'q') return; const O = d.o || [];
-    for (const s of this.slots) { const i = this.dink(s), b = Object.assign(this.b4(s), { ink: i }), my = s === this.me && this.in; if (W.ph === 'wr') { if (my && !this.dn(s)) i.lines([String(G.nu[s])], '#e5352d'); else i.lines([this.dn(s) ? '✓' : '…'], '#b9aed2'); } else i.lines([G.tx[s] || '……'], Pen.COL[0]); if (W.ph === 'so') { const k = sm(.05, .4, el); if (!O.length) b.turn = (1 - k) * Math.PI * (el < .5 ? 1 : 0); } const n = O.indexOf(s); if (n >= 0) b.fr = '#ffc21a'; this.board3(s, b); const p = this.b4(s); if (n >= 0) this.pin('o' + s, '<b>' + (n + 1) + '</b><small>番め</small>', [p.x - p.w * .38, p.y + p.w * .34, p.z + .06], 'no1'); if (W.ph === 'op' && n >= 0 && el > this.oT(n)) { const pv = n ? G.nu[O[n - 1]] : 0; this.pin('n' + s, '<b>' + G.nu[s] + '</b>', [p.x + p.w * .34, p.y + p.w * .34, p.z + .06], n && G.nu[s] < pv ? 'ng' : 'ok'); } }
+    const W = this.W, G = this.G, d = W.d, el = this.el; this.sync(); if (this.t < 0 || !W.ph || W.ph === 'fin' || W.ph === 'q') return; const op = W.ph === 'op' || W.ph === 'rs', O = op ? d.o : W.ph === 'so' ? this.my1 : [];
+    for (const s of this.slots) {
+      const i = this.dink(s), b = Object.assign(this.b4(s), { ink: i }), my = s === this.me && this.in; if (W.ph === 'wr') { if (my && !this.dn(s)) i.lines([String(G.nu[s])], '#e5352d'); else i.lines([this.dn(s) ? '✓' : '…'], '#b9aed2'); } else i.lines([G.tx[s] || '……'], Pen.COL[0]); if (W.ph === 'so') { const k = sm(.05, .4, el); b.turn = (1 - k) * Math.PI * (el < .5 ? 1 : 0); }
+      const n = O.indexOf(s), on = n >= 0 && (!op || W.ph === 'rs' || el > this.oT(n)); if (on) b.fr = '#ffc21a'; this.board3(s, b); const p = this.b4(s), pn = W.ph !== 'rs' || el < 1.5; /* 結果の表が 出たら 番号の札は しまう */ if (on && pn) this.pin('o' + s, '<b>' + (n + 1) + '</b><small>番め</small>', [p.x - p.w * .38, p.y + p.w * .34, p.z + .06], 'no1'); if (op && on && pn) this.pin('n' + s, '<b>' + G.nu[s] + '</b>', [p.x + p.w * .34, p.y + p.w * .34, p.z + .06], 'ok');
+    }
   }
+  /* 予想: 小さい順に タップしていく。さいごの1人は かってに 入る */
+  pick1(s) { const M = this.my1; if (M.includes(s) || this.dn(this.me)) return; M.push(s); A.play('pop'); if (M.length === this.n - 1) M.push(this.slots.find(k => !M.includes(k))); }
+  face(s) { return '<i style="--c:' + this.col(s) + '">' + TW.Mo.SP[this.who(s).sp].e + '</i>'; }
   paint() {
-    const G = this.G, W = this.W, d = W.d, el = this.el, me = this.me, q = Q[G.q], ar = G.ar === me && this.in, o = { r: G.rd ? '<b>' + G.rd + '</b>／' + this.N + '回<br><b>' + G.ok + '</b>点' : '' }, th = '<b class="sm">' + q.t + '</b><small>1＝' + q.a + '　100＝' + q.b + '</small>';
+    const G = this.G, W = this.W, d = W.d, el = this.el, me = this.me, q = Q[G.q], o = { r: G.rd ? '<b>' + G.rd + '</b>／' + this.N + '回' : '' }, th = '<b class="sm">' + q.t + '</b><small>1＝' + q.a + '　100＝' + q.b + '</small>'; if (this.myP !== W.pn) { this.myP = W.pn; this.my1 = []; }
     if (W.ph === 'q') { if (el > .2) o.big = '<div class="iq gq"><small>お題</small><b>' + q.t + '</b><p>1＝<b>' + q.a + '</b>　⇔　100＝<b>' + q.b + '</b></p></div>'; } else if (W.ph === 'wr') { o.top = th; o.tm = d.T - el; if (this.dn(me)) o.m = this.wt1(d); else { o.m = 'あなたの数は <b>' + G.nu[me] + '</b>。ぴったりの ものは？'; o.c = 'my'; o.kana = { id: 'w' + W.pn, max: 12, ok: 'これ！', ph: '数字は 言わない', go: t => this.send('ok', t, 1) }; if (this.demo) this.dmType(this.cpW(me), el, .8, .24); } }
-    else if (W.ph === 'so') { o.top = th; o.tm = d.T - el; if (ar) { o.m = '小さい順に <b>タップ</b>　（あなたは ' + G.nu[me] + '）'; o.c = 'my'; o.tg = s => !d.o.includes(s); o.ton = s => this.send('pk', s, 1); o.tl = d.o.length + 1 + '番め'; const B = []; if (!d.o.includes(me)) B.push({ k: 'me', h: '自分は<br>ここ', c: 'yel' }); if (d.o.length) B.push({ k: 'bk', h: 'もどす' }); o.B = B; o.on = k => this.send(k === 'me' ? 'pk' : 'bk', k === 'me' ? me : 0, 1); } else o.m = this.e1(W.s) + ' が 小さい順に ならべています'; }
-    else if (W.ph === 'op') { o.top = th; if (el > this.oT(this.n)) { o.top = ''; o.big = '<div class="wr"><b class="' + (d.p === this.n - 1 ? '' : d.p ? 'md' : 'wf') + '">' + (d.p === this.n - 1 ? 'かんぺき！' : d.p ? 'おしい！' : 'バラバラ…') + '<i>＋' + d.pt + '点</i></b></div>'; } else o.m = '数字を 開けていきます…'; } this.ui2(o); this.mePl(this.ip && this.t > 0 ? 'みんなで<b>' + G.ok + '点</b>' : '');
+    else if (W.ph === 'so') {
+      o.top = th; o.tm = d.T - el; const M = this.my1; if (this.demo) { const D = this.cpO(me), n = U.clamp(Math.floor((el - 1.1) / .8), 0, this.n); if (M.length < n) { const s = D[M.length], b = s === me ? this.uA.querySelector('button') : (this.tgE || []).find(b => +b.dataset.s === s); if (b && TW.Demo.press) TW.Demo.press(b, .3); this.pick1(s); } }
+      if (this.dn(me)) o.m = this.wt1(d); else if (M.length >= this.n) { o.m = 'この順番で いい？'; o.c = 'my'; o.B = [{ k: 'bk', h: 'やりなおす' }, { k: 'ok', h: 'これで 予想！', c: 'red' }]; } else { o.m = '小さい順に <b>タップ</b>　（あなたは ' + G.nu[me] + '）'; o.c = 'my'; o.tg = s => !M.includes(s); o.ton = s => this.pick1(s); o.tl = M.length + 1 + '番め'; o.B = []; if (!M.includes(me)) o.B.push({ k: 'me', h: '自分は<br>ここ', c: 'yel' }); if (M.length) o.B.push({ k: 'bk', h: 'もどす' }); }
+      o.on = k => { if (this.demo) return; if (k === 'me') this.pick1(me); else if (k === 'bk') { A.play('back'); if (M.length >= this.n) M.length = 0; else M.pop(); } else if (M.length >= this.n) { A.play('ok'); this.send('ok', M.slice()); } };
+    } else if (W.ph === 'op') { o.top = th; o.m = '数字を 開けていきます…'; }
+    else if (W.ph === 'rs') { const tr = d.o, S = this.slots.slice().sort((a, b) => d.p[b].h + d.p[b].t - d.p[a].h - d.p[a].t); o.big = el < 1.5 ? '' : '<div class="mnr"><h4>せいかい<span>' + tr.map(s => this.face(s) + '<b>' + G.nu[s] + '</b>').join('<s>＜</s>') + '</span></h4>' + S.map(s => { const D = G.od[s] || [], p = d.p[s]; return '<div class="rw' + (s === me ? ' me' : '') + '"><u>' + this.e1(s) + '</u><span>' + D.map((k, i) => '<em class="' + (tr[i] === k ? 'ok' : 'ng') + '">' + this.face(k) + '</em>').join('') + '</span><small>あてた<b>' + p.h + '</b></small><small>つたわった<b>' + p.t + '</b></small><strong>＋' + (p.h + p.t) + '</strong></div>'; }).join('') + '</div>'; }
+    this.ui2(o); this.mePl(this.ip && this.t > 0 ? this.me1() : '');
   }
 }
 Mono.PH = {
   q: { on: () => A.play('taiko'), t: 3.4, out(g, d, s) { const at = g.ats(5, 13); if (g.demo) at[g.me] = 5; g.go('wr', s, { nd: g.slots.slice(), dn: [], at, T: 60 }); } },
-  wr: all({ cpu: (g, d, s) => g.cpW(s), over: () => 'ひみつ', take(g, s, v) { if (typeof v !== 'string' || !v.trim()) return false; g.G.tx[s] = v.replace(/[<>&0-9０-９]/g, '').slice(0, 13) || 'ひみつ'; return true; }, next: g => g.go('so', g.G.ar, { o: [], T: 60 }) }),
-  so: { strict: 1, lim: (g, d) => d.T, on(g) { A.play('whoosh'); if (g.mine()) A.play('turn'); }, think: (g, d) => 1.6 + g.rnd01(3) * .8 + d.o.length * 1.1, over: (g, d, s) => ['pk', g.slots.find(k => !d.o.includes(k))], cpu(g, d, s) { const L2 = g.slots.filter(k => !d.o.includes(k)).sort((a, b) => g.gu(s, a) - g.gu(s, b)); return ['pk', L2[0]]; }, act(g, s, k, v, d) { if (k === 'bk') { d.o.pop(); return; } if (k !== 'pk' || !g.slots.includes(v) || d.o.includes(v)) return; d.o.push(v); g.hemit('pk', d.o.length); if (d.o.length === g.n - 1) d.o.push(g.slots.find(q => !d.o.includes(q))); if (d.o.length >= g.n) { const V = d.o.map(q => g.G.nu[q]); let p = 0; for (let i = 1; i < V.length; i++) if (V[i] > V[i - 1]) p++; const pt = p + (p === g.n - 1 ? 2 : 0); g.go('op', s, { o: d.o, p, pt }); } }, demoEl: (g, a) => a[1] === g.me ? g.uA.querySelector('button') : (g.tgE || []).find(b => +b.dataset.s === a[1]) },
-  op: { on(g, d) { d.o.forEach((s, i) => g.cue(g.oT(i), () => A.play(i && g.G.nu[s] < g.G.nu[d.o[i - 1]] ? 'ng' : 'up'))); g.cue(g.oT(g.n), () => { A.play(d.p === g.n - 1 ? 'fan' : d.p ? 'coin' : 'drop'); if (d.p === g.n - 1) FX.confetti(0, 2.2, 0, 44, 3, 6); }); }, t: g => g.oT(g.n) + 3.2, out(g, d) { g.G.ok += d.pt; g.next1(); } },
-  fin: { on: () => A.play('end'), t: 1, out(g) { const mx = g.N * (g.n + 1), k = g.G.ok / mx, v = [0, 1, 2, 3].map(s => g.slots.includes(s) ? g.G.ok : 0); g.finish(v, mx + '点中 ' + g.G.ok + '点！ ' + (k >= .9 ? '心が 通じあってる！' : k >= .65 ? 'いい感じ！' : k >= .4 ? 'まずまず' : 'ものさしが バラバラ')); } }
+  wr: all({ cpu: (g, d, s) => g.cpW(s), over: () => 'ひみつ', take(g, s, v) { if (typeof v !== 'string' || !v.trim()) return false; g.G.tx[s] = v.replace(/[<>&0-9０-９]/g, '').slice(0, 13) || 'ひみつ'; return true; }, next(g) { const at = g.ats(6, 16); if (g.demo) at[g.me] = 5.6; g.go('so', g.slots[0], { nd: g.slots.slice(), dn: [], at, T: 75 }); } }),
+  so: all({ on: () => A.play('whoosh'), cpu: (g, d, s) => g.cpO(s), over: (g, d, s) => g.cpO(s), take(g, s, v) { if (!Array.isArray(v) || v.length !== g.n || new Set(v).size !== g.n || !v.every(k => g.slots.includes(k))) return false; g.G.od[s] = v.slice(); return true; }, next: g => g.go('op', g.slots[0], { o: g.tru() }) }),
+  op: { on(g, d) { d.o.forEach((s, i) => g.cue(g.oT(i), () => A.play('up'))); }, t: g => g.oT(g.n) + .5, out(g, d) { g.go('rs', g.slots[0], { o: d.o, p: g.sco(d.o) }); } },
+  rs: { in(g, d) { g.gain(g.slots.map(s => [s, d.p[s].h + d.p[s].t])); }, on(g, d) { const p = d.p[g.my]; A.play(p && p.h >= g.n ? 'fan' : p && p.h ? 'coin' : 'taiko'); if (p && p.h >= g.n) FX.confetti(0, 2.2, 0, 44, 3, 6); }, t: 7.8, out: g => g.next1() },
+  fin: { on: () => A.play('end'), t: 1, out: g => g.finish(g.G.pt.slice(), '') }
 };
-Mono.prototype.hon_pk = function () { A.play('pop'); };
-TW.defCard({ id: 'mono', tab: 'talk', n: 'ものさしトーク', sub: '1〜100を ものに たとえて ならべる', cols: ['#2b6fc0', '#ffe9a8'], cls: Mono, bgm: 'cardA', big: 1, coop: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? 'ひらがなキー' : 'キーボード', '数を ものに たとえる'], ['▼名前', '小さい順に えらぶ']],
-  opts: o => '<span>回数</span>' + seg(o, 'n', '4', [['3', '3回'], ['4', '4回'], ['8', '8回']]), pack: o => ({ n: okv(o, 'n', '4', ['3', '4', '8']) }), note: o => '約' + Math.round(+(o.n || 4) * 1.2) + '分' });
+TW.defCard({ id: 'mono', tab: 'talk', n: 'ものさしトーク', sub: '1〜100を ものに たとえて、全員で 順番を 予想', cols: ['#2b6fc0', '#ffe9a8'], cls: Mono, bgm: 'cardA', big: 1, all4: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? 'ひらがなキー' : 'キーボード', '数を ものに たとえる'], ['▼名前', '小さい順に えらぶ']],
+  opts: o => '<span>回数</span>' + seg(o, 'n', '4', [['3', '3回'], ['4', '4回'], ['8', '8回']]), pack: o => ({ n: okv(o, 'n', '4', ['3', '4', '8']) }), note: o => '約' + Math.round(+(o.n || 4) * 1.5) + '分' });
 })();

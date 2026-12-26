@@ -1,0 +1,7 @@
+/* 六角くずし: のこっている床の 量と、だれが 何段めに いるか */
+#gameui>.rkt{position:absolute;left:calc(var(--sl) + .9rem);top:calc(var(--st) + 6rem);display:grid;gap:.28rem;pointer-events:none}
+.rport #gameui>.rkt{top:calc(var(--st) + 10rem)}
+.rkt>div{display:flex;align-items:center;height:1.72rem;gap:.35rem}
+.rkt i{position:relative;width:5rem;height:1.15rem;border-radius:.6rem;background:rgba(30,22,56,.55);box-shadow:0 0 0 .16rem rgba(255,255,255,.75);overflow:hidden}
+.rkt i::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--v,100%);background:var(--c);transition:width .3s}
+.rkt span{display:flex;gap:.12rem}.rkt b{font-size:1.25rem;line-height:1.6rem;width:1.7rem;height:1.7rem;text-align:center;border-radius:50%;background:rgba(30,22,56,.55);box-shadow:0 0 0 .14rem var(--c)}.rkt b.me{background:#fff}

@@ -9,11 +9,10 @@ class Fue extends HD {
   roles() { return [[]]; }
   setup(D, W) {
     W.nw = [0, 0, 0, 0]; this.canCr = true; this.HM = HM; this.npcOni = true; this.outTxt = '鬼'; this.slots.forEach(s => Object.assign(this.A[s], { fz: 0 })); const r = U.rng(this.cfg.seed + 5), J = D.pt.jail || D.sp[0][0]; const m2 = D.at(-J[0] * .9, -J[1] * .9, 0); this.home = [J, [m2.x, m2.z]]; const used = this.slots.map(s => this.who(s).sp), an = r.shuffle(Mo.all().filter(k => !used.includes(k) && k !== 9)); const n = this.cfg.opt && +this.cfg.opt.n === 1 ? 18 : NR;
-    for (const q of this.home) this.npcAdd({ x: q[0], z: q[1], f: 1, an: 9, sc: 1.12, sp: [4.4, 4.9, 5.3][Math.max(0, this.lv)], boss: 1 }); for (let i = 0; i < n; i++) { const a = i / n * U.TAU; this.npcAdd({ x: this.C[0] + Math.sin(a) * 4.4, z: this.C[1] + Math.cos(a) * 4.4, an: an[i % an.length], sp: r.range(3.7, 4.5), dir: a, vdir: a }); }
+    for (const q of this.home) this.npcAdd({ x: q[0], z: q[1], f: 1, an: 9, sc: 1.12, sp: [5.1, 5.45, 5.8][Math.max(0, this.lv)], boss: 1 }); for (let i = 0; i < n; i++) { const a = i / n * U.TAU; this.npcAdd({ x: this.C[0] + Math.sin(a) * 4.4, z: this.C[1] + Math.cos(a) * 4.4, an: an[i % an.length], sp: r.range(3.7, 4.5), dir: a, vdir: a }); }
   }
   startAt(a, o, an) { return [this.C[0] + Math.sin(an) * 2.3, this.C[1] + Math.cos(an) * 2.3, an]; }
   frozen(a) { return this.W.rd.p === 2 || a.fz > 0; }
-  speed(a, oni) { return super.speed(a) * (oni ? 1.06 : 1); }
   threat(F) { const L0 = this.onis().map(s => this.A[s]).concat(this.npc.filter(n => n.f & 1 && !n.off)); return L0.filter(q => q !== F); }
   prep() {} /* はじめの 10秒: 赤おには おりの中 */
   pre(a, inp, h) { if (a.fz > 0) a.fz -= h; this.spotPre(a, h); return false; }
@@ -37,7 +36,7 @@ class Fue extends HD {
 
   /* ---- 住人の動き(リーダーの端末) ---- */
   npcMove(n, h) {
-    const p = this.W.rd.p, t = this.simT; n.fz = (n.fz || 0) - h; if (p === 2 || n.fz > 0 || (n.boss && p === 0)) { this.move(n, TW.NOIN, h, false); return; } n.tk = (n.tk || n.i % 4) - 1; if (n.tk < 0) { n.tk = 3; n.inp = this.npcThink(n, n.b, t, p); if (n.f & 1) n.cr = false; else if (n.inp.bp) n.cr = !n.cr; } this.move(n, n.inp || TW.NOIN, h, true, { sp: n.f & 1 ? Math.max(n.sp, 4.7) : n.sp * (n.b.sc > t ? 1.12 : .8) }); if (n.inp) n.inp.cp = false;
+    const p = this.W.rd.p, t = this.simT; n.fz = (n.fz || 0) - h; if (p === 2 || n.fz > 0 || (n.boss && p === 0)) { this.move(n, TW.NOIN, h, false); return; } n.tk = (n.tk || n.i % 4) - 1; if (n.tk < 0) { n.tk = 3; n.inp = this.npcThink(n, n.b, t, p); if (n.f & 1) n.cr = false; else if (n.inp.bp) n.cr = !n.cr; } this.move(n, n.inp || TW.NOIN, h, true, { sp: n.f & 1 ? Math.max(n.sp, 5.15) : n.sp * (n.b.sc > t ? 1.12 : .8) }); if (n.inp) n.inp.cp = false;
     for (const m of this.npc) { if (m === n) continue; const X = n.x - m.x, Z = n.z - m.z, d = Math.hypot(X, Z); if (d < .7 && d > .01 && (m.f & 1) === (n.f & 1)) { n.x += X / d * (.7 - d) * .5; n.z += Z / d * (.7 - d) * .5; } }
   }
   npcThink(n, b, t, p) {

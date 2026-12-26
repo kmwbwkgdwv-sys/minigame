@@ -35,7 +35,7 @@ class Jin extends TW.Game {
     const P = this.team ? [[-9, -3.2], [-9, 3.2], [9, -3.2], [9, 3.2]] : this.slots.length === 2 ? [[-8.5, 0], [8.5, 0]] : [[-8.7, 3.8], [8.7, 3.8], [8.7, -3.8], [-8.7, -3.8]], c = [0, 0]; this.slots.forEach((s, i) => { const a = this.A[s], q = this.team ? P[this.cfg.tm[s] * 2 + c[this.cfg.tm[s]]++] : P[i]; Object.assign(a, { x: q[0], z: q[1], dir: Math.atan2(-q[0], -q[1]), tr: [], ti: 1, cn: 0, dn: 0, dc: 0, dt: 0, lx: q[0], lz: q[1], cut: 0, hx: q[0], hz: q[1], out: false }); a.vdir = a.dir; this.disc(q[0], q[1], 1.35, k => { this.g[k] = s + 1; }); });
     Object.assign(this.W, { g: enc(this.g), cv: [0, 0, 0, 0], ct: [0, 0, 0, 0], it: [], ni: 8, id: 1, ft: [0, 0, 0, 0], fb: 0 }); this.pd = []; this.fr = []; this.fire = []; this.cT = 0; this.count(); this.build();
   }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   near1(s) { return s === this.foc().s; }
   gd(x, z) { return this.map.gold && Math.abs(x) < 2.5 && Math.abs(z) < 2; }
   ci(x, z) { const i = Math.floor((x + BX) / CS), j = Math.floor((z + BZ) / CS); return i < 0 || j < 0 || i >= NX || j >= NZ ? -1 : j * NX + i; }

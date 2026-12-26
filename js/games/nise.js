@@ -86,6 +86,7 @@ class Nise extends TW.Game {
     b.sus = undefined; if (b.w > 0) return {}; if (!b.path) { const S = this.W.ms[a.s]; let g; if (Math.random() < .72) { g = this.near2(Math.random === undefined ? null : U.rng(Math.random() * 1e9), S); b.stay = STAY + U.rr(.1, 1.3); } else { g = this.free(U.rng(Math.random() * 1e9)); b.stay = U.rr(.2, 1.6); } b.path = this.route(a.x, a.z, g[0], g[1]); b.to = 9; }
     b.to -= h; const p = b.path[0], dx = p[0] - a.x, dz = p[1] - a.z, d = Math.hypot(dx, dz); if (d < .14 || b.to < 0) { b.path.shift(); if (!b.path.length) { b.path = null; b.w = b.stay; } return {}; } return { x: dx / d, y: -dz / d };
   }
+  /* かわって動かすとき、まえの「場所がえ」を もう一度 しない */ adopt(a) { this.seen[a.s] = this.W.sn[a.s]; }
   packX(a) { return [a.st || 0, a.tp || 0]; }
   unpackX(a, r, i) { a.st = r[i]; if (r[i + 1] !== a.tp) { a.tp = r[i + 1]; a.buf.splice(0, a.buf.length - 1); } }
   draw(dt) {

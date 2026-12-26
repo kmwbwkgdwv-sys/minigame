@@ -38,7 +38,7 @@ class Smash extends TW.Game {
   }
   dispose() { if (this.unb) this.unb(); }
   sx(i, n) { const w = Math.min(6.6, this.mw - 1.6); return n === 1 ? 0 : -w + i / (n - 1) * w * 2; }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   near(s) { return s === this.foc().s; }
   /* 足場の いまの場所 */
   plat(i, t = this.simT) { const p = this.map.P[i]; if (p.mv) { const u = Math.sin((Math.max(0, t) / p.mv[2] + p.mv[3]) * U.TAU), c = Math.cos((Math.max(0, t) / p.mv[2] + p.mv[3]) * U.TAU) * U.TAU / p.mv[2]; return { x: p.x + u * p.mv[0], y: p.y + u * p.mv[1], w: p.w, k: p.k, vx: t > 0 ? c * p.mv[0] : 0, vy: t > 0 ? c * p.mv[1] : 0 }; } if (p.ro) { const q = p.ro, a = (Math.max(0, t) / q[4] + q[5]) * U.TAU, w = U.TAU / q[4]; return { x: q[0] + Math.cos(a) * q[2], y: q[1] + Math.sin(a) * q[3], w: p.w, k: p.k, vx: t > 0 ? -Math.sin(a) * q[2] * w : 0, vy: t > 0 ? Math.cos(a) * q[3] * w : 0 }; } return { x: p.x, y: p.y, w: p.w, k: p.k, vx: 0, vy: 0 }; }

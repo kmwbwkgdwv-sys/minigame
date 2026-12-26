@@ -27,7 +27,7 @@ class Fish extends TW.Game {
     this.W.f = []; for (let i = 0; i < NF; i++) this.W.f.push([0, i < NF - 3 ? 0 : 3, 0, i < NF - 3 ? 0 : this.dur - 32, 0, 0]); this.fp = Array.from({ length: NF }, () => ({ x: 0, z: -8, a: 0, on: 0, g: -1 }));
     this.slots.forEach((s, k) => { const a = this.A[s]; Object.assign(a, { x: (k - (this.slots.length - 1) / 2) * 4.4, z: .55, y: 0, dir: PI, st: 0, tm: 0, pw: 0, an: 0, bx: 0, bz: 0, d: 0, T: 0, fi: -1, wl: 0, rt: 0, sl: 0, lx: 0, ct: null, n: 0, bg: 0, ax: 0 }); a.vdir = PI; }); void sd; this.big = null; this.build();
   }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   hr(i, g, k) { return U.hash(i * 13.7 + g * 3.1 + k * 7.77, this.sd + k * .37); }
   /* i番の魚(g代目)の 種類と大きさ。さいごの30秒は 大物が ふえる */
   info(i, g) { const c = this.fc || (this.fc = {}), key = i + '_' + g; if (c[key]) return c[key]; const late = i >= NF - 3; let q = this.hr(i, g, 1) * (this.kw * (late ? .45 : 1)), k = 0; const L = late ? [...this.kinds].sort((a, b) => b[3] - a[3]) : this.kinds; for (; k < L.length - 1; k++) { q -= L[k][4]; if (q < 0) break; } const d = L[k], u = this.hr(i, g, 2), cm = Math.round(d[2] + (d[3] - d[2]) * u * (late ? 1 : .55 + u * .45)); return (c[key] = { d, k: this.kinds.indexOf(d), n: d[0], sh: d[1], cm, pw: d[5] * (.82 + .36 * u), pt: Math.round(cm * (d[8] || 1)), len: cl(.42 + Math.sqrt(cm) * .125, .42, 2.9), gold: (d[8] || 1) >= 1.5, ph: this.hr(i, g, 3) * 60, ax: 3 + this.hr(i, g, 4) * 7.4, az: 2 + this.hr(i, g, 5) * 3.6, cx: (this.hr(i, g, 6) - .5) * 8, cz: -8.4 + (this.hr(i, g, 7) - .5) * 5, w: (.13 + this.hr(i, g, 8) * .16) * (cm > 120 ? .7 : 1) }); }

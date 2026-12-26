@@ -27,6 +27,8 @@ class Game {
     this.A = [0, 1, 2, 3].map(s => cfg.pl[s] ? { s, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wz: 0, kx: 0, kz: 0, kd: 5, dir: 0, vdir: 0, mv: 0, run: s, stun: 0, fl: 0, pt: 0, ev: [], en: 0, evok: false, nt: null, ex: 0, ey: 0, ez: 0, buf: [], mine: false, inp: NOIN } : null);
     this.W = { o: [0, 1, 2, 3].map(s => !cfg.pl[s] ? '-' : cfg.pl[s].b ? 'b' : 'h').join(''), sc: [0, 0, 0, 0], en: 0, ev: [], ov: null };
     this.onl = TW.Net.online; /* この試合が オンラインかどうか(とちゅうで 通信の状態が変わっても 変わらない) */
+    /* 途中から来た(入り直した)端末は、リーダーから いまの様子を 受けとるまで 自分のキャラを 動かさない。そうしないと、スタートの場所や 0点の状態に もどってしまう */
+    this._late = this.onl && !TW.Net.isHost() && TW.Net.now() - cfg.t0 > 5000 ? 1 : 0; this._lateT = 0; this._lateW = false;
     this.lastWev = 0; this.gotW = false; this.over = false; this.brain = [{}, {}, {}, {}]; this.cam = null; this.camKey = ''; this.cdn = 9;
   }
   /* ---- だれが だれ ---- */
@@ -40,23 +42,26 @@ class Game {
   who(s) { const N = TW.Net, m = this.onl && N.online && N.mem[s]; return m && this.W.o[s] === 'h' ? { nm: m.nm, sp: m.sp } : this.cfg.pl[s] || { nm: '', sp: 0 }; }
   nm(s) { return this.who(s).nm; }
   isMe(s) { return s === this.me && this.W.o[s] === 'h'; }
-  own(s) { const N = TW.Net; if (!this.onl) return true; return this.W.o[s] === 'h' ? s === N.slot : N.isHost(); }
+  own(s) { const N = TW.Net; if (!this.onl) return true; return this.W.o[s] === 'h' ? s === N.slot && !this._late : N.isHost(); }
+  /* 画面を 閉じていて もどってきたとき: CPUが 動かしていた所から 続ける */
+  _lateOn() { const N = TW.Net, a = this.A[N.slot]; if (this._late || this.demo || !N.mem.some((m, k) => m && k !== N.slot && !m.a)) return; this._late = 1; this._lateT = 0; this._lateW = false; if (a) a.evok = false; }
+  _lateCk(dt) { const a = this.A[this.me]; this._lateT += dt; if (this.host ? this._lateT > 2 : this._lateT > 9 || (this._lateW && (!a || a.evok))) this._late = 0; }
   live() { return this.simT >= 0 && !this.W.ov; }
 
   /* ---- 毎フレーム ---- */
   tick(dt) {
     const N = TW.Net, now = N.now(), t = (now - this.cfg.t0) / 1000;
     if (Math.abs(t - this.t) > 1.2 && this.t > -90) this.simT = t; if (this.simT < -90) this.simT = t; this.t = t;
-    if (this.host) this.owners();
+    if (this._late) this._lateCk(dt); if (this.host) this.owners();
     for (const a of this.A) { if (!a) continue; const m = this.own(a.s); if (m !== a.mine) { a.mine = m; a.nt = null; a.buf.length = 0; if (m) { a.wx = a.vx; a.wz = a.vz; a.kx = a.kz = 0; this.adopt(a); } } }
     let n = 0; while (this.simT + this.h <= t && n < 7) { this.simT += this.h; n++; this.fixed(this.h); I.consume(); } if (n >= 7) this.simT = t;
     for (const a of this.A) if (a && !a.mine) this.ghost(a, dt);
     if (this.W.ov && !this.over) { this.over = true; this.onOver(); }
   }
-  owners() { const N = TW.Net; let o = ''; for (let s = 0; s < 4; s++) { if (!this.cfg.pl[s]) o += '-'; else if (!this.onl) o += s === 0 ? 'h' : 'b'; else o += N.human(s, this.t < 5) ? 'h' : 'b'; } this.W.o = o; }
+  owners() { const N = TW.Net; let o = ''; for (let s = 0; s < 4; s++) { if (!this.cfg.pl[s]) o += '-'; else if (!this.onl) o += s === 0 ? 'h' : 'b'; else o += N.human(s, this.t < 5) && (this.t < 5 || s === N.slot || N.okl[s] === this.cfg.n) ? 'h' : 'b'; } this.W.o = o; }
   fixed(h) {
     const live = this.live();
-    for (const a of this.A) { if (!a || !a.mine) continue; let inp = NOIN; if (live) inp = this.isMe(a.s) ? I.read() : Object.assign({}, NOIN, this.bot(a, this.brain[a.s], h)); a.inp = inp; if (this.demo && a.s === 0) TW.Demo.see(inp); this.step(a, inp, h, live); }
+    for (const a of this.A) { if (!a || !a.mine) continue; let inp = NOIN; if (live) inp = this.isMe(a.s) && !this.away ? I.read() : Object.assign({}, NOIN, this.bot(a, this.brain[a.s], h)); /* away=画面を 開いている間、CPUに まかせている */ a.inp = inp; if (this.demo && a.s === 0) TW.Demo.see(inp); this.step(a, inp, h, live); }
     if (this.host && live) { this.hostStep(h); if (!this.W.ov && this.simT >= this.dur) this.timeUp(); }
     this.local(h, live);
   }
@@ -84,7 +89,7 @@ class Game {
       this.ghostIn(a, p.a[k], p.t); const ev = p.e && p.e[k]; if (ev) for (const e of ev) if (e[0] > a.en) { a.en = e[0]; if (a.evok || this.t < 3) this.act(s, e[1], e.slice(2), false); } a.ev = ev ? ev.slice() : []; a.evok = true;
     }
   }
-  recvW(w) { const o = this.W; this.W = w; for (const e of w.ev || []) if (e[0] > this.lastWev) { this.lastWev = e[0]; if (this.gotW || this.t < 3) this.hact(e[1], e.slice(2)); } this.gotW = true; this.onW(o, w); }
+  recvW(w) { const o = this.W; this.W = w; for (const e of w.ev || []) if (e[0] > this.lastWev) { this.lastWev = e[0]; if (this.gotW || this.t < 3) this.hact(e[1], e.slice(2)); } this.gotW = this._lateW = true; this.onW(o, w); }
   ghostIn(a, r, t) {
     const n = { t, x: r[0], y: r[1], z: r[2], vx: r[3], vy: r[4], vz: r[5], dir: r[6] };
     if (this.def.smooth) { a.buf.push(n); if (a.buf.length > 14) a.buf.shift(); }

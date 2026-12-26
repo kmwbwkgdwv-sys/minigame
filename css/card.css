@@ -63,6 +63,7 @@
 .c-ask h4 small{display:block;font-family:var(--body);font-size:1.15rem;font-weight:700;color:#6d6078}
 .c-ask .cqs{display:flex;gap:.7rem;flex-wrap:wrap;justify-content:center}
 .c-ask .cqs button{min-width:5.2rem;min-height:4.6rem;border-radius:1.1rem;background:#efe8da;color:var(--sumi);font-family:var(--disp);font-weight:900;font-size:1.7rem;padding:.4rem 1.2rem;line-height:1.2;box-shadow:0 .36rem 0 #cfc3ab}
+.c-ask .cqs button small{display:block;font-family:var(--body);font-size:1.1rem;font-weight:700;color:#6d6078;line-height:1.15}
 .c-ask .cqs button:active{transform:translateY(.24rem);box-shadow:0 .1rem 0 #cfc3ab}
 .c-ask .cqs button[disabled]{opacity:.35;pointer-events:none}
 .c-ask .cqs button.sel{outline:.32rem solid var(--yama);outline-offset:.15rem}

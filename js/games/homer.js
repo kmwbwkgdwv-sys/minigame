@@ -20,7 +20,7 @@ class Homer extends TW.Game {
     this.dur = t + .3; const L = LX[n - 1]; this.slots.forEach((s, i) => { Object.assign(this.A[s], { lx: L[i], x: 0, y: 0, z: 0, dir: 0, ts: -9, hit: -1, kp: 0, hr: 0, st: 0, bl: null, best: 0, sc1: null, vx: 0 }); });
     /* 空の的 */ this.TG = [-29, -11, 9, 27].map((a, i) => ({ a: (a + r.range(-3, 3)) * PI / 180, r: FN + 5 + r() * 8, y: 9 + r() * 5, w: r() * 6, off: -99, i })); this.fw = []; this.build();
   }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   near(s) { return s === this.foc().s; }
   /* いまの球(とんでくる途中か、つぎに来る球) */
   cur() { const t = this.simT; for (const p of this.P) if (t < p.t0 + p.T + .34) return p; return null; }

@@ -30,7 +30,7 @@ class BossG extends TW.Game {
     this.slots.forEach((s, i) => { const a = this.A[s], u = (i - (n - 1) / 2); Object.assign(a, { x: u * 2.5, z: 7.2 - Math.abs(u) * .4, y: 0, dir: PI, st: 0, tm: 0, hp: HP, inv: 0, cr: -1, cb: 0, cbT: 0, cd: 0, rv: 0, dm: 0, dn: 0, hq: -1, rl: 0 }); a.vdir = PI; }); this.build();
   }
   dispose() { if (this.unb) this.unb(); }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   near(s) { return s === this.foc().s; }
   /* ボスの いまの場所 [x, z, 高さ] */
   bp(t = this.simT) { const W = this.W; for (const q of W.q) { const u = t - q[2] - q[3], p = q[5]; if (q[1] === 'd' && u > 0 && u < q[4]) { const k = U.easeOut ? cl(u / q[4], 0, 1) : cl(u / q[4], 0, 1); return [U.lerp(p[0], p[2], k), U.lerp(p[1], p[3], k), 0]; } if (q[1] === 'd' && u <= 0) return [p[0], p[1], 0]; if (q[1] === 'j' && u < .05) { const w = cl((u + .85) / .85, 0, 1); if (u < -.85) return [p[0], p[1], 0]; return [U.lerp(p[0], p[2], w), U.lerp(p[1], p[3], w), Math.sin(w * PI) * 6]; } } const m = W.mv, k = m[5] > m[4] ? cl((t - m[4]) / (m[5] - m[4]), 0, 1) : 1; return [U.lerp(m[0], m[2], k), U.lerp(m[1], m[3], k), 0]; }

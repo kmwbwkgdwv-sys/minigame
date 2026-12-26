@@ -738,8 +738,7 @@ GO.HOLES = [
     '.    .    f    f    f+ge f    f    .    .    .    .'] }
 ];
 /* cs: a〜g=テーマ r=全部からくじ引き q=自動でつくる x=自作 / n: ホール数 */
-GO.set = (cs, cd, n = 3, seed = 1) => {
-  if (cs === 'x' && cd) { const c = GO.decode(cd); if (c) return [{ th: c.th, n: c.n || 'じぶんのコース', par: 0, m: c.m }]; }
+GO.set = (cs, n = 3, seed = 1) => {
   const of = h => ({ th: h.th, n: h.n, par: h.par, m: GO.fromRows(h.r) }), r = U.rng(seed ^ 0x51f3);
   if (cs === 'q') return Array.from({ length: n }, (_, i) => GO.gen(seed + i * 104729, i));
   if (cs === 'r') { const L = r.shuffle(GO.HOLES.slice()), o = []; while (o.length < n && L.length) { let k = L.findIndex(h => !o.length || h.th !== o[o.length - 1].th); if (k < 0) k = 0; o.push(L.splice(k, 1)[0]); } return o.map(of); }
@@ -769,9 +768,4 @@ GO.gen = (seed, no = 0) => {
   }
   return { th: 'a', n: GO.HOLES[0].n, par: 2, m: GO.fromRows(GO.HOLES[0].r) };
 };
-
-/* ---------- コースを短い文字にする ---------- */
-const AL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-GO.encode = (m, th, n) => { const ks = Object.keys(m); if (!ks.length) return ''; const P = ks.map(k => k.split('_').map(Number)), x0 = Math.min(...P.map(p => p[0])), z0 = Math.min(...P.map(p => p[1])), w = Math.max(...P.map(p => p[0])) - x0 + 1, h = Math.max(...P.map(p => p[1])) - z0 + 1, tk = [], sq = []; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const t = m[(x + x0) + '_' + (z + z0)]; if (!t) { sq.push('.'); continue; } let i = tk.indexOf(t); if (i < 0) { i = tk.length; tk.push(t); } sq.push(i < 51 ? AL[i] : 'z' + AL[i - 51]); } let out = ''; for (let i = 0; i < sq.length;) { let j = i; while (j < sq.length && sq[j] === sq[i]) j++; out += (j - i > 1 ? j - i : '') + sq[i]; i = j; } return ['TWG1', th || 'a', w, h, tk.join(','), out, encodeURIComponent((n || '').slice(0, 12))].join(';'); };
-GO.decode = s => { try { const p = String(s).trim().split(';'); if (p[0] !== 'TWG1' || p.length < 6) return null; const w = +p[2], h = +p[3], tk = p[4].split(','), m = {}; if (!(w > 0 && w <= 24 && h > 0 && h <= 30)) return null; let k = 0, i = 0; const q = p[5]; while (i < q.length) { let n = ''; while (q[i] >= '0' && q[i] <= '9') n += q[i++]; let c = q[i++]; if (c === 'z') c = 51 + AL.indexOf(q[i++]); else c = c === '.' ? -1 : AL.indexOf(c); for (let r = 0; r < (+n || 1); r++, k++) if (c >= 0) { if (!GO.parse(tk[c])) return null; m[(k % w) + '_' + Math.floor(k / w)] = tk[c]; } if (k > 720) return null; } return { th: GO.THEME[p[1]] ? p[1] : 'a', m, n: p[6] ? decodeURIComponent(p[6]).slice(0, 12) : '' }; } catch (e) { return null; } };
 })();

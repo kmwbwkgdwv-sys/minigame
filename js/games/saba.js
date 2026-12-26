@@ -36,7 +36,7 @@ class Saba extends TW.Game {
     this.slots.forEach((s, i) => { const a = this.A[s], n = this.slots.length, an = i / n * U.TAU + PI * .75; Object.assign(a, { x: Math.sin(an) * 2.6, z: Math.cos(an) * 2.6, dir: an, hd: new Array(NE).fill(null), hp: 100, mh: 100, inv: 1.5, dn: 0, wp: [1, 0, 0, 0, 0, 0], ps: [0, 0, 0], tw: [.4, 0, 0, 0, 0, 0], xp: 0, lx: 0, gm: [], kp: 0, nk: 0, gg: 0, ch: null, cht: 0, pend: 0, sw: -9, swa: 0, nsp: .6, bos: 0, wv: 0, gen: 0, pr: [], bo: [], zp: [], dq: {}, dqt: 0, sj: 0, ut: 0 }); a.vdir = an; }); this.zn = []; this.build();
   }
   dispose() { I.onKey = null; if (this.unb) this.unb(); }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   near1(s) { return s === this.foc().s; }
   spd(a) { return SPD * (1 + a.ps[0] * .12); }
 

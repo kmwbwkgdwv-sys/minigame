@@ -21,7 +21,7 @@ class Crane extends TW.Game {
     this.slots.forEach((s, i) => { const q = this.team ? [this.cfg.tm[s] ? 1 : -1, this.ix[s] ? -1 : 1] : this.slots.length === 2 ? [i ? 1 : -1, 1] : Q[i]; this.HO[s] = [q[0] * (X0 - .75), q[1] * (Z0 - .75)]; Object.assign(this.A[s], { x: q[0] * 4.6, z: q[1] * 2.2, dir: 0, st: 0, tm: 0, hd: -1, gr: 0, gt: -9, dc: 0, dt: 0, sx: 0, sz: 0, wx1: 0, wz1: 0, ds: 0, got: 0, jy: 0 }); });
     if (this.host || !this.onl) { const r = U.rng(this.cfg.seed); for (let i = 0; i < 22; i++) this.spawn(i === 7 ? 5 : undefined, r); for (let k = 0; k < 40; k++) this.relax(); this.dirty = true; } this.W.p = this.enc(); this.gdT = 9; this.bn = []; this.build();
   }
-  foc() { return this.A[this.me] && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? this.A[this.me] : this.A[this.slots[0]]; }
+  foc() { return this.A[this.me] || this.A[this.slots[0]]; }
   near(s) { return s === this.foc().s; }
   late() { return this.simT > this.dur - 20; }
   /* ---------- 景品の場所 ---------- */

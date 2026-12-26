@@ -175,7 +175,7 @@
 .land #tabs{--tf:min(1.45rem,calc((var(--aw,80rem) - 29.8rem - var(--sl) - var(--sr))*.0268))}.land #tabs button{height:4.4rem;font-size:var(--tf);padding:0 .1rem}.land #tabs button i{font-size:1.2em}.land .ltop{margin-bottom:.5rem}.land #tabs{margin-bottom:.8rem}
 .port #lobby .lmain{top:calc(var(--st) + 26.8rem)}
 .stall.bd .nmx{font-size:1.7rem}.stall.bd .nmx em{position:absolute;right:.8rem;top:3.3rem;font-style:normal;font-family:var(--body);font-size:1.15rem;line-height:1.5;color:#ffd23f;letter-spacing:.05em;background:rgba(43,34,80,.8);border-radius:1rem;padding:.1rem .7rem}
-.stall.sv{background:#ffe9a8}.stall.hp{background:#d8ccf4}.stall.hp small{color:#4a3a7a}
+.stall.hp{background:#d8ccf4}.stall.hp small{color:#4a3a7a}
 /* 説明画面の設定 */
 .sgo .two{display:flex;align-items:center;gap:.8rem;min-width:0}.sgo .two .seg{flex:1 1 0;min-width:0}.sgo .two span{white-space:nowrap}
 #howto [data-help]{flex:none;min-height:3.2rem;padding:.2rem 1.2rem;font-size:1.3rem;white-space:nowrap}#howto header h3 small{font-family:var(--body);font-size:.62em;font-weight:900;margin-left:1rem;color:#7a4fc0}

@@ -4,7 +4,7 @@
 const TW = window.TW, { U, R, Mo, FX, HUD: H, Audio: A, Kit: K } = TW, KT = TW.KT, at = R.at, PI = Math.PI, N0 = { r: 0 }, cl = U.clamp, mod = (a, n) => ((a % n) + n) % n, IT = KT.IT, IK = KT.K.IK;
 const CC = ['#6fd0ff', '#6fd0ff', '#ffb02e', '#ff6fd0'], CH = 12;
 Object.assign(TW.Kart.prototype, {
-  foc() { const m = this.A[this.me]; return m && ((this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) || !this.onl) ? m : this.A[this.rk[0]] || this.A[this.slots[0]]; },
+  foc() { const m = this.A[this.me]; return m || this.A[this.rk[0]] || this.A[this.slots[0]]; },
   build() {
     const T = this.T, M = this.map, th = this.th = M.th, t = K.TH[th]; T.yb = T.fl ? -14 : M.sea ? -.5 : -.02; this.env.fog = [70, 175]; this.seaT = M.sea || th === 'lava' ? t.out : null; if (th === 'lava') T.yb = -.6;
     this.st = R.makeStatic(() => KT.road(T, M, th)); this.gt = R.makeStatic(() => KT.gate(T, M, th)); this.dc = []; for (let c = 0; c < CH; c++) { const st = R.makeStatic(() => { R.lite = true; KT.deco(T, M, th, c, CH); R.lite = false; }); this.dc.push({ st, a: c * T.n / CH, b: (c + 1) * T.n / CH }); }

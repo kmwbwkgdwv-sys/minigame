@@ -38,7 +38,7 @@ const HD = [
 const partOf = (k, seed) => { const id = k + '|' + seed; let r = CC.get(id); if (r) return r; const h = n => U.hash(seed + 5, n * 3 + k), F = PT[k], c = [1, 2, 4, 5, 6, 7, 8, 5][Math.floor(h(1) * 8)], d = [3, 1, 5, 6, 2, 4][Math.floor(h(2) * 6)], L2 = F[Math.floor(h(3) * F.length)](c, d); if (k === 0) L2.push(...nk(c)); const P = Pen.dec(Pen.enc(L2)), am = 2 + h(4) * 4; P.forEach(l => { l.p = l.p.map(([x, y]) => { const e = Math.min(1, y / 40, (340 - y) / 40); return [x + Math.sin(y * .04 + seed) * am * Math.max(0, e), y + Math.sin(x * .035 + seed * 2) * am * Math.max(0, e)]; }); }); r = Pen.encL(P); if (CC.size > 60) CC.clear(); CC.set(id, r); return r; };
 
 class Monst extends TK {
-  setup3() { const o = this.cfg.opt; this.T = +(o.t || 45); this.QN = +(o.q || 3); if (!this.G.pt) this.W.G = { g0: 1, st: -1, i: -1, q: 0, qs: [], pt: [0, 0, 0, 0], dg: 0, cp: {}, nm: [] }; }
+  setup3() { const o = this.cfg.opt; this.T = +(o.t || 60); this.QN = +(o.q || 3); if (!this.G.pt) this.W.G = { g0: 1, st: -1, i: -1, q: 0, qs: [], pt: [0, 0, 0, 0], dg: 0, cp: {}, nm: [] }; }
   begin() { const G = this.G, kt = s => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)); G.g0 = G.dg + 1; G.qs = TW.shuf([...QS.keys()]).slice(0, this.QN); G.nm = this.slots.map((_, m) => [0, 1, 2].map(k => [...kt(this.nm(this.au(m, k)))].filter(c => /[ァ-ヶーA-Za-z0-9一-龠]/.test(c)).slice(0, 2).join('')).filter((x, i, a) => a.indexOf(x) === i).join('') + SF[Math.floor(Math.random() * SF.length)]); this.nxP(); }
   /* モンスター m の 部品 k を かく人 / 席 s が いま かいているモンスター */
   au(m, k) { return this.slots[(m + k) % this.n]; }
@@ -67,7 +67,7 @@ class Monst extends TK {
   rT(d) { return .8 + d.v.length * .45; }
   paint() {
     const G = this.G, W = this.W, d = W.d, el = this.el, me = this.me, o = { me: this.me1() }; const k0 = W.ph === 'show' ? [0, 1, 2].filter(k => this.au(G.i, k) === me) : ['vt', 'res'].includes(W.ph) ? [Math.floor(this.t / 2) % 3] : []; this.shw = k0.length ? G.g0 + k0[Math.floor(this.t / 2) % k0.length] + ':' + me : null;
-    if (W.ph === 'wr') { o.r = '<b>' + (G.st + 1) + '</b>／3'; if (!this.dn(me)) o.pen = this.penO('モンスターの <b>' + PN[G.st] + '</b>を かこう　のこり ' + Math.max(0, Math.ceil(d.T - el)) + '秒', { gd: ['gb', 'gt gb', 'gt'][G.st] }); else o.m = this.wt1(d); if (this.demo) this.dmDraw(this.cpD(this.plan(me)), (el - .5) / 7); } else if (W.ph === 'wait') o.big = '<div class="ttl rd">そこまで！</div>';
+    if (W.ph === 'wr') { o.r = '<b>' + (G.st + 1) + '</b>／3'; if (!this.dn(me)) o.pen = this.penO('モンスターの <b>' + PN[G.st] + '</b>を かこう' + this.lfT(d), { gd: ['gb', 'gt gb', 'gt'][G.st] }); else o.m = this.wt1(d); if (this.demo) this.dmDraw(this.cpD(this.plan(me)), (el - .5) / 7); } else if (W.ph === 'wait') o.big = this.endT('みんな できた！');
     else if (W.ph === 'show') { o.r = '<b>' + (G.i + 1) + '</b>／' + this.n + '体目'; if (el > 2.8) { o.big = '<div class="ttl vi">' + esc1(G.nm[G.i]) + '</div>'; o.m = [0, 1, 2].map(k => PN[k] + ' <b>' + this.e1(this.au(G.i, k)) + '</b>').join('　'); } else o.m = 'がったい…！'; }
     else if (W.ph === 'vt') { o.top = QS[G.qs[G.q]]; o.tm = d.T - el; o.topc = 'lf'; if (!d.v.some(q => q[0] === me)) o.ask = { id: 'vt' + W.pn, c: 'lo', ttl: '', opts: G.nm.map((n, m) => ({ v: m, h: esc1(n) })), on: v => this.send('vt', v) }; else o.m = 'ほかの人の 投票を まっています　<b>' + d.v.length + '／' + this.n + '</b>'; o.r = '<b>' + (G.q + 1) + '</b>／' + G.qs.length + '問'; }
     else if (W.ph === 'res') { o.top = QS[G.qs[G.q]]; o.topc = 'lf'; o.r = '<b>' + (G.q + 1) + '</b>／' + G.qs.length + '問'; if (el > this.rT(d)) { o.m = d.win.map(m => '<b>' + esc1(G.nm[m]) + '</b>').join('・') + (d.win.length > 1 ? ' が 引き分け！' : ' に けってい！'); o.c = 'good'; } }
@@ -83,6 +83,6 @@ Monst.PH = {
   gap: { t: 1.3, out: g => g.go('vt', g.slots[0], { v: [], ok: g.slots.map((_, i) => i), T: 30 }) }, fin: { on: () => A.play('end'), t: 1.8, out: g => g.finish(g.G.pt.slice(), '') }
 };
 TW.defCard({ id: 'monst', tab: 'talk', n: 'がったいモンスター', sub: 'あたま・からだ・あしを 見ないで 合体', cols: ['#2f8f4a', '#ffd0e4'], cls: Monst, bgm: 'cardB', big: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? '指' : 'マウス', '部品を かく'], ['赤いしるし', 'となりの部品と つながる所']],
-  opts: o => '<span>かく時間</span>' + seg(o, 't', '45', [['30', '30秒'], ['45', '45秒'], ['60', '60秒']]) + '<span>投票</span>' + seg(o, 'q', '3', [['1', '1回'], ['3', '3回'], ['5', '5回']]), pack: o => ({ t: okv(o, 't', '45', ['30', '45', '60']), q: okv(o, 'q', '3', ['1', '3', '5']) }), note: () => '4人で 約5分' });
+  opts: o => '<span>かく時間</span>' + seg(o, 't', '60', [['45', '45秒'], ['60', '60秒'], ['90', '90秒'], ['900', 'なし']]) + '<span>投票</span>' + seg(o, 'q', '3', [['1', '1回'], ['3', '3回'], ['5', '5回']]), pack: o => ({ t: okv(o, 't', '60', ['45', '60', '90', '900']), q: okv(o, 'q', '3', ['1', '3', '5']) }), note: () => '4人で 約5分' });
 TW.monP = { partOf, PT };
 })();

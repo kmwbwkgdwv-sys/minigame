@@ -1,5 +1,6 @@
 /* atk.js — ダンジョンの 攻撃の形(当たり・あぶない所)と、敵のようすを 短い文字にする しくみ
  *  形 [種類, 中身]: c 丸[[x,z,r]…] / l まっすぐ[[x,z,向き,長さ,はば]…] / f おうぎ[x,z,向き,半分の角,長さ] / j とびかかり[x0,z0,x1,z1,r] / d とっしん[x0,z0,x1,z1,半はば]
+ *                    n ボスの近くだけ あんぜん[x,z,あんぜんな半径, 部屋の x,z,半径]  (l の 6番目=かざりなし c の 4番目=地面から 出る)
  *                    r 広がる輪[x,z,はじめ,速さ,本数,間かく] / s まわる光[x,z,向き,速さ,本数,長さ]
  *  u = 始まってからの秒(マイナスは 予告中)  d = 続く秒 */
 (function () {
@@ -11,13 +12,14 @@ const seg = (x, z, x0, z0, x1, z1) => { const dx = x1 - x0, dz = z1 - z0, l = dx
 AT.hit = (k, p, u, d, x, z, pad = .28) => {
   if (u < 0 || u > d) return false; switch (k) {
     case 'c': return p.some(c => Math.hypot(x - c[0], z - c[1]) < c[2] + pad); case 'l': return p.some(l => inL(l, x, z, pad)); case 'f': { const D = Math.hypot(x - p[0], z - p[1]); return D < p[4] + pad && (D < .7 || Math.abs(U.wrap(Math.atan2(x - p[0], z - p[1]) - p[2])) < p[3] + pad / Math.max(1, D)); }
+    case 'n': return Math.hypot(x - p[0], z - p[1]) > p[2] + .1 && Math.hypot(x - p[3], z - p[4]) < p[5] + 1;
     case 'j': return Math.hypot(x - p[2], z - p[3]) < p[4] + pad; case 'd': { const q = cl(u / d, 0, 1); return Math.hypot(x - U.lerp(p[0], p[2], q), z - U.lerp(p[1], p[3], q)) < p[4] + pad; }
     case 'r': { const D = Math.hypot(x - p[0], z - p[1]); for (let i = 0; i < p[4]; i++) if (u >= i * p[5] && Math.abs(D - p[2] - p[3] * (u - i * p[5])) < .4 + pad * .6) return true; return false; }
     case 's': { const D = Math.hypot(x - p[0], z - p[1]); if (D > p[5] || D < 1.2) return false; const h = Math.atan2(x - p[0], z - p[1]) - p[2] - p[3] * u; for (let i = 0; i < p[4]; i++) if (Math.abs(U.wrap(h - i * U.TAU / p[4])) * D < .42 + pad) return true; return false; } } return false;
 };
 /* 予告の中か(CPUが よけるため) 0=だいじょうぶ 1=はなれる 2=ころがって すりぬける */
 AT.risk = (k, p, u, d, x, z) => {
-  if (u > d) return 0; switch (k) { case 'c': return p.some(c => Math.hypot(x - c[0], z - c[1]) < c[2] + .55) ? 1 : 0; case 'l': return p.some(l => inL(l, x, z, .55)) ? 1 : 0; case 'f': { const D = Math.hypot(x - p[0], z - p[1]); return D < p[4] + .55 && Math.abs(U.wrap(Math.atan2(x - p[0], z - p[1]) - p[2])) < p[3] + .25 ? 1 : 0; } case 'j': return Math.hypot(x - p[2], z - p[3]) < p[4] + .55 ? 1 : 0; case 'd': return seg(x, z, p[0], p[1], p[2], p[3]) < p[4] + .6 ? 1 : 0;
+  if (u > d) return 0; switch (k) { case 'n': return Math.hypot(x - p[0], z - p[1]) > p[2] - .5 ? 1 : 0; case 'c': return p.some(c => Math.hypot(x - c[0], z - c[1]) < c[2] + .55) ? 1 : 0; case 'l': return p.some(l => inL(l, x, z, .55)) ? 1 : 0; case 'f': { const D = Math.hypot(x - p[0], z - p[1]); return D < p[4] + .55 && Math.abs(U.wrap(Math.atan2(x - p[0], z - p[1]) - p[2])) < p[3] + .25 ? 1 : 0; } case 'j': return Math.hypot(x - p[2], z - p[3]) < p[4] + .55 ? 1 : 0; case 'd': return seg(x, z, p[0], p[1], p[2], p[3]) < p[4] + .6 ? 1 : 0;
     case 'r': { const D = Math.hypot(x - p[0], z - p[1]); for (let i = 0; i < p[4]; i++) { const r = p[2] + p[3] * (u - i * p[5]); if (u >= i * p[5] - .1 && D - r > -.1 && D - r < p[3] * .15 + .55) return 2; } return 0; }
     case 's': { if (u < -.4) return 0; const D = Math.hypot(x - p[0], z - p[1]); if (D > p[5] + .4) return 0; const h = Math.atan2(x - p[0], z - p[1]) - p[2] - p[3] * Math.max(0, u); for (let i = 0; i < p[4]; i++) { const w = U.wrap(h - i * U.TAU / p[4]) * Math.sign(p[3]); if (w > -.12 && w * D < Math.abs(p[3]) * D * .17 + .75) return 2; } return 0; } } return 0;
 };
