@@ -13,8 +13,8 @@ const NE = 26, HB = 17, SPD = 4.7;
 const E = SB.E = [{ n: 'ひとだま', hp: 7, sp: 3.9, r: .34, d: 7, p: 1 }, { n: 'おばけ', hp: 12, sp: 2.4, r: .45, d: 10, p: 1 }, { n: 'からかさ', hp: 20, sp: 5.8, r: .45, d: 12, p: 2 }, { n: 'ちょうちん', hp: 18, sp: 3.2, r: .42, d: 11, p: 2 }, { n: 'ぬりかべ', hp: 90, sp: 1.35, r: .85, d: 18, p: 6 }, { n: 'がしゃどくろ', hp: 330, sp: 1.7, r: 1.45, d: 22, p: 40 }, { n: 'おじゃまおばけ', hp: 16, sp: 3.4, r: .45, d: 9, p: 0 }];
 /* 技 */
 const WP = SB.WP = [
-  { n: 'おはらい棒', e: '🪄', t: 'まわりを たたく。大きく 強くなる', mx: 5 }, { n: 'お札', e: '🎴', t: '近くの おばけへ とんでいく', mx: 5 }, { n: 'まわる数珠', e: '📿', t: '自分のまわりを 回って 守る', mx: 5 }, { n: '塩まき', e: '🧂', t: '近づいた おばけを 弱らせる', mx: 5 }, { n: 'かみなり', e: '⚡', t: 'おばけに 雷を おとす', mx: 5 }, { n: '花火', e: '🎆', t: '集まっている所へ なげる', mx: 5 },
-  { n: 'はやい足', e: '👟', t: '足が はやくなる', mx: 3 }, { n: 'じしゃく', e: '🧲', t: '光の玉を 遠くから 集める', mx: 3 }, { n: 'げんき', e: '🍙', t: '体力が 回復して ふえる', mx: 3 }
+  { n: 'おはらい棒', e: TW.Art.icon('wand'), t: 'まわりを たたく。大きく 強くなる', mx: 5 }, { n: 'お札', e: TW.Art.icon('ticket1'), t: '近くの おばけへ とんでいく', mx: 5 }, { n: 'まわる数珠', e: TW.Art.icon('bead'), t: '自分のまわりを 回って 守る', mx: 5 }, { n: '塩まき', e: TW.Art.icon('salt'), t: '近づいた おばけを 弱らせる', mx: 5 }, { n: 'かみなり', e: TW.Art.icon('bolt'), t: 'おばけに 雷を おとす', mx: 5 }, { n: '花火', e: TW.Art.icon('fire'), t: '集まっている所へ なげる', mx: 5 },
+  { n: 'はやい足', e: TW.Art.icon('shoe'), t: '足が はやくなる', mx: 3 }, { n: 'じしゃく', e: TW.Art.icon('magnet'), t: '光の玉を 遠くから 集める', mx: 3 }, { n: 'げんき', e: TW.Art.icon('rice'), t: '体力が 回復して ふえる', mx: 3 }
 ];
 const MAPS = SB.MAPS = [
   { n: 'お墓の広場', th: 'bamboo', nt: ['#0f1a3a', '#3f6a72', '#1c3a34', '#1d3b48'], fl: ['#5f8f62', '#4d7a55', 3, 1.2], ob: [['toro', -8, -7, .55], ['toro', 8, -7, .55], ['toro', -8, 7, .55], ['toro', 8, 7, .55], ['haka', -4, -12, .62], ['haka', 0, -12, .62], ['haka', 4, -12, .62], ['haka', -4, 11.5, .62], ['haka', 0, 11.5, .62], ['haka', 4, 11.5, .62], ['haka', -13, -2, .62], ['haka', -13, 2, .62], ['haka', 13, -2, .62], ['haka', 13, 2, .62]] },
@@ -109,7 +109,7 @@ class Saba extends TW.Game {
   /* ひっさつ「おはらい」: まわりを ぜんぶ ふきとばす */
   on_ul(s) { const a = this.A[s]; if (!a.mine) a.gg = 0; a.ut = 1; this.blast(a, 7.5, 70 + this.simT * .5, '#ffe14a'); FX.confetti(a.x, 1, a.z, 20, 3, 6); if (this.near1(s)) FX.pop(a.x, 2.6, a.z, 'おはらい！', this.col(s), 1.3); if (this.near1(s)) { A.play('gong'); A.play('boom'); R.shake(.45); H.vib([40, 30, 90]); } else A.at('boom', .4); }
   blast(a, r, d, c) { for (let i = 0; i < 3; i++) FX.add({ x: a.x, y: .1 + i * .15, z: a.z, mesh: 'ring', s0: .5, s1: r * (1 - i * .15), sy: .01, col: i ? '#ffffff' : c, life: .45 + i * .08, fade: 1, e: .9, ease: 1 }); if (a.mine) this.all((e, o, i) => { const dx = e.x - a.x, dz = e.z - a.z, l = Math.hypot(dx, dz); if (l < r) this.harm(a.s, o, i, d, dx / (l || 1) * 12, dz / (l || 1) * 12); }); }
-  on_up(s, [k]) { const a = this.A[s], w = WP[k]; FX.ring(a.x, 0, a.z, 1.8, '#ffe14a'); if (this.near1(s)) { FX.pop(a.x, 2.3, a.z, w.e + w.n, this.col(s), 1); A.at('fan', .6); } a.glow = 1; }
+  on_up(s, [k]) { const a = this.A[s], w = WP[k]; FX.ring(a.x, 0, a.z, 1.8, '#ffe14a'); if (this.near1(s)) { FX.pop(a.x, 2.3, a.z, w.n, this.col(s), 1); A.at('fan', .6); } a.glow = 1; }
   on_sd(s, [f]) { const b = this.A[f]; if (!b) return; if (b.mine && b.dn <= 0) b.sj = Math.min(12, b.sj + 4); if (this.near1(f)) { H.log(this.nm(s) + 'から おじゃまおばけ！', this.col(s)); A.at('spook', .6); } else if (this.near1(s)) { H.log(this.nm(f) + 'へ おじゃまおばけを おくった', this.col(s)); } }
   on_wv(s) { if (this.near1(s)) { H.banner('おばけの輪だ！ にげろ！', 'bad', 1300); A.play('spook'); H.vib(60); } }
   /* がしゃどくろの げんこつ: 赤い丸に おちてくる */
@@ -121,7 +121,7 @@ class Saba extends TW.Game {
     if (live && !this.lt && t > this.dur - 20) { this.lt = 1; if (t < this.dur - 18) { H.banner('のこり20秒！', 'good', 1200); A.play('gong'); } }
   }
   timeUp() { let b = this.slots[0]; for (const s of this.slots) { this.W.sc[s] = this.A[s].kp; if (this.A[s].nk > this.A[b].nk) b = s; } this.finish(null, 'いちばん たおした: ' + this.nm(b) + ' ' + this.A[b].nk + 'ひき'); }
-  scSub(s) { const a = this.A[s]; return a.dn > 0 ? '💫' : 'Lv' + (1 + a.lx); }
+  scSub(s) { const a = this.A[s]; return a.dn > 0 ? 'ダウン' : 'Lv' + (1 + a.lx); }
 
   /* ---------- CPU ---------- */
   bot(a, b, h) {

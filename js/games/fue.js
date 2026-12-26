@@ -56,7 +56,7 @@ class Fue extends HD {
   }
 
   /* ---- 画面 ---- */
-  role(a) { return this.oni(a.s) ? ['👹 鬼', 'on'] : a.in >= 0 ? ['かくれ中', 'hi'] : ['にげる人', 'hi']; }
+  role(a) { return this.oni(a.s) ? ['鬼', 'on'] : a.in >= 0 ? ['かくれ中', 'hi'] : ['にげる人', 'hi']; }
   acts(F, oni) { return this.spotActs(F, oni); }
   say(F, oni, p, rm) { if (p === 2) return ''; if (p === 0) return 'あと ' + Math.ceil(rm) + '秒で 赤おにが 出てくる！ にげよう'; const n = this.runners().length + this.npc.filter(q => !(q.f & 1)).length; if (oni) return 'にげている人を つかまえよう　のこり ' + n + '人'; if (F.in >= 0) return 'かくれていられるのは あと ' + Math.ceil(HM - F.hT) + '秒'; return '鬼から にげきろう　のこり ' + n + '人'; }
   dots1(P, F, p) { super.dots1(P, F); const oni = this.oni(F.s), T = this.phT(); for (const q of this.threat(F)) if (oni || Math.hypot(q.x - F.x, q.z - F.z) < 20) P.push([q.x, q.z, '#ff4d3a', 0]); /* のこりが少なくなったら、ときどき 居場所が わかる */ if (p === 1 && (oni || this.T.s - T < 30) && T % 8 < 2.4) for (const q of this.runners().map(s => this.A[s]).concat(this.npc.filter(n => !(n.f & 1)))) if (q !== F) P.push([q.x, q.z, '#7fe0ff', 0]); }

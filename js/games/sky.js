@@ -80,7 +80,7 @@ class Sky extends TW.Game {
     }
   }
   scSub(s) { const a = this.A[s], f = this.foc(); if (a.st) return 'ちゃくち'; if (a === f || this.t < 0) return ''; const d = Math.round(a.y - f.y); return Math.abs(d) < 3 ? '' : (d > 0 ? '↑' : '↓') + Math.abs(d) + 'm'; }
-  hud() { const a = this.foc(); this.timerTxt = a.st ? '着地' : Math.max(0, Math.round(a.y)) + 'm'; this.mk.forEach(e => { const s = +e.dataset.s, k = (U.clamp(1 - this.A[s].y / H0, 0, 1) * 100).toFixed(1); if (e._v !== k) { e._v = k; e.style.left = k + '%'; } const t = Mo.SP[this.who(s).sp].e; if (e._t !== t) { e._t = t; e.textContent = t; } const m = this.isMe(s); if (e._m !== m) { e._m = m; e.className = m ? 'me' : ''; } }); }
+  hud() { const a = this.foc(); this.timerTxt = a.st ? '着地' : Math.max(0, Math.round(a.y)) + 'm'; this.mk.forEach(e => { const s = +e.dataset.s, k = (U.clamp(1 - this.A[s].y / H0, 0, 1) * 100).toFixed(1); if (e._v !== k) { e._v = k; e.style.left = k + '%'; } const t = Mo.SP[this.who(s).sp].e; if (e._t !== t) { e._t = t; e.innerHTML = t; } const m = this.isMe(s); if (e._m !== m) { e._m = m; e.className = m ? 'me' : ''; } }); }
 }
 TW.def({ id: 'sky', n: 'ふわふわスカイダイブ', sub: '輪をくぐって 的のまん中へ着地', cols: ['#4fb7ea', '#ffffff'], orient: 'land', dur: 100, bgm: 'dash', mapd: MAPS, mapL: '空', cls: Sky,
   ctl: (t, m) => [[m ? 'スティック' : 'WASD', '前後左右に動く'], [m ? 'A' : 'スペース', '急いで落ちる', 'A'], [m ? 'B' : 'K', 'ふんわり落ちる', 'B']], pad: () => ['stick', '急降下', 'ふんわり'] });

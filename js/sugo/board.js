@@ -25,9 +25,9 @@ const mark = (k, y) => {
   else if (k === 'u') { for (const a of [.785, -.785]) { R.save(); R.move(0, y, 0); R.ry(a); at('box', 0, 0, 0, .9, .06, .23, W, N0); R.restore(); } }
   else if (k === 'h') { at('box', 0, y, -.16, .27, .07, .6, W, N0); at('cyll', 0, y - .03, .38, .16, .07, .16, W, N0); }
 };
-const LBL = { s: ['🛍️', 1], K: ['🐦', 1], i: ['🎁', 1], v: ['VS'], d: ['🥊', 1], o: ['👹', 1], c: ['？'], k: ['🐷', 1] };
+const LBL = { s: ['store', 1], K: ['crow', 1], i: ['gift', 1], v: ['VS'], d: ['fight', 1], o: ['oni', 1], c: ['？'], k: ['pig', 1] };
 /* 絵で書く印(毎フレーム)。遠いものは省く */
-const icon = (n, k, y, yw) => { const q = LBL[k]; if (!q) return; R.save(); R.move(n.x, n.y + y, n.z); if (yw) R.ry(yw); R.rx(-Math.PI / 2); R.decal(R.label(q[0], { c: W, o: q[1] ? '' : '#2a2033', w: 128, h: 128, fs: q[1] ? 88 : q[0].length > 1 ? 70 : 104 }), 1.34 * TS, 1.34 * TS); R.restore(); };
+const icon = (n, k, y, yw) => { const q = LBL[k]; if (!q) return; R.save(); R.move(n.x, n.y + y, n.z); if (yw) R.ry(yw); R.rx(-Math.PI / 2); R.decal(q[1] ? R.tex('tile-'+q[0],128,128,ctx=>TW.Art.draw(ctx,q[0],64,64,112)) : R.label(q[0], { c: W, o: '#2a2033', w: 128, h: 128, fs: q[0].length > 1 ? 70 : 104 }), 1.34 * TS, 1.34 * TS); R.restore(); };
 const tile = (n, k, y0 = 0) => {
   const c = SG.SPACE[k].c; R.save(); R.move(n.x, n.y + y0, n.z); R.scl(TS, 1, TS); at('rcyls', 0, 0, 0, 1.13, .12, 1.13, '#fffaf0'); at('rcyls', 0, .04, 0, 1.0, .14, 1.0, c, GL); at('ring', 0, .186, 0, .92, 1, .92, R.mul(c, 1.3), N0); mark(k, .19); R.restore();
 };

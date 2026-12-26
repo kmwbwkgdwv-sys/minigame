@@ -1,5 +1,5 @@
-/* ref.js — 試合中に見る 📖(役・札の力・ルール)
- *  ・左の 📖 ボタンで 出したり しまったり できる。試合は 止まらない。前に開いていた種目は つぎも 開いて はじまる
+/* ref.js — 試合中に見る 本の(役・札の力・ルール)
+ *  ・左の 本の ボタンで 出したり しまったり できる。試合は 止まらない。前に開いていた種目は つぎも 開いて はじまる
  *  ・SEC[種目](g) が [{t:見出し, rows:[[名前, 説明, 絵, 番号]], c:並べ方}] を返す。種目に無いときは ルールの文だけを出す */
 (function () {
 'use strict';
@@ -38,7 +38,7 @@ const CUR = { poker: g => { const G = g.G, h = g.in ? G.h[g.me] : [], W = g.W; i
 const fill = (e, id, g, rules = true) => {
   const S = SEC[id] ? SEC[id](g) : [], hw = TW.HOW[id], nv = S.length > 3; e.innerHTML = ''; if (nv) { const n = document.createElement('nav'); S.forEach((q, i) => { const b = document.createElement('button'); b.textContent = q.t.replace(/（.*/, ''); b.onclick = () => { const h = e.querySelectorAll('h5')[i]; if (h) { A.play('tick'); e.scrollTop = h.offsetTop - n.offsetHeight - 4; } }; n.appendChild(b); }); e.appendChild(n); }
   for (const q of S) { if (q.t) { const h = document.createElement('h5'); h.textContent = q.t; e.appendChild(h); } const w = document.createElement('div'); w.className = 'rfs ' + (q.c || ''); for (const [n, d, pic, i] of q.rows) { const r = document.createElement('div'); r.className = 'rr'; if (i !== undefined) r.dataset.i = i; if (n) { const t = document.createElement('div'); t.innerHTML = '<b>' + n + '</b><p>' + d + '</p>'; r.appendChild(t); } if (pic) r.appendChild(pic); w.appendChild(r); } e.appendChild(w); }
-  if (rules && hw) { const w = document.createElement('div'); w.className = 'rfs ru'; w.innerHTML = (S.length ? '<h5>ルール</h5>' : '') + '<p class="wn">🏆 ' + hw.w[0] + '</p>' + hw.s.map(q => '<p><i>' + q[0] + '</i><span>' + q[1] + '</span></p>').join('') + (hw.tip && hw.tip[0] ? '<p><i>💡</i><span>' + hw.tip[0] + '</span></p>' : ''); e.appendChild(w); }
+  if (rules && hw) { const w = document.createElement('div'); w.className = 'rfs ru'; w.innerHTML = (S.length ? '<h5>ルール</h5>' : '') + '<p class="wn">勝利条件　' + hw.w[0] + '</p>' + hw.s.map((q,i) => '<p><i>' + (i+1) + '</i><span>' + q[1] + '</span></p>').join('') + (hw.tip && hw.tip[0] ? '<p><i>!</i><span>' + hw.tip[0] + '</span></p>' : ''); e.appendChild(w); }
 };
 TW.Ref = { fill, LAB };
 
@@ -46,7 +46,7 @@ TW.Ref = { fill, LAB };
 const mem = (id, v) => { try { if (v === undefined) return localStorage.getItem('tw_ref_' + id) === '1'; localStorage.setItem('tw_ref_' + id, v ? '1' : '0'); } catch (e) { /* */ } return false; };
 Object.assign(Table.prototype, {
   refInit() {
-    const id = this.def.id, l = LAB[id] || ['ルール', 'ルール'], b = document.createElement('button'), e = document.createElement('div'); b.className = 'c-bk'; b.innerHTML = '📖<small>' + l[0] + '</small>'; b.setAttribute('aria-label', l[1]); this.ui.querySelector('.c-soc').appendChild(b); e.className = 'c-ref rf-' + id; e.innerHTML = '<header><b>' + l[1] + '</b><button aria-label="しまう">✕</button></header><div class="bd"></div>'; this.ui.appendChild(e); this.uF = e; this.uFb = b; this.rfO = false; this.rfK = null; this.rfI = -2;
+    const id = this.def.id, l = LAB[id] || ['ルール', 'ルール'], b = document.createElement('button'), e = document.createElement('div'); b.className = 'c-bk'; b.innerHTML = TW.Art.icon('book') + '<small>' + l[0] + '</small>'; b.setAttribute('aria-label', l[1]); this.ui.querySelector('.c-soc').appendChild(b); e.className = 'c-ref rf-' + id; e.innerHTML = '<header><b>' + l[1] + '</b><button aria-label="しまう">✕</button></header><div class="bd"></div>'; this.ui.appendChild(e); this.uF = e; this.uFb = b; this.rfO = false; this.rfK = null; this.rfI = -2;
     b.onclick = () => { if (this.demo) return; A.unlock(); A.play('ui'); this.refT(!this.rfO); }; e.querySelector('header button').onclick = () => { A.play('ui'); this.refT(false); }; if (mem(id)) this.refT(true, 1); else b.classList.add('hey');
   },
   refT(on, first) { this.rfO = on; this.uF.classList.toggle('on', on); this.ui.classList.toggle('rfo', on); this.ui.classList.toggle('rfo-' + this.def.id, on); this.hd.wk = ''; this.uFb.classList.toggle('on', on); this.uFb.classList.remove('hey'); if (!first) mem(this.def.id, on); },

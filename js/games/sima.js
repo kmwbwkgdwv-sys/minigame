@@ -10,20 +10,20 @@
 const TW = window.TW, { U, FX, HUD: H, Audio: A, Input: I, Layout: L, Kit: K, R } = TW, IS = TW.Isle, WD = TW.Wide, cl = U.clamp, sm = U.smooth, TAU = U.TAU, PI = Math.PI, { fwd, STEP } = TW.Fps.K, EYE = 1.34, SPD = 6, HP = 100, ARM = 50, HY = 80;
 /* 銃の表(しくみは fps.js の WP と同じ)。bst=1回で 出る数 bg=つぎまでの間 pj=とんでいく玉 pv=速さ pg=おちる力 er=ばくはつの広さ wu=回りはじめるまで sl=持ったときの足の速さ qt=音が小さい v=CPUから見た よさ w=出やすさ */
 const WQ = [
-  { n: 'ミニコルク', e: '🔫', rt: .2, dmg: 17, hd: 1.6, mag: 12, rl: 1.1, pel: 1, sp: .024, sz: .01, mv: .012, kc: .012, fov: 44, bk: 2.6, r0: 16, r1: 44, mn: .45, s: 'cork', c: '#d8c3a4', v: 2, w: 2 },
-  { n: 'コルクライフル', e: '🔫', rt: .13, dmg: 14, hd: 1.6, mag: 28, rl: 1.5, pel: 1, sp: .02, sz: .0045, mv: .014, kc: .0075, fov: 36, bk: 2.6, r0: 28, r1: 64, mn: .6, s: 'cork', c: '#e8693e', v: 5, w: 3 },
-  { n: 'マメマシンガン', e: '🫘', rt: .075, dmg: 9, hd: 1.4, mag: 42, rl: 1.7, pel: 1, sp: .036, sz: .017, mv: .01, kc: .0046, fov: 43, bk: 2.6, r0: 14, r1: 38, mn: .45, s: 'mame', c: '#35c46a', v: 4.4, w: 3 },
-  { n: 'ポップコーンガン', e: '🍿', rt: .78, dmg: 12, hd: 1.3, mag: 6, rl: 1.9, pel: 9, sp: .075, sz: .055, mv: .008, kc: .04, fov: 44, bk: 2.7, r0: 8, r1: 22, mn: .2, s: 'corks', c: '#ffc21a', v: 3.8, w: 2.6 },
-  { n: 'ロングコルク', e: '🎯', rt: 1.25, dmg: 78, hd: 1.7, mag: 5, rl: 2.3, pel: 1, sp: .07, sz: 0, mv: .04, kc: .05, fov: 13, bk: .9, r0: 99, r1: 200, mn: 1, s: 'corkz', c: '#2f8bff', sc: 1, v: 4.2, w: 1.6 },
-  { n: 'さんれんコルク', e: '🔱', rt: .07, bst: 3, bg: .36, dmg: 17, hd: 1.6, mag: 27, rl: 1.6, pel: 1, sp: .018, sz: .004, mv: .012, kc: .008, fov: 30, bk: 2.4, r0: 34, r1: 74, mn: .7, s: 'cork', c: '#a05ad8', v: 4.8, w: 2 },
-  { n: '花火づつ', e: '🎆', rt: .9, dmg: 74, hd: 1, mag: 2, rl: 2.4, pel: 1, sp: .02, sz: .006, mv: .02, kc: .05, fov: 42, bk: 2.7, r0: 99, r1: 60, mn: 1, s: 'cannon', c: '#ff5a7a', pj: 1, pv: 34, pg: 9, er: 3.9, v: 4, w: 1.1 },
-  { n: '弓矢', e: '🏹', rt: .85, dmg: 52, hd: 1.9, mag: 6, rl: 1.5, pel: 1, sp: .03, sz: .002, mv: .03, kc: .02, fov: 26, bk: 2.2, r0: 50, r1: 110, mn: .8, s: 'yumi', c: '#c98a3a', qt: 1, v: 3.8, w: 1.5 },
-  { n: 'ガトリングまめ', e: '⚙️', rt: .05, dmg: 7.5, hd: 1.3, mag: 120, rl: 3, pel: 1, sp: .05, sz: .03, mv: .006, kc: .0026, fov: 46, bk: 2.9, r0: 18, r1: 46, mn: .4, s: 'mame', c: '#ff8a2a', wu: .4, sl: .8, v: 5, w: .9 },
-  { n: 'ダブルポップ', e: '💥', rt: .28, dmg: 11, hd: 1.2, mag: 2, rl: 1.5, pel: 13, sp: .1, sz: .08, mv: .006, kc: .06, fov: 48, bk: 2.8, r0: 5, r1: 16, mn: .12, s: 'corks', c: '#e5352d', v: 3.4, w: 1.4 }
+  { n: 'ミニコルク', e: '銃', rt: .2, dmg: 17, hd: 1.6, mag: 12, rl: 1.1, pel: 1, sp: .024, sz: .01, mv: .012, kc: .012, fov: 44, bk: 2.6, r0: 16, r1: 44, mn: .45, s: 'cork', c: '#d8c3a4', v: 2, w: 2 },
+  { n: 'コルクライフル', e: '銃', rt: .13, dmg: 14, hd: 1.6, mag: 28, rl: 1.5, pel: 1, sp: .02, sz: .0045, mv: .014, kc: .0075, fov: 36, bk: 2.6, r0: 28, r1: 64, mn: .6, s: 'cork', c: '#e8693e', v: 5, w: 3 },
+  { n: 'マメマシンガン', e: '連', rt: .075, dmg: 9, hd: 1.4, mag: 42, rl: 1.7, pel: 1, sp: .036, sz: .017, mv: .01, kc: .0046, fov: 43, bk: 2.6, r0: 14, r1: 38, mn: .45, s: 'mame', c: '#35c46a', v: 4.4, w: 3 },
+  { n: 'ポップコーンガン', e: '散', rt: .78, dmg: 12, hd: 1.3, mag: 6, rl: 1.9, pel: 9, sp: .075, sz: .055, mv: .008, kc: .04, fov: 44, bk: 2.7, r0: 8, r1: 22, mn: .2, s: 'corks', c: '#ffc21a', v: 3.8, w: 2.6 },
+  { n: 'ロングコルク', e: '狙', rt: 1.25, dmg: 78, hd: 1.7, mag: 5, rl: 2.3, pel: 1, sp: .07, sz: 0, mv: .04, kc: .05, fov: 13, bk: .9, r0: 99, r1: 200, mn: 1, s: 'corkz', c: '#2f8bff', sc: 1, v: 4.2, w: 1.6 },
+  { n: 'さんれんコルク', e: '三', rt: .07, bst: 3, bg: .36, dmg: 17, hd: 1.6, mag: 27, rl: 1.6, pel: 1, sp: .018, sz: .004, mv: .012, kc: .008, fov: 30, bk: 2.4, r0: 34, r1: 74, mn: .7, s: 'cork', c: '#a05ad8', v: 4.8, w: 2 },
+  { n: '花火づつ', e: '花', rt: .9, dmg: 74, hd: 1, mag: 2, rl: 2.4, pel: 1, sp: .02, sz: .006, mv: .02, kc: .05, fov: 42, bk: 2.7, r0: 99, r1: 60, mn: 1, s: 'cannon', c: '#ff5a7a', pj: 1, pv: 34, pg: 9, er: 3.9, v: 4, w: 1.1 },
+  { n: '弓矢', e: '弓', rt: .85, dmg: 52, hd: 1.9, mag: 6, rl: 1.5, pel: 1, sp: .03, sz: .002, mv: .03, kc: .02, fov: 26, bk: 2.2, r0: 50, r1: 110, mn: .8, s: 'yumi', c: '#c98a3a', qt: 1, v: 3.8, w: 1.5 },
+  { n: 'ガトリングまめ', e: '速', rt: .05, dmg: 7.5, hd: 1.3, mag: 120, rl: 3, pel: 1, sp: .05, sz: .03, mv: .006, kc: .0026, fov: 46, bk: 2.9, r0: 18, r1: 46, mn: .4, s: 'mame', c: '#ff8a2a', wu: .4, sl: .8, v: 5, w: .9 },
+  { n: 'ダブルポップ', e: '爆', rt: .28, dmg: 11, hd: 1.2, mag: 2, rl: 1.5, pel: 13, sp: .1, sz: .08, mv: .006, kc: .06, fov: 48, bk: 2.8, r0: 5, r1: 16, mn: .12, s: 'corks', c: '#e5352d', v: 3.4, w: 1.4 }
 ];
 const RM = [1, 1.17, 1.36], RN = ['', 'いい ', 'すごい '], RC = ['#f2ece0', '#4aa8ff', '#ffc21a'];
 /* 銃いがいの 落とし物。番号 40〜 */
-const IT = { 40: { n: 'おにぎり', e: '🍙', hp: 40 }, 41: { n: 'おべんとう', e: '🍱', hp: 100 }, 42: { n: 'かぶと', e: '🪖', ar: ARM } };
+const IT = { 40: { n: 'おにぎり', e: '飯', hp: 40 }, 41: { n: 'おべんとう', e: '弁', hp: 100 }, 42: { n: 'かぶと', e: '兜', ar: ARM } };
 const LC = v => String.fromCharCode(48 + v), NODR = 16;
 /* 安全な場所の きまり方 [つぎを知らせる, せまくなり始め, おわり, 半径, 外にいるときの 1秒のダメージ] */
 const ZT = [[13, 36, 66, 84, 2], [66, 86, 112, 54, 4], [112, 128, 152, 33, 6], [152, 166, 188, 18, 9], [188, 199, 216, 8, 13], [216, 223, 240, 0, 18]], ZQ = [[6, 16, 34, 46, 3], [34, 44, 62, 27, 6], [62, 71, 88, 14, 9], [88, 96, 111, 6, 13], [111, 117, 131, 0, 18]];
@@ -142,7 +142,7 @@ class Sima extends TW.Fps {
   }
   hon_kl([s, t, w, hd, pl]) {
     const a = this.P(t), me = this.me; if (!a) return; const near = Math.hypot(a.x - this.watchP()[0], a.z - this.watchP()[2]) < 90; if (near) { FX.smoke(a.x, a.y + .8, a.z, 7, '#ffffff'); FX.burst(a.x, a.y + 1, a.z, 16, { col: [this.col(t), '#ffe14a', '#ffffff'], sp: 5, k: 3, s: .26, life: .6 }); this.sfx(a, 'pop', 1); } a.dx = a.x; a.dz = a.z; a.dyy = a.y;
-    const big = t < 4 || (s >= 0 && s < 4) || this.live1().length < 6; if (big) H.log(s >= 0 ? this.nm(s) + ' ' + (w >= 0 ? WQ[w].e : '💥') + (hd ? '★' : '') + ' ' + this.nm(t) : (s === -1 ? '🌀 ' : '🔥 ') + this.nm(t), s >= 0 && s < 4 ? this.col(s) : this.col(t));
+    const big = t < 4 || (s >= 0 && s < 4) || this.live1().length < 6; if (big) H.log(s >= 0 ? this.nm(s) + ' ' + (w >= 0 ? WQ[w].e : '爆') + (hd ? '★' : '') + ' ' + this.nm(t) : (s === -1 ? '嵐 ' : '火 ') + this.nm(t), s >= 0 && s < 4 ? this.col(s) : this.col(t));
     if (t === me && this.isMe(t)) { this.kby = s; this.arcs = []; I.unzoom(); H.vib([60, 40, 90]); A.play('bad'); this.deadPl = pl; } if (s === me && s !== t && this.isMe(s)) { this.str = this.simT - this.strT < 8 ? this.str + 1 : 1; this.strT = this.simT; A.play('kil'); H.vib(40); this.got(this.str > 1 ? this.str + '連続！' : hd ? 'ヘッドショット！' : 'たおした！', this.nm(t), this.str > 1); }
   }
 

@@ -199,7 +199,7 @@
 .sg-tm .fc{justify-content:flex-start}.sg-tm .fc .cn{margin-left:auto}
 
 /* 1対1を見ている人 */
-#hud.spec::after{content:'👀 応援中';position:absolute;right:calc(var(--sr) + 1.2rem);bottom:calc(var(--sb) + 1.2rem);background:rgba(43,34,80,.8);color:#fff;font-weight:900;font-size:1.5rem;border-radius:1.4rem;padding:.5rem 1.4rem;pointer-events:none}
+#hud.spec::after{content:'応援中';position:absolute;right:calc(var(--sr) + 1.2rem);bottom:calc(var(--sb) + 1.2rem);background:rgba(43,34,80,.8);color:#fff;font-weight:900;font-size:1.5rem;border-radius:1.4rem;padding:.5rem 1.4rem;pointer-events:none}
 
 .port .sg-inf:not(.at){left:1rem;right:8.4rem;width:auto;max-width:none;transform:none;font-size:1.3rem}
 #stage.demo #sg .sg-msg.hint{bottom:6.4rem}#stage.demo #sg.ch .sg-msg.hint{display:none}

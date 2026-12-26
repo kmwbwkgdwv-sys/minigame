@@ -9,10 +9,10 @@ const TW = window.TW, { U, FX, HUD: H, Audio: A, Input: I, Layout: L, Kit: K } =
 const { STEP, CR } = TW.FpsWorld.K, cl = U.clamp;
 /* rt=撃つ間かく dmg=1発 hd=頭に当たったときの倍率 mag=弾の数 rl=リロード pel=いちどに出る数 sp/sz=ばらつき(ふつう/のぞいたとき) mv=走っているときに足す分 kc=はねあがり fov/bk=のぞいたときの画角と カメラの近さ r0〜r1=遠くで弱くなる mn=いちばん弱いとき */
 const WP = [
-  { n: 'コルクライフル', e: '🔫', rt: .13, dmg: 13, hd: 1.6, mag: 28, rl: 1.45, pel: 1, sp: .022, sz: .005, mv: .014, kc: .0075, fov: 38, bk: 2.6, r0: 16, r1: 34, mn: .6, s: 'cork', c: '#e8693e' },
-  { n: 'ポップコーンガン', e: '🍿', rt: .78, dmg: 11, hd: 1.3, mag: 6, rl: 1.9, pel: 9, sp: .082, sz: .058, mv: .008, kc: .04, fov: 44, bk: 2.7, r0: 6, r1: 17, mn: .2, s: 'corks', c: '#ffc21a' },
-  { n: 'ロングコルク', e: '🎯', rt: 1.2, dmg: 70, hd: 1.7, mag: 5, rl: 2.2, pel: 1, sp: .07, sz: 0, mv: .04, kc: .05, fov: 15, bk: .9, r0: 99, r1: 100, mn: 1, s: 'corkz', c: '#2f8bff', sc: 1 },
-  { n: 'マメマシンガン', e: '🫘', rt: .075, dmg: 8, hd: 1.4, mag: 42, rl: 1.7, pel: 1, sp: .042, sz: .02, mv: .01, kc: .0046, fov: 43, bk: 2.6, r0: 10, r1: 24, mn: .5, s: 'mame', c: '#35c46a' }
+  { n: 'コルクライフル', e: '銃', rt: .13, dmg: 13, hd: 1.6, mag: 28, rl: 1.45, pel: 1, sp: .022, sz: .005, mv: .014, kc: .0075, fov: 38, bk: 2.6, r0: 16, r1: 34, mn: .6, s: 'cork', c: '#e8693e' },
+  { n: 'ポップコーンガン', e: '散', rt: .78, dmg: 11, hd: 1.3, mag: 6, rl: 1.9, pel: 9, sp: .082, sz: .058, mv: .008, kc: .04, fov: 44, bk: 2.7, r0: 6, r1: 17, mn: .2, s: 'corks', c: '#ffc21a' },
+  { n: 'ロングコルク', e: '狙', rt: 1.2, dmg: 70, hd: 1.7, mag: 5, rl: 2.2, pel: 1, sp: .07, sz: 0, mv: .04, kc: .05, fov: 15, bk: .9, r0: 99, r1: 100, mn: 1, s: 'corkz', c: '#2f8bff', sc: 1 },
+  { n: 'マメマシンガン', e: '連', rt: .075, dmg: 8, hd: 1.4, mag: 42, rl: 1.7, pel: 1, sp: .042, sz: .02, mv: .01, kc: .0046, fov: 43, bk: 2.6, r0: 10, r1: 24, mn: .5, s: 'mame', c: '#35c46a' }
 ];
 const HP = 100, HEAL = 4.5, HEALV = 30, DEAD = 3, SAFE = 1.4, GUNT = 16, CRED = 6, SPD = 5.6, TM = [120, 180, 300], EYE = 1.34; /* EYE=弾の出る高さ。1.25m の物かげから 顔を出して撃てる */
 /* 向き → 前(x,y,z)。yw=0 は +z */
@@ -88,7 +88,7 @@ class Fps extends TW.Game {
   kill(t, s, w, hd) { const W = this.W; W.dt[t] = U.q(Math.max(.01, this.simT)); W.hp[t] = 0; W.kd[t]++; if (s >= 0 && !this.same(s, t)) this.add(s, 1); this.hemit('kl', s, t, w, hd ? 1 : 0); }
   hon_kl([s, t, w, hd]) {
     const a = this.A[t], me = this.me; if (!a) return; if (w >= 0) { FX.smoke(a.x, a.y + .8, a.z, 7, '#ffffff'); FX.burst(a.x, a.y + 1, a.z, 16, { col: [this.col(t), '#ffe14a', '#ffffff'], sp: 5, k: 3, s: .26, life: .6 }); this.sfx(a, 'pop', 1); } a.dx = a.x; a.dz = a.z; a.dyy = Math.max(0, a.y);
-    H.log((s >= 0 ? this.nm(s) + ' ' + (w >= 0 ? this.wt[w].e : '🕳️') + (hd ? '★' : '') + ' ' : '🕳️ ') + this.nm(t), s >= 0 ? this.col(s) : this.col(t));
+    H.log((s >= 0 ? this.nm(s) + ' ' + (w >= 0 ? this.wt[w].e : '落下') + (hd ? '★' : '') + ' ' : '落下 ') + this.nm(t), s >= 0 ? this.col(s) : this.col(t));
     if (t === me) { this.kby = s; this.arcs = []; I.unzoom(); H.vib([60, 40, 90]); A.play('bad'); } if (s === me && s !== t && this.isMe(s)) { this.str = this.simT - this.strT < 5 ? this.str + 1 : 1; this.strT = this.simT; A.play('kil'); H.vib(40); this.got(this.str > 1 ? this.str + '連続！' : hd ? 'ヘッドショット！' : 'たおした！', this.nm(t), this.str > 1); }
   }
 

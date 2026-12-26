@@ -87,7 +87,7 @@ class Shiro extends TW.Game {
     if (live && !this.lt && this.simT > this.dur - 15) { this.lt = 1; if (this.simT < this.dur - 13) { H.banner('のこり15秒！', 'good', 1100); A.play('gong'); } }
   }
   timeUp() { /* のこった石の ボーナス */ let b = this.slots[0]; for (const s of this.slots) { this.add(s, Math.round(this.left(s) / 4)); if (this.left(s) > this.left(b)) b = s; } this.finish(null, 'お城が いちばん のこった人: ' + this.nm(b) + '（石4つで +1点）'); }
-  scSub(s) { const n = Math.round(this.left(s) / NF * 100); return this.W.dn[s] ? 'くずれた' : '🏯' + n + '%'; }
+  scSub(s) { const n = Math.round(this.left(s) / NF * 100); return this.W.dn[s] ? 'くずれた' : '城 ' + n + '%'; }
 
   /* ---------- CPU ---------- */
   bot(a, b, h) {

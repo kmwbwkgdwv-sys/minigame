@@ -211,7 +211,7 @@ class Race extends TW.Game {
   scText(s) { const f = this.W.fn[s] || this.A[s].fn; return f ? f.toFixed(1) : Math.floor(this.prog(this.A[s]) * 100) + '%'; }
   hud() {
     const L = this.slots.slice().sort((p, q) => { const a = this.W.fn[p] || this.A[p].fn, b = this.W.fn[q] || this.A[q].fn; return a && b ? a - b : a ? -1 : b ? 1 : this.A[p].z - this.A[q].z; }); this.rk = L.concat([0, 1, 2, 3].filter(s => !L.includes(s)));
-    this.mk.forEach(e => { const s = +e.dataset.s, k = (this.prog(this.A[s]) * 100).toFixed(1); if (e._v !== k) { e._v = k; e.style.left = k + '%'; } const t = Mo.SP[this.who(s).sp].e; if (e._t !== t) { e._t = t; e.textContent = t; } const m = this.isMe(s); if (e._m !== m) { e._m = m; e.className = m ? 'me' : ''; } });
+    this.mk.forEach(e => { const s = +e.dataset.s, k = (this.prog(this.A[s]) * 100).toFixed(1); if (e._v !== k) { e._v = k; e.style.left = k + '%'; } const t = Mo.SP[this.who(s).sp].e; if (e._t !== t) { e._t = t; e.innerHTML = t; } const m = this.isMe(s); if (e._m !== m) { e._m = m; e.className = m ? 'me' : ''; } });
     const W = this.W; this.timerTxt = W.ov ? '' : W.ft ? 'あと' + Math.max(0, Math.ceil(W.ft + 20 - this.t)) : this.t < 0 ? '' : this.t.toFixed(0) + '秒'; if (W.ft && !this.bn) { this.bn = 1; if (!this.W.fn[this.me] && !this.slots.every(s => W.fn[s])) H.banner('あと20秒で しめきり！', 'bad sub', 1800); }
   }
 }

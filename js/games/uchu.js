@@ -170,7 +170,7 @@ class Uch extends TW.Game {
     if (!this.host && this.W.ph === 1) for (const n of this.nc) { if (n.tx === undefined) continue; const x = n.x, z = n.z; n.x = U.damp(n.x, n.tx, 10, h); n.z = U.damp(n.z, n.tz, 10, h); n.dir = U.angDamp(n.dir, n.td, 12, h); n.vx = (n.x - x) / h; n.vz = (n.z - z) / h; } if (this.W.ph !== 1 && !this.host) for (const n of this.nc) { n.vx = n.vz = 0; n.tx = undefined; }
     for (const n of this.nc) { const v = hy(n.vx, n.vz); n.mv = U.damp(n.mv, cl(v / 3.2, 0, 1), 12, h); n.run += Math.min(9, v) * h * 2.5; n.vdir = U.angDamp(n.vdir, n.dir, 14, h); } if (this.W.ph !== 1) for (const s of this.slots) if (!this.A[s].mine) { const a = this.A[s]; this.seat(a); } const T = Math.max(0, this.L.t - this.clock()); this.timerTxt = Math.floor(T / 60) + ':' + String(Math.floor(T % 60)).padStart(2, '0'); if (this.loc1) this.loc1(h);
   }
-  scText(s) { return this.W.ov ? this.W.sc[s] : bit(this.W.kn, s) ? '💤' : bit(this.W.ej, s) ? '🚀' : '・'; }
+  scText(s) { return this.W.ov ? this.W.sc[s] : bit(this.W.kn, s) ? '休み' : bit(this.W.ej, s) ? '追放' : '・'; }
   teamSc() { return this.W.ov ? super.teamSc() : [0, 0]; }
 }
 TW.UchuG = Uch;

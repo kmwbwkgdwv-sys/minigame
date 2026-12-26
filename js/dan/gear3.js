@@ -4,7 +4,7 @@
 const TW = window.TW, { U, R } = TW, DN = TW.Dan, LK = DN.LK, at = R.at, PI = Math.PI, N0 = { r: 0 }, S = Math.sin, C = Math.cos, W = '#ffffff', K = '#1c1730', GD = '#ffd23f', G1 = { g: 1, r: 0 }, M = { r: .5 };
 const put = (x, y, z, f, rx = 0, ry = 0, rz = 0) => { R.save(); R.move(x, y, z); if (ry) R.ry(ry); if (rx) R.rx(rx); if (rz) R.rz(rz); f(); R.restore(); };
 /* よろい・おまもりの しるし */
-Object.assign(DN.EM, { 60: '🎭', 65: '🎓', 68: '💯', 70: '💂', 73: '🎁', 77: '🦕', 78: '🥚', 80: '♨️', 83: '💰', 86: '😈', 87: '📖' });
+Object.assign(DN.EM, { 60: 'mask', 65: '学', 68: '満', 70: '衛', 73: 'gift', 77: 'dino', 78: '卵', 80: '湯', 83: 'purse', 86: 'oni', 87: 'book' });
 /* ---------- もちものの絵 ---------- */
 const stick = '<path d="M5 45.500L22 27" stroke="#8a5a34" stroke-width="4.800" stroke-linecap="round"/>';
 Object.assign(DN.SX, {

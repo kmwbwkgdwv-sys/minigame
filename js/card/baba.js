@@ -42,7 +42,7 @@ class Baba extends Table {
     if (W.ph === 'pick') { if (my) this.tell(this.hvC >= 0 ? 'もう一度タップで <b>決定</b>' : '<b>' + esc(this.nm(pr)) + '</b>の札を 1枚 タップ', 'my'); else if (bait) this.tell('<b>' + esc(this.nm(W.s)) + '</b> が あなたの札を ねらっている！'); else this.tell(esc(this.nm(W.s)) + ' が ' + esc(this.nm(pr)) + ' から引く'); } else if (W.ph === 'take') this.tell(W.d.t || ''); else this.tell('');
     this.btns(bait && h.length > 1 ? [{ k: 'mix', h: 'まぜる', c: 'tea' }] : [], () => { A.play('cmix'); this.send('mix', 0, 1); }); this.info(bait ? '<p class="dk">札をタップすると <b>ちょっと上げて さそえる</b></p>' : ''); this.round('のこり <b>' + this.left().length + '</b>人'); this.mePl('');
     /* 相手の指が どの札を ねらっているか */
-    const a = bait && this.A[W.s], k = a && this.W.o[W.s] === 'h' && a.px ? a.px[0] : bait ? this.cpuHv() : -1; if (this.fgK !== k) { this.fgK = k; this.uH.querySelectorAll('.fg').forEach(e => e.remove()); const e = k >= 0 && this.hd.el.get(h[k]); if (e) { const i = document.createElement('i'); i.className = 'fg'; i.textContent = '👇'; e.appendChild(i); A.play('tick'); } }
+    const a = bait && this.A[W.s], k = a && this.W.o[W.s] === 'h' && a.px ? a.px[0] : bait ? this.cpuHv() : -1; if (this.fgK !== k) { this.fgK = k; this.uH.querySelectorAll('.fg').forEach(e => e.remove()); const e = k >= 0 && this.hd.el.get(h[k]); if (e) { const i = document.createElement('i'); i.className = 'fg'; i.textContent = '▼'; e.appendChild(i); A.play('tick'); } }
   }
   /* CPUの指が 札の上を うろうろする */
   cpuHv() { const n = this.hs(this.me).length, k = Math.floor(this.el / .42); return this.el < .5 ? -1 : Math.floor(U.hash(this.W.pn * 7 + k, 3) * n); }

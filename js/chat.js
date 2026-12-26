@@ -1,4 +1,4 @@
-/* chat.js — チャット。パーティーのとき、💬 を押すと いつでも ことばを 送れる
+/* chat.js — チャット。パーティーのとき、チャット を押すと いつでも ことばを 送れる
  *  スマホ・タブレット: ゲームと 同じ ひらがなのキー   パソコン: 入力らんに 手打ち(T キーで 開く)
  *  送るのは net.js の N.chat。とどいた言葉は 名前つきで しばらく出て、キャラが 見えていれば ふきだしも 出す */
 (function () {
@@ -6,7 +6,7 @@
 const TW = window.TW, { U, Net: N, Audio: A, Layout: L, Input: I, Mo, HUD: H, Match: M } = TW, App = TW.App, esc = U.esc, MAX = 30, LIVE = 9000;
 const app = document.getElementById('app'), mk = (id, tag = 'div') => { const e = document.createElement(tag); e.id = id; app.appendChild(e); return e; };
 const C = TW.Chat = { on: false, hist: [], un: 0 }, log = mk('chLog'), btn = mk('chBtn', 'button'), box = mk('chat');
-btn.innerHTML = '💬<b>チャット</b><i></i>'; btn.setAttribute('aria-label', 'チャット'); btn.hidden = box.hidden = true;
+btn.innerHTML = TW.Art.icon('chat') + '<b>チャット</b><i></i>'; btn.setAttribute('aria-label', 'チャット'); btn.hidden = box.hidden = true;
 /* 打たなくても 1回で 送れる ことば */
 const QK = ['いいね！', 'ありがとう', 'すごい！', 'まって！', 'ごめんね', 'たすけて！', 'こっち！', 'がんばれ！', 'もう一回！', 'おつかれ！', 'くやしい', 'わらった'];
 /* 答えや ボタンが 左に あって、みんなの顔が いつも 見えているゲームでは、ふきだしだけ 出す */
@@ -29,7 +29,7 @@ const line = m => '<i>' + (Mo.SP[m.sp] || Mo.SP[0]).e + '</i><b>' + esc(m.nm) + 
 function hist() { const e = box.querySelector('.ch-h'); if (!e) return; e.innerHTML = C.hist.length ? C.hist.slice(-20).map(m => '<p style="--c:' + m.c + '"' + (m.k === N.slot ? ' class="me"' : '') + '>' + line(m) + '</p>').join('') : '<p class="no">まだ なにも ないよ</p>'; e.scrollTop = e.scrollHeight; }
 C.open = () => { if (C.on || !where()) return; C.on = true; C.un = 0; A.unlock(); A.play('ui'); build(); box.hidden = false; app.classList.add('chon'); badge(); };
 C.close = () => { if (!C.on) return; C.on = false; box.hidden = true; box.innerHTML = ''; kn = inp = null; app.classList.remove('chon'); };
-/* 💬 は ゲーム中と 結果では このボタン、ロビーと 説明では それぞれの画面の中([data-chat]) */
+/* チャット は ゲーム中と 結果では このボタン、ロビーと 説明では それぞれの画面の中([data-chat]) */
 const tog = () => { if (C.on) { A.play('back'); C.close(); } else C.open(); }; btn.onclick = tog; app.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-chat]'); if (b) tog(); });
 const badge = C.badge = () => { const t = C.un ? (C.un > 9 ? '9+' : C.un) : ''; for (const e of [btn, ...app.querySelectorAll('[data-chat]')]) { const i = e.querySelector('i'); if (i && i.textContent !== String(t)) i.textContent = t; } };
 /* とどいた(自分の分も ここへ来る) */

@@ -7,7 +7,7 @@
 const TW = window.TW, { U, R } = TW;
 const CD = TW.CD = {}, W = 192, H = 268, TAU = Math.PI * 2;
 CD.W = W; CD.H = H; CD.RATIO = H / W;
-const INK = '#2a2033', PAPER = '#fffdf6', EMO = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+const INK = '#2a2033', PAPER = '#fffdf6';
 const font = (px, w = 900) => w + ' ' + px + 'px ' + R.FONT;
 
 /* ---------- 部品 ---------- */
@@ -16,7 +16,7 @@ const base = (g, c = PAPER, edge = '#d8cdbb') => { g.clearRect(0, 0, W, H); rr(g
 const txt = (g, t, x, y, px, c, o, ow) => { g.font = font(px); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (o) { g.strokeStyle = o; g.lineWidth = ow || px * .2; g.strokeText(t, x, y); } g.fillStyle = c; g.fillText(t, x, y); };
 /* 幅におさまるように よこを縮める */
 const fit = (g, t, x, y, px, c, mw, o) => { g.save(); g.font = font(px); const w = g.measureText(t).width; g.translate(x, y); if (w > mw) g.scale(mw / w, 1); txt(g, t, 0, 0, px, c, o); g.restore(); };
-const emo = (g, e, x, y, px) => { g.font = px + 'px ' + EMO; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(e, x, y); };
+const drawIcon = TW.Art.draw;
 const dot = (g, x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = c; g.fill(); };
 const poly = (g, P, c) => { g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); if (c) { g.fillStyle = c; g.fill(); } };
 const at = (g, x, y, s, f, rot = 0) => { g.save(); g.translate(x, y); if (rot) g.rotate(rot); g.scale(s, s); f(); g.restore(); };
@@ -30,16 +30,16 @@ const SUIT = {
 };
 const suit = CD.suit = (g, k, x, y, s, c) => { g.fillStyle = c; at(g, x, y, s, () => SUIT[k](g)); };
 const RANK = CD.RANK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], SC = ['#2a2440', '#d8232f', '#d8232f', '#2a2440'];
-const FACE = { 10: '🦊', 11: '🐱', 12: '🐻' };
+const FACE = { 10: 'fox', 11: 'cat', 12: 'bear' };
 
 /* ---------- トランプ ---------- */
 const drawT = (g, id) => {
   if (id >= 52) { /* ジョーカー */
     base(g, '#fffdf6'); g.save(); rr(g, 10, 10, W - 20, H - 20, 12); g.clip(); const c = id === 52 ? ['#7a3fc4', '#ffc21a'] : ['#2f8f8b', '#ff6f61']; for (let i = -4; i < 9; i++) poly(g, [[i * 44, 0], [i * 44 + 22, 0], [i * 44 - 90, H], [i * 44 - 112, H]], i % 2 ? c[0] + '22' : c[1] + '33'); g.restore();
-    [...'JOKER'].forEach((q, i) => txt(g, q, 28, 34 + i * 29, 30, id === 52 ? '#7a3fc4' : '#e5352d')); dot(g, 112, 138, 58, id === 52 ? '#7a3fc4' : '#e5352d'); emo(g, '👹', 112, 142, 84); poly(g, [[62, 96], [86, 44], [112, 84], [138, 44], [162, 96]], '#ffc21a'); for (const [x, y] of [[86, 42], [138, 42], [112, 80]]) dot(g, x, y, 9, '#e5352d'); fit(g, 'ジョーカー', 112, 236, 26, INK, 140); return;
+    [...'JOKER'].forEach((q, i) => txt(g, q, 28, 34 + i * 29, 30, id === 52 ? '#7a3fc4' : '#e5352d')); dot(g, 112, 138, 58, id === 52 ? '#7a3fc4' : '#e5352d'); drawIcon(g, 'oni', 112, 142, 84); poly(g, [[62, 96], [86, 44], [112, 84], [138, 44], [162, 96]], '#ffc21a'); for (const [x, y] of [[86, 42], [138, 42], [112, 80]]) dot(g, x, y, 9, '#e5352d'); fit(g, 'ジョーカー', 112, 236, 26, INK, 140); return;
   }
   const s = id / 13 | 0, r = id % 13, c = SC[s]; base(g); fit(g, RANK[r], 37, 42, r === 9 ? 60 : 66, c, 60); suit(g, s, 37, 98, 44, c);
-  if (FACE[r]) { rr(g, 68, 26, 108, 216, 10); g.fillStyle = s === 1 || s === 2 ? '#ffe9e2' : '#e8e6f6'; g.fill(); g.lineWidth = 3; g.strokeStyle = c; g.stroke(); g.save(); rr(g, 68, 26, 108, 216, 10); g.clip(); for (let i = 0; i < 6; i++) { g.fillStyle = c + '18'; g.fillRect(68, 26 + i * 40, 108, 20); } g.restore(); suit(g, s, 122, 196, 66, c); dot(g, 122, 112, 46, '#ffffff'); emo(g, FACE[r], 122, 116, 74); if (r > 10) { poly(g, [[92, 74], [96, 44], [110, 60], [122, 38], [134, 60], [148, 44], [152, 74]], '#ffc21a'); dot(g, 122, 38, 5, '#e5352d'); } }
+  if (FACE[r]) { rr(g, 68, 26, 108, 216, 10); g.fillStyle = s === 1 || s === 2 ? '#ffe9e2' : '#e8e6f6'; g.fill(); g.lineWidth = 3; g.strokeStyle = c; g.stroke(); g.save(); rr(g, 68, 26, 108, 216, 10); g.clip(); for (let i = 0; i < 6; i++) { g.fillStyle = c + '18'; g.fillRect(68, 26 + i * 40, 108, 20); } g.restore(); suit(g, s, 122, 196, 66, c); dot(g, 122, 112, 46, '#ffffff'); drawIcon(g, FACE[r], 122, 116, 74); if (r > 10) { poly(g, [[92, 74], [96, 44], [110, 60], [122, 38], [134, 60], [148, 44], [152, 74]], '#ffc21a'); dot(g, 122, 38, 5, '#e5352d'); } }
   else if (!r) { g.strokeStyle = c + '55'; g.lineWidth = 4; g.beginPath(); g.arc(116, 150, 66, 0, TAU); g.stroke(); suit(g, s, 116, 152, 104, c); }
   else { suit(g, s, 122, 160, 92, c); g.globalAlpha = .16; g.fillStyle = c; g.globalAlpha = 1; }
   g.save(); g.translate(W - 26, H - 26); g.rotate(Math.PI); if (!FACE[r]) fit(g, RANK[r], 0, 0, 34, c, 34); g.restore();
@@ -56,13 +56,13 @@ const MOT = [
 const mot = CD.mot = (g, k, x, y, s, c, rot = 0) => { g.fillStyle = c; at(g, x, y, s, () => MOT[k](g), rot); };
 const wheel = (g, x, y, r) => { for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, i * TAU / 4 - Math.PI / 2, (i + 1) * TAU / 4 - Math.PI / 2); g.closePath(); g.fillStyle = SEA[i].c; g.fill(); const a = (i + .5) * TAU / 4 - Math.PI / 2; mot(g, i, x + Math.cos(a) * r * .56, y + Math.sin(a) * r * .56, r * .5, '#ffffff'); } g.lineWidth = 6; g.strokeStyle = '#ffffff'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
 const arrows = (g, x, y, s, c) => at(g, x, y, s, () => { g.strokeStyle = c; g.lineWidth = .15; g.lineCap = 'butt'; for (const k of [0, 1]) { g.save(); g.rotate(k * Math.PI); g.beginPath(); g.arc(0, 0, .34, -2.7, -.35); g.stroke(); poly(g, [[.2, -.2], [.5, -.24], [.38, .06]], c); g.restore(); } });
-const ACT = { s: ['おやすみ', '💤'], r: ['ぎゃく回り', ''], d: ['＋2', ''] };
+const ACT = { s: ['おやすみ', 'moon'], r: ['ぎゃく回り', ''], d: ['＋2', ''] };
 const drawS = (g, k) => {
   if (k === 'w' || k === 'f') { base(g, '#33284f', '#191230'); g.save(); rr(g, 9, 9, W - 18, H - 18, 12); g.lineWidth = 5; g.strokeStyle = '#ffc21a'; g.stroke(); g.restore(); wheel(g, W / 2, k === 'f' ? 118 : 128, 66); if (k === 'f') { txt(g, '＋4', W / 2, 212, 62, '#ffffff', INK, 12); txt(g, '＋4', 38, 40, 32, '#ffffff', INK, 7); } else { fit(g, '季節がえ', W / 2, 224, 34, '#ffffff', 160); at(g, 36, 38, 1, () => wheel(g, 0, 0, 20)); } return; }
   const s = +k[0], v = k.slice(1), q = SEA[s]; base(g, q.c, q.d); g.save(); rr(g, 4, 4, W - 8, H - 8, 14); g.clip(); g.globalAlpha = s === 1 ? .28 : .2; mot(g, s, 160, 226, 150, '#ffffff', .3); mot(g, s, 20, 130, 80, '#ffffff', -.4); g.restore();
   rr(g, 46, 62, 122, 138, 26); g.fillStyle = '#ffffff'; g.fill(); const num = v >= '0' && v <= '9';
   if (num) { txt(g, v, 107, 134, 108, q.d); if (v === '6' || v === '9') { g.fillStyle = q.d; g.fillRect(82, 184, 50, 6); } txt(g, v, 32, 40, 54, '#ffffff', q.d, 10); }
-  else if (v === 's') { emo(g, '💤', 107, 122, 84); fit(g, 'おやすみ', 107, 180, 24, q.d, 112); emo(g, '💤', 32, 38, 40); }
+  else if (v === 's') { drawIcon(g, 'moon', 107, 122, 84); fit(g, 'おやすみ', 107, 180, 24, q.d, 112); drawIcon(g, 'moon', 32, 38, 40); }
   else if (v === 'r') { arrows(g, 107, 118, 104, q.d); fit(g, 'ぎゃく回り', 107, 180, 24, q.d, 112); arrows(g, 32, 38, 50, '#ffffff'); }
   else { txt(g, '＋2', 104, 124, 80, q.d); fit(g, '2まい引く', 107, 180, 24, q.d, 112); txt(g, '＋2', 36, 40, 38, '#ffffff', q.d, 8); }
   mot(g, s, 160, 34, 38, '#ffffff'); txt(g, q.n, 34, 234, 44, '#ffffff', q.d, 9); mot(g, s, 150, 232, 40, '#ffffff');
@@ -83,7 +83,7 @@ const TEN = CD.TEN = [null,
 ];
 /* 役の絵。中心 (0,0)、だいたい ±60 */
 const PIC = {
-  1: g => { dot(g, -44, -8, 17, '#a86a2a'); dot(g, 44, -8, 17, '#a86a2a'); dot(g, -44, -8, 9, '#f3c99a'); dot(g, 44, -8, 9, '#f3c99a'); dot(g, 0, -6, 44, '#a86a2a'); g.fillStyle = '#f6d3a8'; g.beginPath(); g.ellipse(-14, -8, 18, 20, 0, 0, TAU); g.ellipse(14, -8, 18, 20, 0, 0, TAU); g.ellipse(0, 16, 28, 19, 0, 0, TAU); g.fill(); dot(g, -13, -8, 6, INK); dot(g, 13, -8, 6, INK); dot(g, -11, -11, 2, '#fff'); dot(g, 15, -11, 2, '#fff'); g.fillStyle = '#d8232f'; g.beginPath(); g.arc(0, 16, 15, .1, Math.PI - .1); g.fill(); g.fillStyle = '#ff8fa0'; g.beginPath(); g.ellipse(5, 27, 7, 10, .2, 0, TAU); g.fill(); emo(g, '🍌', 48, 40, 36); },
+  1: g => { dot(g, -44, -8, 17, '#a86a2a'); dot(g, 44, -8, 17, '#a86a2a'); dot(g, -44, -8, 9, '#f3c99a'); dot(g, 44, -8, 9, '#f3c99a'); dot(g, 0, -6, 44, '#a86a2a'); g.fillStyle = '#f6d3a8'; g.beginPath(); g.ellipse(-14, -8, 18, 20, 0, 0, TAU); g.ellipse(14, -8, 18, 20, 0, 0, TAU); g.ellipse(0, 16, 28, 19, 0, 0, TAU); g.fill(); dot(g, -13, -8, 6, INK); dot(g, 13, -8, 6, INK); dot(g, -11, -11, 2, '#fff'); dot(g, 15, -11, 2, '#fff'); g.fillStyle = '#d8232f'; g.beginPath(); g.arc(0, 16, 15, .1, Math.PI - .1); g.fill(); g.fillStyle = '#ff8fa0'; g.beginPath(); g.ellipse(5, 27, 7, 10, .2, 0, TAU); g.fill(); drawIcon(g, 'banana', 48, 40, 36); },
   2: g => { poly(g, [[-4, 6], [66, -58], [76, 30]], 'rgba(255,214,70,.55)'); dot(g, -16, 0, 34, '#ffd9b0'); poly(g, [[-56, -14], [-46, -46], [14, -46], [24, -14]], '#3f63b8'); g.fillStyle = '#2a4488'; g.fillRect(-60, -18, 88, 10); dot(g, -16, -32, 8, '#ffc21a'); dot(g, -26, 0, 5, INK); dot(g, -4, 0, 5, INK); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.moveTo(-28, 18); g.lineTo(-4, 16); g.stroke(); poly(g, [[-52, 60], [-44, 34], [12, 34], [20, 60]], '#3f63b8'); g.save(); g.translate(20, 14); g.rotate(-.35); rr(g, -8, -10, 34, 20, 5); g.fillStyle = '#4a4458'; g.fill(); g.fillStyle = '#ffe27a'; g.fillRect(24, -13, 9, 26); g.restore(); },
   3: g => { poly(g, [[-54, 60], [-40, -6], [0, -60], [40, -6], [54, 60]], '#6b3bb0'); dot(g, 0, -10, 25, '#ffd9b0'); g.fillStyle = '#6b3bb0'; g.beginPath(); g.arc(0, -14, 28, Math.PI, TAU); g.fill(); dot(g, 0, -34, 7, '#ffc21a'); g.strokeStyle = INK; g.lineWidth = 4; g.beginPath(); g.arc(-10, -6, 6, .2, Math.PI - .2); g.stroke(); g.beginPath(); g.arc(10, -6, 6, .2, Math.PI - .2); g.stroke(); dot(g, 0, 36, 26, '#a9e4ff'); dot(g, -8, 28, 9, '#ffffff'); poly(g, [[-20, 64], [-14, 56], [14, 56], [20, 64]], '#ffc21a'); },
   4: g => { rr(g, -34, -36, 68, 92, 12); g.fillStyle = '#e5455f'; g.fill(); g.strokeStyle = '#ffc21a'; g.lineWidth = 5; g.stroke(); rr(g, -17, -12, 34, 56, 5); g.fillStyle = '#fff7e2'; g.fill(); txt(g, '守', 0, 16, 32, '#d8232f'); g.strokeStyle = '#ffc21a'; g.lineWidth = 6; g.beginPath(); g.arc(0, -46, 12, 0, TAU); g.stroke(); dot(g, -22, -30, 8, '#ffc21a'); dot(g, 22, -30, 8, '#ffc21a'); for (const [x, y, s] of [[-52, -20, 12], [54, 6, 14], [-50, 40, 10], [44, -48, 10]]) poly(g, [[x, y - s], [x + s * .3, y - s * .3], [x + s, y], [x + s * .3, y + s * .3], [x, y + s], [x - s * .3, y + s * .3], [x - s, y], [x - s * .3, y - s * .3]], '#ff9fb0'); },
@@ -127,18 +127,18 @@ const drawZ = (g, k) => {
   const v = +k, c = pl[v - 1] || '#e2452d'; base(g, '#241c4c', '#120c2c'); g.save(); rr(g, 3, 3, W - 6, H - 6, 15); g.clip(); for (let i = 0; i < 26; i++) dot(g, (i * 71 + v * 13) % W, (i * 113 + v * 29) % H, 1 + i % 3 * .7, 'rgba(255,255,255,.65)'); g.restore(); dot(g, 106, 146, 62, c); g.save(); g.beginPath(); g.arc(106, 146, 62, 0, TAU); g.clip(); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(40, 108, 140, 14); g.fillRect(40, 160, 140, 20); g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.arc(136, 168, 62, 0, TAU); g.arc(106, 146, 90, 0, TAU, true); g.fill(); g.restore(); if (v % 2) { g.strokeStyle = '#ffe9b0'; g.lineWidth = 7; g.beginPath(); g.ellipse(106, 146, 84, 20, -.3, -.25, Math.PI + .25); g.stroke(); } txt(g, String(v), 106, 148, 88, '#ffffff', INK, 13); txt(g, String(v), 34, 40, 54, '#ffffff', c, 10);
 };
 /* ---------- うそつき茶屋 ---------- */
-const TEA = CD.TEA = { 0: { n: 'だんご', e: '🍡', c: '#d9487a', l: '#ffe3ec' }, 1: { n: 'おちゃ', e: '🍵', c: '#2f8f4a', l: '#ddf3df' }, 2: { n: 'おにぎり', e: '🍙', c: '#2f5fa8', l: '#dde9fb' }, w: { n: 'なんでも', c: '#c98a12' }, o: { n: 'おに', c: '#b3202a' } };
+const TEA = CD.TEA = { 0: { n: 'だんご', e: 'dango', c: '#d9487a', l: '#ffe3ec' }, 1: { n: 'おちゃ', e: 'tea', c: '#2f8f4a', l: '#ddf3df' }, 2: { n: 'おにぎり', e: 'rice', c: '#2f5fa8', l: '#dde9fb' }, w: { n: 'なんでも', c: '#c98a12' }, o: { n: 'おに', c: '#b3202a' } };
 const drawU = (g, k) => {
   const q = TEA[k[0]]; if (k[0] === 'w') { base(g, '#fff3c4', '#c98a12'); g.save(); rr(g, 3, 3, W - 6, H - 6, 15); g.clip(); for (let i = 0; i < 16; i++) { g.save(); g.translate(W / 2, 122); g.rotate(i * TAU / 16); poly(g, [[-8, 0], [8, 0], [26, 220], [-26, 220]], i % 2 ? 'rgba(255,194,26,.4)' : 'rgba(0,0,0,0)'); g.restore(); } g.restore(); dot(g, W / 2, 122, 62, '#e09a12'); dot(g, W / 2, 122, 54, '#ffd23f'); txt(g, '福', W / 2, 124, 72, '#b3202a'); fit(g, 'なんでも', W / 2, 232, 36, '#b3202a', 160); txt(g, '福', 30, 34, 36, '#b3202a'); return; }
-  if (k[0] === 'o') { base(g, '#2a1830', '#120a18'); g.save(); rr(g, 3, 3, W - 6, H - 6, 15); g.clip(); for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(W / 2, 290, 60 + i * 34, 0, TAU); g.lineWidth = 12; g.strokeStyle = 'rgba(229,53,45,.28)'; g.stroke(); } g.restore(); emo(g, '👹', W / 2, 126, 118); fit(g, 'おに', W / 2, 234, 44, '#ff8a7a', 150); emo(g, '👹', 30, 34, 38); if (k[1]) emo(g, TEA[k[1]].e, 158, 34, 34); return; }
-  base(g, q.l, q.c); rr(g, 12, 12, W - 24, H - 24, 10); g.lineWidth = 3; g.strokeStyle = q.c + '66'; g.stroke(); dot(g, W / 2, 124, 66, '#ffffff'); emo(g, q.e, W / 2, 130, 92); fit(g, q.n, W / 2, 230, 36, q.c, 150); emo(g, q.e, 34, 38, 40);
+  if (k[0] === 'o') { base(g, '#2a1830', '#120a18'); g.save(); rr(g, 3, 3, W - 6, H - 6, 15); g.clip(); for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(W / 2, 290, 60 + i * 34, 0, TAU); g.lineWidth = 12; g.strokeStyle = 'rgba(229,53,45,.28)'; g.stroke(); } g.restore(); drawIcon(g, 'oni', W / 2, 126, 118); fit(g, 'おに', W / 2, 234, 44, '#ff8a7a', 150); drawIcon(g, 'oni', 30, 34, 38); if (k[1]) drawIcon(g, TEA[k[1]].e, 158, 34, 34); return; }
+  base(g, q.l, q.c); rr(g, 12, 12, W - 24, H - 24, 10); g.lineWidth = 3; g.strokeStyle = q.c + '66'; g.stroke(); dot(g, W / 2, 124, 66, '#ffffff'); drawIcon(g, q.e, W / 2, 130, 92); fit(g, q.n, W / 2, 230, 36, q.c, 150); drawIcon(g, q.e, 34, 38, 40);
 };
 /* ---------- くだもの ---------- */
-const FRU = CD.FRU = [['🍓', 'いちご'], ['🍌', 'バナナ'], ['🍇', 'ぶどう'], ['🍊', 'みかん']], FP = [null, [[96, 134]], [[96, 78], [96, 190]], [[96, 68], [96, 134], [96, 200]], [[56, 76], [136, 76], [56, 192], [136, 192]], [[54, 70], [138, 70], [96, 134], [54, 198], [138, 198]]];
-const drawF = (g, k) => { const n = +k[1]; base(g, '#ffffff', '#cfe3c4'); FP[n].forEach(p => emo(g, FRU[+k[0]][0], p[0], p[1], n === 1 ? 108 : n < 4 ? 72 : 66)); };
+const FRU = CD.FRU = [['berry', 'いちご'], ['banana', 'バナナ'], ['grape', 'ぶどう'], ['orange', 'みかん']], FP = [null, [[96, 134]], [[96, 78], [96, 190]], [[96, 68], [96, 134], [96, 200]], [[56, 76], [136, 76], [56, 192], [136, 192]], [[54, 70], [138, 70], [96, 134], [54, 198], [138, 198]]];
+const drawF = (g, k) => { const n = +k[1]; base(g, '#ffffff', '#cfe3c4'); FP[n].forEach(p => drawIcon(g, FRU[+k[0]][0], p[0], p[1], n === 1 ? 108 : n < 4 ? 67 : 63)); };
 /* ---------- 絵あわせ ---------- */
-const MEM = CD.MEM = ['🎆', '🏮', '🎐', '🍧', '🍡', '🍭', '🎭', '🥁', '🎏', '🍢', '🌽', '🍎', '🐟', '🐙', '🎈', '🍉', '🍩', '🌻', '⚽', '🚀'], MC = ['#ffe0d6', '#dff1ff', '#fff0c2', '#e2f6dc', '#efe2ff'];
-const drawM = (g, k) => { const i = +k; base(g); rr(g, 14, 14, W - 28, H - 28, 12); g.fillStyle = MC[i % 5]; g.fill(); emo(g, MEM[i], W / 2, H / 2 + 6, 124); };
+const MEM = CD.MEM = ['fire', 'lamp0', 'chime', 'ice', 'dango', 'candy', 'mask', 'drum', 'koi', 'oden', 'corn', 'apple', 'fish', 'octo', 'balloon', 'melon', 'donut', 'flower', 'ball', 'rocket'], MC = ['#ffe0d6', '#dff1ff', '#fff0c2', '#e2f6dc', '#efe2ff'];
+const drawM = (g, k) => { const i = +k; base(g); rr(g, 14, 14, W - 28, H - 28, 12); g.fillStyle = MC[i % 5]; g.fill(); drawIcon(g, MEM[i], W / 2, H / 2 + 6, 124); };
 /* ---------- うら ---------- */
 const BK = [['#b5222b', '#d9484a', '#ffc21a'], ['#2b3a86', '#4457b4', '#ffc21a'], ['#4a2f86', '#6b4ab4', '#9ff05a'], ['#1c6a62', '#2f8d83', '#ffe08a'], ['#33284f', '#4d3f74', '#ff9a4a']];
 const drawB = (g, k) => {

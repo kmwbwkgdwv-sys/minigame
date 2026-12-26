@@ -184,7 +184,7 @@
 .c-dt{position:absolute;left:-2.2rem;top:-3.4rem;font-size:4.4rem;line-height:1;font-style:normal;pointer-events:none;z-index:7;filter:drop-shadow(0 .4rem .4rem rgba(0,0,0,.35))}
 .c-tag.look{outline:.25rem solid #fff;outline-offset:.1rem}
 
-/* 📖 試合中に見る 役・札・ルール */
+/* 試合中に見る 役・札・ルール */
 .c-soc .c-bk{font-size:1.75rem;line-height:1;padding:.25rem 0 0;align-content:center;gap:.15rem;color:#fff;font-family:var(--disp)}
 .c-soc .c-bk small{font-size:1rem;font-weight:900;line-height:1}
 .c-soc .c-bk.on{background:var(--yama);color:var(--sumi)}

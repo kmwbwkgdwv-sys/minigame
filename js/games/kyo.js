@@ -76,8 +76,8 @@ class Kyo extends HD {
   /* ---- 画面 ---- */
   packH(a) { return [a.gb > 0 ? 1 : 0]; } unpackH() {}
   threat(F) { return this.onis().map(s => this.A[s]); }
-  role(a) { return this.oni(a.s) ? ['🖐️ 巨人', 'on'] : this.W.ct[a.s] ? ['虫かごの中', 'ot'] : ['🍪 こびと', 'hi']; }
-  scSub(s) { return this.over ? '' : this.oni(s) ? '巨人' : this.W.ct[s] ? '虫かご' : [...this.W.bg[s]].map(c => ['🍪', '🍬', '🍰'][+c]).join('') || 'こびと'; }
+  role(a) { return this.oni(a.s) ? ['巨人', 'on'] : this.W.ct[a.s] ? ['虫かごの中', 'ot'] : ['こびと', 'hi']; }
+  scSub(s) { return this.over ? '' : this.oni(s) ? '巨人' : this.W.ct[s] ? '虫かご' : [...this.W.bg[s]].map(c => TW.Art.icon(['cookie', 'candy', 'cake'][+c])).join('') || 'こびと'; }
   acts(F, oni) { return oni ? ['つかむ', 'じしん', null, 0, F.cd2] : ['ダッシュ', F.cr ? '立つ' : 'しゃがむ', 'ジャンプ', F.dc, 0]; }
   say(F, oni, p, rm) { const W = this.W; if (p === 2) return ''; if (oni) return p === 0 ? 'あと ' + Math.ceil(rm) + '秒で 動けるよ' : 'こびとを 「つかむ」で つかまえよう。家具の下は むり！'; if (W.ct[F.s]) return 'あと ' + Math.ceil(Math.max(0, CAGE - (this.simT - W.ct[F.s]))) + '秒で 出られる'; const n = W.bg[F.s].length; if (n >= MB) return 'もう もてない！ 黄色い穴へ はこぼう'; if (n) return '黄色い穴へ はこぶと 点になる'; return 'おかしを ひろって 黄色い穴へ はこぼう'; }
   dots1(P, F) { super.dots1(P, F); const oni = this.oni(F.s); for (const h of this.HO) P.push([h[0], h[1], '#ffd23f', 3]); for (const q of this.W.sw) if (!q[4]) P.push([q[0], q[2], q[3] === 2 ? '#ff8fc0' : '#ffe9b0', 0]); for (const s of this.onis()) if (s !== F.s) P.push([this.A[s].x, this.A[s].z, '#ff4d3a', 2]); void oni; }

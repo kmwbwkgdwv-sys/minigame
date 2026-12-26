@@ -58,7 +58,7 @@ class Homer extends TW.Game {
   /* 打った球の場所 u=0〜1 */
   fly(b, u) { const r = b.m / M1 * (b.k === 0 ? Math.pow(u, .8) : Math.pow(u, .92)), y = b.k === 0 && b.m < 80 ? .3 + Math.abs(Math.sin(u * PI * 3)) * b.h * .5 * (1 - u) : 1 + 4 * b.h * u * (1 - u) * (1 + (1 - u) * .15) - u * .7; return [b.x + Math.sin(b.ph) * r, Math.max(.2, y), -Math.cos(b.ph) * r]; }
   timeUp() { let b = this.slots[0]; for (const s of this.slots) { this.W.sc[s] = this.A[s].kp; if (this.A[s].best > this.A[b].best) b = s; } this.finish(null, this.A[b].best ? 'いちばん 飛ばした人: ' + this.nm(b) + ' ' + this.A[b].best + 'm' : ''); }
-  scSub(s) { const a = this.A[s]; return '⚾' + a.hr + '本'; }
+  scSub(s) { const a = this.A[s]; return '' + a.hr + '本'; }
 
   /* ---------- CPU ---------- */
   bot(a, b, h) {

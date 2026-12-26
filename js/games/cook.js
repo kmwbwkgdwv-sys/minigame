@@ -5,7 +5,7 @@
 'use strict';
 const TW = window.TW, { U, R, Mo, FX, HUD: H, Audio: A, Input: I, Kit: K } = TW;
 const CS = 1.28, COOK = 4, BURN = 7, PAT = 34;
-const ING = { k: 1, t: 2, c: 3, m: 4, s: 5 }, IN = ['', 'こな', 'たこ', 'キャベツ', 'めん', 'ソーセージ'], IE = ['', '🌾', '🐙', '🥬', '🍜', '🥓'], IC = ['', '#f4ead2', '#ff6a5a', '#8fd06a', '#ffd76a', '#d8693f'];
+const ING = { k: 1, t: 2, c: 3, m: 4, s: 5 }, IN = ['', 'こな', 'たこ', 'キャベツ', 'めん', 'ソーセージ'], IE = ['', TW.Art.icon('grain'), TW.Art.icon('octo'), TW.Art.icon('veg'), TW.Art.icon('noodles'), TW.Art.icon('sausage')], IC = ['', '#f4ead2', '#ff6a5a', '#8fd06a', '#ffd76a', '#d8693f'];
 /* 料理: [名前, 材料, 材料] 番号は 11〜 */
 const DI = [['たこ焼き', 1, 2], ['お好み焼き', 1, 3], ['焼きそば', 4, 3], ['アメリカンドッグ', 1, 5], ['海せん焼きそば', 4, 2]], dish = (a, b) => { for (let i = 0; i < DI.length; i++) if ((DI[i][1] === a && DI[i][2] === b) || (DI[i][1] === b && DI[i][2] === a)) return 11 + i; return 0; };
 const MAPS = [

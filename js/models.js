@@ -5,27 +5,27 @@ const TW = window.TW, U = TW.U, R = TW.R;
 const Mo = TW.Mo = {};
 const at = R.at;
 const SP = Mo.SP = [
-  { n: 'ねこ', e: '🐱', fur: '#ffc078', f2: '#fff0dc', in: '#ff9fae' },
-  { n: 'うさぎ', e: '🐰', fur: '#fff3ec', f2: '#ffffff', in: '#ffb1c4' },
-  { n: 'くま', e: '🐻', fur: '#b87c4e', f2: '#ecc79c', in: '#e2a878' },
-  { n: 'かえる', e: '🐸', fur: '#79cf5c', f2: '#dff5b8', in: '#4ea83a' },
-  { n: 'ひよこ', e: '🐤', fur: '#ffe05a', f2: '#fff6c4', in: '#ff9b2e' },
-  { n: 'ペンギン', e: '🐧', fur: '#41598f', f2: '#ffffff', in: '#ffad33' },
-  { n: 'きつね', e: '🦊', fur: '#f58a3a', f2: '#fff4e4', in: '#4a2f2a' },
-  { n: 'パンダ', e: '🐼', fur: '#fdfdfd', f2: '#ffffff', in: '#33303c' },
-  { n: 'ぶた', e: '🐷', fur: '#ffb4c0', f2: '#ffd9df', in: '#f0899c' },
-  { n: 'おに', e: '👹', fur: '#f5745f', f2: '#ffc3a8', in: '#fff0c2' },
-  { n: 'いぬ', e: '🐶', fur: '#fbe4c4', f2: '#fffaf0', in: '#a5663a' },
-  { n: 'ハムスター', e: '🐹', fur: '#ffbb62', f2: '#fffaf0', in: '#ffb3b8' },
-  { n: 'コアラ', e: '🐨', fur: '#a5b2c9', f2: '#eef2f8', in: '#f9d3df' },
-  { n: 'ライオン', e: '🦁', fur: '#ffd47c', f2: '#fff3da', in: '#b8642c' },
-  { n: 'とら', e: '🐯', fur: '#ffa53c', f2: '#fff6e6', in: '#3a2c3a' },
-  { n: 'ひつじ', e: '🐑', fur: '#ffe4cf', f2: '#ffffff', in: '#dda257' },
-  { n: 'うし', e: '🐮', fur: '#ffffff', f2: '#ffc4ba', in: '#3f3746' },
-  { n: 'さる', e: '🐵', fur: '#a5653a', f2: '#ffdcb8', in: '#ffbf97' },
-  { n: 'たぬき', e: '🦝', fur: '#b3906e', f2: '#f7e8d0', in: '#54403a' },
-  { n: 'ユニコーン', e: '🦄', fur: '#ffffff', f2: '#ffe2f0', in: '#ff9fd0' },
-  { n: 'きょうりゅう', e: '🦖', fur: '#58c7a2', f2: '#dff7cf', in: '#ff9d4d' }
+  { n: 'ねこ', e: TW.Art.icon(TW.Art.faces[0]), fur: '#ffc078', f2: '#fff0dc', in: '#ff9fae' },
+  { n: 'うさぎ', e: TW.Art.icon(TW.Art.faces[1]), fur: '#fff3ec', f2: '#ffffff', in: '#ffb1c4' },
+  { n: 'くま', e: TW.Art.icon(TW.Art.faces[2]), fur: '#b87c4e', f2: '#ecc79c', in: '#e2a878' },
+  { n: 'かえる', e: TW.Art.icon(TW.Art.faces[3]), fur: '#79cf5c', f2: '#dff5b8', in: '#4ea83a' },
+  { n: 'ひよこ', e: TW.Art.icon(TW.Art.faces[4]), fur: '#ffe05a', f2: '#fff6c4', in: '#ff9b2e' },
+  { n: 'ペンギン', e: TW.Art.icon(TW.Art.faces[5]), fur: '#41598f', f2: '#ffffff', in: '#ffad33' },
+  { n: 'きつね', e: TW.Art.icon(TW.Art.faces[6]), fur: '#f58a3a', f2: '#fff4e4', in: '#4a2f2a' },
+  { n: 'パンダ', e: TW.Art.icon(TW.Art.faces[7]), fur: '#fdfdfd', f2: '#ffffff', in: '#33303c' },
+  { n: 'ぶた', e: TW.Art.icon(TW.Art.faces[8]), fur: '#ffb4c0', f2: '#ffd9df', in: '#f0899c' },
+  { n: 'おに', e: TW.Art.icon(TW.Art.faces[9]), fur: '#f5745f', f2: '#ffc3a8', in: '#fff0c2' },
+  { n: 'いぬ', e: TW.Art.icon(TW.Art.faces[10]), fur: '#fbe4c4', f2: '#fffaf0', in: '#a5663a' },
+  { n: 'ハムスター', e: TW.Art.icon(TW.Art.faces[11]), fur: '#ffbb62', f2: '#fffaf0', in: '#ffb3b8' },
+  { n: 'コアラ', e: TW.Art.icon(TW.Art.faces[12]), fur: '#a5b2c9', f2: '#eef2f8', in: '#f9d3df' },
+  { n: 'ライオン', e: TW.Art.icon(TW.Art.faces[13]), fur: '#ffd47c', f2: '#fff3da', in: '#b8642c' },
+  { n: 'とら', e: TW.Art.icon(TW.Art.faces[14]), fur: '#ffa53c', f2: '#fff6e6', in: '#3a2c3a' },
+  { n: 'ひつじ', e: TW.Art.icon(TW.Art.faces[15]), fur: '#ffe4cf', f2: '#ffffff', in: '#dda257' },
+  { n: 'うし', e: TW.Art.icon(TW.Art.faces[16]), fur: '#ffffff', f2: '#ffc4ba', in: '#3f3746' },
+  { n: 'さる', e: TW.Art.icon(TW.Art.faces[17]), fur: '#a5653a', f2: '#ffdcb8', in: '#ffbf97' },
+  { n: 'たぬき', e: TW.Art.icon(TW.Art.faces[18]), fur: '#b3906e', f2: '#f7e8d0', in: '#54403a' },
+  { n: 'ユニコーン', e: TW.Art.icon(TW.Art.faces[19]), fur: '#ffffff', f2: '#ffe2f0', in: '#ff9fd0' },
+  { n: 'きょうりゅう', e: TW.Art.icon(TW.Art.faces[20]), fur: '#58c7a2', f2: '#dff7cf', in: '#ff9d4d' }
 ];
 /* えらべるキャラの番号ぜんぶ */
 Mo.all = () => SP.map((_, i) => i);

@@ -99,7 +99,7 @@ class BossG extends TW.Game {
   boomFx(q) { const p = q[5], k = q[1], c = this.bs.c; if (k === 'c') { for (const o of p) { FX.burst(o[0], .5, o[1], 8, { col: [c, '#ffffff'], sp: 5, up: 3, k: 1, s: .3, life: .5, g: 9 }); FX.ring(o[0], 0, o[1], o[2] * 1.15, c, .35); } A.play('boom'); R.shake(.16); } else if (k === 'l') { for (const l of p) for (let i = 1; i < 6; i++) FX.burst(l[0] + Math.sin(l[2]) * i * 2.4, .3, l[1] + Math.cos(l[2]) * i * 2.4, 4, { col: [c, '#ffffff'], sp: 3, up: 3, k: 1, s: .28, life: .45, g: 9 }); A.play('crack'); R.shake(.22); } else if (k === 'j') { FX.smoke(p[2], .2, p[3], 14, '#ffffff', 1); FX.ring(p[2], 0, p[3], p[4] * 1.1, c, .4); A.play('boom'); R.shake(.5); H.vib(50); } else if (k === 'd') { A.play('dash'); R.shake(.15); } else if (k === 'f') A.play('fire'); else if (k === 'r') { A.play('drop'); R.shake(.2); } else A.play('beam'); }
   done(win) { const W = this.W, v = W.sc.slice(), s0 = this.slots.reduce((m, s) => v[s] > v[m] ? s : m, this.slots[0]), nt = win ? '大ボスを たおした！ ' + Math.round(W.wt) + '秒　いちばんの活やく: ' + this.nm(s0) : 'ざんねん… ボスのこり ' + Math.max(1, Math.round(W.hp / W.mh * 100)) + '%'; this.W.win = win ? 1 : 0; this.finish(v, nt, this.team ? this.teamSc() : undefined); }
   timeUp() { this.done(this.W.hp <= 0); }
-  scSub(s) { const a = this.A[s]; return a.st === 3 ? '💫' : '♥'.repeat(Math.max(0, a.hp)) + '♡'.repeat(Math.max(0, HP - a.hp)); }
+  scSub(s) { const a = this.A[s]; return a.st === 3 ? 'ダウン' : '♥'.repeat(Math.max(0, a.hp)) + '♡'.repeat(Math.max(0, HP - a.hp)); }
 
   /* ---------- CPU ---------- */
   bot(a, b, h) {

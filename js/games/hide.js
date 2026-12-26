@@ -150,11 +150,11 @@ class Hide extends WD.Game {
 
   /* ================= 画面 ================= */
   mkHud() {
-    const e = H.ui('<div class="hd"><div class="vg"></div><canvas class="mm"></canvas><div class="rl"></div><div class="cvb">🌿 見えていない</div>' + (this.hudX ? this.hudX() : '') + '<div class="cov"><i>🙈</i><b></b><em></em></div></div>'); this.e = { r: e.querySelector('.hd'), vg: e.querySelector('.vg'), rl: e.querySelector('.rl'), cvb: e.querySelector('.cvb'), cov: e.querySelector('.cov'), ct: e.querySelector('.cov b'), cn: e.querySelector('.cov em') }; this.miniInit(e.querySelector('.mm')); if (this.hudI) this.hudI(e);
+    const e = H.ui('<div class="hd"><div class="vg"></div><canvas class="mm"></canvas><div class="rl"></div><div class="cvb">' + TW.Art.icon('seed') + ' 見えていない</div>' + (this.hudX ? this.hudX() : '') + '<div class="cov"><i>' + TW.Art.icon('find') + '</i><b></b><em></em></div></div>'); this.e = { r: e.querySelector('.hd'), vg: e.querySelector('.vg'), rl: e.querySelector('.rl'), cvb: e.querySelector('.cvb'), cov: e.querySelector('.cov'), ct: e.querySelector('.cov b'), cn: e.querySelector('.cov em') }; this.miniInit(e.querySelector('.mm')); if (this.hudI) this.hudI(e);
   }
   /* だれの目で 見ているか */
   watch() { const F = this.foc(); return this.spec && this.A[this.spec - 1] && this.slots.includes(this.spec - 1) ? this.A[this.spec - 1] : F; }
-  role(a) { return this.oni(a.s) ? ['👹 鬼', 'on'] : this.W.out[a.s] ? ['見つかった', 'ot'] : ['かくれる人', 'hi']; }
+  role(a) { return this.oni(a.s) ? ['鬼', 'on'] : this.W.out[a.s] ? ['見つかった', 'ot'] : ['かくれる人', 'hi']; }
   scSub(s) { const p = this.W.rd.p; return p === 2 && this.over ? '' : this.oni(s) ? '鬼' : this.W.out[s] ? this.outTxt || '見つかった' : ''; }
   acts() { return [null, null, 'ジャンプ', 0, 0]; }
   hud(dt) {

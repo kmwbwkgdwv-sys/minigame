@@ -24,7 +24,7 @@ class Shiri extends TK {
   usd(w) { return w === 'しりとり' || this.G.hs.some(q => q[1] === w); }
   cpN(s) { const G = this.G, L2 = tails(G.lw).flatMap(c => BY[c] || []).filter(w => !this.usd(w)); return L2.length ? L2[Math.floor(this.rnd01(s + 4) * L2.length)] : ''; }
   camAim() { return this.kon && this.t >= 0 ? { eye: [0, 1.5, 2.86], at: [0, .813, 0], k: 5, sh: -.2 } : null; }
-  badge(s) { return this.G.pt[s] + '点' + (this.G.bm[s] ? ' <em>💥' + this.G.bm[s] + '</em>' : ''); }
+  badge(s) { return this.G.pt[s] + '点' + (this.G.bm[s] ? ' <em>ミス' + this.G.bm[s] + '</em>' : ''); }
   focus(s) { const W = this.W; if (['tn', 'ps', 'bm'].includes(W.ph)) { const p = this.bp0(W.s); return s === W.s ? W.ph === 'bm' ? null : p : Math.sin(this.t * .8 + s) > -.4 ? p : this.eyeOf(W.s); } return null; }
   pose(s) { const W = this.W, el = this.el; if (W.ph === 'bm') return s === W.s ? (el > .1 ? { eye: 'x', mouth: 'o', tint: '#2a2230', tk: U.clamp(1.2 - Math.max(0, el - 1.6) * .6, 0, .85), armL: [1.3, .4], armR: [1.3, .4], htilt: Math.sin(el * 9) * .1 } : {}) : { eye: el < .8 ? 'x' : 'w' }; if (W.ph === 'tn' && W.s === s) { const r = this.heat(); return { armL: [.7, 1.2], armR: [.7, 1.2], eye: r > .7 ? 'x' : undefined, htilt: Math.sin(this.t * (6 + r * 22)) * .05 * r }; } return null; }
   /* 爆弾の いる所 */

@@ -58,8 +58,8 @@ class Kei extends HD {
   }
 
   /* ---- 画面 ---- */
-  role(a) { return this.oni(a.s) ? ['🚓 けいさつ', 'pl'] : this.W.out[a.s] ? ['ろうやの中', 'ot'] : ['💰 どろぼう', 'hi']; }
-  scSub(s) { return this.over ? '' : this.oni(s) ? '🚓' : this.W.out[s] ? 'ろうや' : this.W.bg[s] ? '💰'.repeat(this.W.bg[s]) : 'どろぼう'; }
+  role(a) { return this.oni(a.s) ? ['けいさつ', 'pl'] : this.W.out[a.s] ? ['ろうやの中', 'ot'] : ['どろぼう', 'hi']; }
+  scSub(s) { return this.over ? '' : this.oni(s) ? 'けいさつ' : this.W.out[s] ? 'ろうや' : this.W.bg[s] ? TW.Art.icon('purse') + '×' + this.W.bg[s] : 'どろぼう'; }
   acts(F, oni) { if (this.W.out[F.s] && !oni) return [null, null, 'ジャンプ', 0, 0]; return this.spotActs(F, oni); }
   say(F, oni, p, rm) { const W = this.W; if (p === 2) return ''; if (oni) return p === 0 ? 'あと ' + Math.ceil(rm) + '秒で 出動！' : 'どろぼうに さわって たいほしよう！'; if (W.out[F.s]) return 'なかまが ろうやに 来るのを まとう'; if (p === 0) return 'お宝を 地図で たしかめよう'; if (F.in >= 0) return 'かくれていられるのは あと ' + Math.ceil(this.HM - F.hT) + '秒'; const j = this.hiders().some(s => W.out[s]); if (W.fr > 0 && Math.hypot(F.x - this.J[0], F.z - this.J[1]) < JR + 1.4) return 'ろうやを あけている… ' + Math.round(W.fr * 100) + '%'; if (W.bg[F.s] >= MB) return 'もう もてない！ アジトへ はこぼう'; if (W.bg[F.s]) return 'アジトへ はこぶと 1つ 2点！'; return j ? 'なかまが つかまった！ ろうやへ 助けに行こう' : 'お宝を ひろって アジトへ はこぼう'; }
   dots1(P, F, p) { super.dots1(P, F); const oni = this.oni(F.s), W = this.W; P.push([this.J[0], this.J[1], '#8fb4ff', 2]); if (!oni) { for (const q of W.lt) if (!q[3]) P.push([q[0], q[1], '#ffd23f', 0]); for (const B of this.B) P.push([B[0], B[1], '#7dffa0', 3]); for (const s of this.onis()) if (Math.hypot(this.A[s].x - F.x, this.A[s].z - F.z) < 18) P.push([this.A[s].x, this.A[s].z, '#ff4d3a', 0]); } else { for (const B of this.B) P.push([B[0], B[1], '#ffb35a', 3]); /* 8秒ごとに どろぼうの うわさ */ if (p === 1 && this.phT() % 9 < 2.2) for (const s of this.left()) P.push([this.A[s].x, this.A[s].z, '#ff7a6a', 0]); } }

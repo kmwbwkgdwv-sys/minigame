@@ -66,7 +66,7 @@ class Kan extends HD {
   }
 
   /* ---- 画面 ---- */
-  role(a) { return this.oni(a.s) ? ['👹 鬼', 'on'] : this.W.out[a.s] ? ['つかまった', 'ot'] : ['にげる人', 'hi']; }
+  role(a) { return this.oni(a.s) ? ['鬼', 'on'] : this.W.out[a.s] ? ['つかまった', 'ot'] : ['にげる人', 'hi']; }
   acts(F, oni, p) { if (this.W.out[F.s] && !oni) return [null, null, 'ジャンプ', 0, 0]; void p; return this.spotActs(F, oni); }
   say(F, oni, p, rm) {
     const W = this.W, c = W.can; if (p === 2) return ''; if (oni) { if (p === 0) return ''; if (c[2] === 1) return '缶を ひろいに行こう！'; if (c[2] === 2) return c[3] === F.s ? '缶を まん中の輪へ もどそう' : 'なかまが 缶を はこんでいる'; const m = this.left().filter(s => W.mk[s]).map(s => this.nm(s)).concat(this.npc.some(n => n.f === 1) ? ['住人'] : []); if (m.length) return '缶を ふめ！ ' + m.join('・') + ' を つかまえよう'; return F.camp >= CAMP ? '缶のそばに いすぎ！ はなれて さがそう' : 'かくれた人を 見つけよう　のこり ' + (this.left().length + this.npc.filter(n => n.f < 2).length) + '人'; }
