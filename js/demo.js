@@ -68,6 +68,10 @@ const HK = {
   haya(g) { spy(g, (t, a) => { if (t === 'bz') press(g.eZ, .5); else if (t === 'an') press(g.eB[a[1]], .7); }); },
   /* ピンボール: 押している側の 画面の下に 指を出す */
   pin(g) { let k = -1; const f = () => {}; f.step = () => { const h = g.A[0].hl, n = h[0] ? 0 : h[1] ? 1 : -1; if (n >= 0 && n !== k) finger(L.w * (n ? .88 : .12), L.h * .84, true, .24); k = n; }; return f; },
+  /* いあい斬り: タップ・はらう */
+  iai(g) { spy(g, (t, a) => { if (t !== 'ct' && t !== 'sl') return; if (t === 'ct' && g.q.c === 'd') return; finger(L.w * .5, L.h * .72, true, .3); }); },
+  /* 消しゴム落とし: 引いている 指 */
+  keshi(g) { const f = () => {}; f.step = () => { const a = g.A[0], b = a.pc >= 0 && g.B[a.pc]; if (g.W.ph || a.ok || !(a.pw > .02) || !b) return; const d = 1 + a.pw * 3, p = R.project(b.x - Math.sin(a.an) * d, .2, b.z - Math.cos(a.an) * d); finger(p.x, p.y, true, .12); }; return f; },
   /* とりで防衛: 建てた所・送った札・つよくした所に 指を出す */
   toride(g) { const f = g.act2, C = TW.Toride.K; g.act2 = function (a, c) { if (a.s === 0) { if (c[0] === 'b') g.sel = c[2]; if (c[0] === 'b' || c[0] === 'u') { const p = R.project(C.wx(c[1] % C.CX), .1, C.wz(Math.floor(c[1] / C.CX))); finger(p.x, p.y, true, .55); } if (c[0] === 'e') press(g.uL.querySelectorAll('button[data-e]')[c[1]], .55); } return f.call(this, a, c); }; },
   choux(g) { spy(g, (t, a) => { const B = s => document.querySelector('#gameui .ask button' + s); if (t === 'cu' && a[0] >= 0) { g.sel = a[0]; g.key = ''; const q = g.pos[a[0]], p = R.project(q[0], q[1] + .35, q[2]); finger(p.x, p.y, true, .6); } if (t === 'tk') { press(a[1] < 0 ? B('.red') : B('[data-s="' + a[1] + '"]'), .5); g.sel = -1; } if (t === 'ac') press(B('[data-a="' + (a[0] ? 'y' : 'n') + '"]'), .5); }); },

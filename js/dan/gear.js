@@ -33,6 +33,7 @@ const SX = {
 };
 /* よろい・おまもりの しるし */
 const EM = { 0: '🟢', 4: '🐸', 7: '🌰', 8: '🍀', 11: '🧊', 14: '🐻', 15: '🩹', 19: '🐚', 22: '🐢', 23: '🔥', 27: '🏯', 29: '🦊', 30: '🎍', 32: '🐼', 35: '⚡', 36: '🦀', 40: '🍮', 43: '🍰', 45: '👻', 48: '🐱', 50: '🤖', 53: '⏰', 55: '☁️', 58: '🐉' };
+DN.SX = SX; DN.EM = EM; /* gear3.js で たす */
 DN.icon = o => { const u = o.u !== undefined ? DN.UQ[o.u] : null, c = u ? [u.lk[1], dk(u.lk[1]), u.lk[2] || (o.k === 'a' ? '#fff2d0' : '#ffd23f')] : TC[DN.tier(o.l)], k = o.k === 'w' ? DN.WT[o.t].ic : o.k === 'a' ? 'arm' : 'chm', em = u ? EM[o.u] : ''; return '<svg viewBox="0 0 48 48" aria-hidden="true">' + (u && u.k === 'w' && SX[u.lk[0]] ? SX[u.lk[0]](...c) : SH[k](...c)) + (em ? (o.k === 'c' ? '<rect x="15.500" y="21.500" width="17" height="21" rx="3" fill="#fff6dc"/>' : '<circle cx="24" cy="26" r="10.500" fill="#fff6dc"/>') + '<text x="24" y="' + (o.k === 'c' ? 37.6 : 31.4) + '" font-size="15" text-anchor="middle">' + em + '</text>' : '') + '</svg>'; };
 
 /* ---------- 手に持つ武器 ---------- 持ち手が原点、+y が 刃のほう。t=種類 k=見た目 */

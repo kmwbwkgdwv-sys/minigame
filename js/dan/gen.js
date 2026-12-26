@@ -14,7 +14,8 @@ DN.keep = (L, o, m) => { let bx = 0, bz = 0, bd = 1e9; for (const p of L) { cons
 
 /* 場所ごとの 置く物 [種類, 半径] */
 const OBS = [[['rock', .95], ['stal', .7], ['cryst', .75], ['rock', 1.2]], [['shroom', .7], ['shroom', 1], ['stump', .85], ['rock', .9]], [['icep', .8], ['iceb', 1.1], ['snowp', .8], ['icep', .65]], [['col', .85], ['colb', .85], ['haniwa', .65], ['blk', 1.1]], [['iron', .9], ['anvil', .95], ['forge', 1.1], ['chain', .7]], [['pilr', .75], ['toro', .6], ['byobu', .9], ['orb', .7]],
-  [['bamb', .75], ['tkn', .7], ['jizo', .62], ['rock', 1]], [['coral', .85], ['shel', 1], ['seaw', .75], ['anch', .95]], [['cupc', .8], ['dona', .9], ['lolp', .7], ['cndy', .85]], [['hak', .8], ['ytree', .65], ['andn', .6], ['ido', .95]], [['gearp', .85], ['pipe', .8], ['ohdk', .75], ['mcrt', .95]], [['pilg', .75], ['cldp', 1], ['taik', .85], ['tama', .7]]];
+  [['bamb', .75], ['tkn', .7], ['jizo', .62], ['rock', 1]], [['coral', .85], ['shel', 1], ['seaw', .75], ['anch', .95]], [['cupc', .8], ['dona', .9], ['lolp', .7], ['cndy', .85]], [['hak', .8], ['ytree', .65], ['andn', .6], ['ido', .95]], [['gearp', .85], ['pipe', .8], ['ohdk', .75], ['mcrt', .95]], [['pilg', .75], ['cldp', 1], ['taik', .85], ['tama', .7]],
+  [['chot', .62], ['yatai', 1.05], ['kinb', .95], ['tarus', .8]], [['tobi', .95], ['tsuk', .8], ['bask', .8], ['tama2', .75]], [['tumi', .95], ['koma', .75], ['kuma', .85], ['roke', .75]], [['sida', .7], ['hone', 1], ['suto', .85], ['rock', 1.1]], [['yiwa', 1], ['okes', .75], ['kama', .9], ['toro', .6]], [['mpil', .75], ['gargp', .75], ['yoro', .7], ['hono', .7]]];
 const KIND = { /* 1階ごとの 部屋のならび。F=たたかい E=できごと X=下への階段 */
   0: ['S', 'F', 'F', 'X'], 1: ['S', 'F', 'E', 'F', 'X'], 2: ['S', 'F', 'F', 'E', 'F', 'X'], 3: ['S', 'F', 'E', 'F', 'L', 'X'] };
 
@@ -58,11 +59,11 @@ function make(r, a, f) {
   D.need = D.rm.filter(m => DN.FT.includes(m.k)).map(m => m.i); return D;
 }
 /* 場所ごとの わな。dp=0(〜10階) 1(〜20階) 2(〜30階)
- *  fa 落ちてくる物 / po 池(p どく l ようがん s ねばねば) / sp とげの床(e:t たけのこ) / be 回る光 / el びりびりの水たまり / fl はこばれる床(w 水の流れ b ベルト) / or 回る火の玉 / sa 行き来する のこぎり / m.ice すべる床 */
-const pool = (o, e) => o.put(1 + o.r.int(2), 1.7, .5, (x, z) => o.tr({ k: 'po', e, x, z, r: o.r.range(1.4, 1.9) }), 3.4), beam = (o, n) => o.put(1, .7, 3.4, (x, z) => { o.tr({ k: 'be', x, z, len: 5.2, n, sp: (o.r() < .5 ? 1 : -1) * .7, ph: o.r() * 6 }); o.D.ob.push([x, z, .55, 'orb', 0, o.m.i]); }, 4);
+ *  fa 落ちてくる物 / po 池(p どく l ようがん s ねばねば・b=黒い ぬかるみ) / sp とげの床(e:t たけのこ) / be 回る光 / el びりびりの水たまり(e:g ふき出す お湯) / fl はこばれる床(w 水の流れ b ベルト) / or 回る火の玉(e:h ねずみ花火) / sa 行き来する のこぎり(e:t おもちゃの電車) / wx ワックスの床(すべる) / m.ice 部屋ぜんぶが すべる */
+const pool = (o, e, b) => o.put(1 + o.r.int(2), 1.7, .5, (x, z) => o.tr({ k: 'po', e, x, z, r: o.r.range(1.4, 1.9), b }), 3.4), beam = (o, n) => o.put(1, .7, 3.4, (x, z) => { o.tr({ k: 'be', x, z, len: 5.2, n, sp: (o.r() < .5 ? 1 : -1) * .7, ph: o.r() * 6 }); o.D.ob.push([x, z, .55, 'orb', 0, o.m.i]); }, 4);
 /* 道の上には 物を 置かない */ const rail = (m, hz, c, L) => { for (let u = -L; u <= L; u += 1.4) m.no.push(hz ? [m.x + u, c, 1.5] : [c, m.z + u, 1.5]); };
 const orb = (o, e, R, n) => o.put(1, 1, R - .2, (x, z) => { o.tr({ k: 'or', e, x, z, R, n, sp: (o.r() < .5 ? 1 : -1) * (1.25 - R * .12), ph: o.r() * 6 }); }, 4), flow = (o, e, v) => { const { m, r } = o, hz = r() < .6, s = r() < .5 ? 1 : -1, d = hz ? r.range(-m.d * .4, m.d * .4) : r.range(-m.w * .4, m.w * .4); o.tr({ k: 'fl', e, x: hz ? m.x : m.x + d, z: hz ? m.z + d : m.z, w: hz ? m.w * .62 : 1.15, d: hz ? 1.15 : m.d * .62, dx: hz ? s * v : 0, dz: hz ? 0 : s * v }); rail(m, hz, hz ? m.z + d : m.x + d, hz ? m.w * .62 : m.d * .62); };
-const saw = o => { const { m, r } = o, hz = r() < .6, c = hz ? r.range(-m.d * .35, m.d * .35) : r.range(-m.w * .35, m.w * .35), L = (hz ? m.w : m.d) * .56; o.tr({ k: 'sa', x: hz ? m.x : m.x + c, z: hz ? m.z + c : m.z, x0: hz ? m.x - L : m.x + c, z0: hz ? m.z + c : m.z - L, x1: hz ? m.x + L : m.x + c, z1: hz ? m.z + c : m.z + L, per: L * 2 / 2.5, ph: r() }); rail(m, hz, hz ? m.z + c : m.x + c, L + .4); };
+const saw = (o, e) => { const { m, r } = o, hz = r() < .6, c = hz ? r.range(-m.d * .35, m.d * .35) : r.range(-m.w * .35, m.w * .35), L = (hz ? m.w : m.d) * .56; o.tr({ k: 'sa', e, x: hz ? m.x : m.x + c, z: hz ? m.z + c : m.z, x0: hz ? m.x - L : m.x + c, z0: hz ? m.z + c : m.z - L, x1: hz ? m.x + L : m.x + c, z1: hz ? m.z + c : m.z + L, per: L * 2 / (e === 't' ? 3.3 : 2.5), ph: r() }); rail(m, hz, hz ? m.z + c : m.x + c, L + .4); };
 const TRAP = [
   o => { if (o.r() < o.h) o.fall(2 + Math.min(1, o.dp), 2.2, 1.25); }, o => { if (o.r() < o.h + .15) pool(o, 'p'); }, o => { o.m.ice = o.r() < .8; if (o.r() < o.h) o.fall(2, 2.4, 1.2); },
   o => { const { m, r } = o; if (r() < o.h + .1) { const v = r() < .5; o.tr({ k: 'sp', x: m.x + (v ? r.range(-2, 2) : 0), z: m.z + (v ? 0 : r.range(-1, 1)), w: v ? 1.5 : m.w * .55, d: v ? m.d * .62 : 1.3, per: 3.4, on: 1.1, ph: r() * 3 }); } },
@@ -72,7 +73,13 @@ const TRAP = [
   /* 8 おかし */ o => { if (o.r() < o.h + .2) pool(o, 's'); if (o.r() < o.h) o.fall(2 + Math.min(1, o.dp), 2.3, 1.25); },
   /* 9 おばけ */ o => { if (o.r() < o.h) o.fall(3 + (o.dp > 1 ? 1 : 0), 2.1, 1.15); if (o.r() < o.h * .75) orb(o, 'w', 2.6, o.dp ? 3 : 2); },
   /* 10 からくり */ o => { if (o.r() < o.h + .1) { flow(o, 'b', 2.1); if (o.r() < .4) flow(o, 'b', 2.1); } if (o.r() < o.h) saw(o); },
-  /* 11 竜宮 */ o => { if (o.r() < o.h + .15) o.fall(3 + (o.dp > 1 ? 1 : 0), 2, 1.3); if (o.r() < o.h * .7) orb(o, 'f', 2.8, o.dp ? 3 : 2); }
+  /* 11 竜宮 */ o => { if (o.r() < o.h + .15) o.fall(3 + (o.dp > 1 ? 1 : 0), 2, 1.3); if (o.r() < o.h * .7) orb(o, 'f', 2.8, o.dp ? 3 : 2); },
+  /* 12 夏まつり */ o => { if (o.r() < o.h + .1) o.fall(2 + Math.min(1, o.dp), 2.3, 1.25); if (o.r() < o.h * .7) orb(o, 'h', 2.4, o.dp ? 3 : 2); },
+  /* 13 学校 */ o => { if (o.r() < o.h + .3) o.put(1 + o.r.int(2), 2.4, .3, (x, z) => o.tr({ k: 'wx', x, z, w: o.r.range(2.1, 2.8), d: o.r.range(1.6, 2.1) }), 2.6); if (o.r() < o.h) o.fall(2 + Math.min(1, o.dp), 2.3, 1.2); },
+  /* 14 おもちゃ */ o => { if (o.r() < o.h + .2) saw(o, 't'); if (o.r() < o.h * .8) o.fall(2 + Math.min(1, o.dp), 2.3, 1.2); },
+  /* 15 恐竜 */ o => { if (o.r() < o.h + .2) pool(o, 's', 1); if (o.r() < o.h) o.fall(2 + Math.min(1, o.dp), 2.2, 1.3); },
+  /* 16 温泉 */ o => { if (o.r() < o.h + .2) o.put(1 + o.r.int(2) + (o.dp > 1 ? 1 : 0), 1.7, .5, (x, z) => o.tr({ k: 'el', e: 'g', x, z, r: o.r.range(1.4, 1.8), per: 3.7, on: 1.1, ph: o.r() * 3.7 }), 3.2); if (o.r() < o.h * .8) o.fall(2 + Math.min(1, o.dp), 2.3, 1.25); },
+  /* 17 まおうの城 */ o => { if (o.r() < o.h * .8) beam(o, o.dp ? 2 : 1); if (o.r() < o.h) o.fall(2 + (o.dp > 1 ? 1 : 0), 2.1, 1.3); if (o.r() < o.h * .7) o.put(1 + o.r.int(2), 1.4, .5, (x, z) => o.tr({ k: 'sp', x, z, w: 1.2, d: 1.2, per: 3.3, on: 1, ph: o.r() * 3 }), 3); }
 ];
 /* 部屋の 中身 */
 function deco(D, m, r) {
@@ -110,11 +117,13 @@ DN.sawP = (q, t) => { const u = ((t / q.per + q.ph) % 2 + 2) % 2, k = u < 1 ? u 
 DN.orbD = (q, x, z, t) => { let m = 1e9; for (let i = 0; i < q.n; i++) { const a = q.ph + t * q.sp + i * U.TAU / q.n; m = Math.min(m, Math.hypot(x - q.x - Math.sin(a) * q.R, z - q.z - Math.cos(a) * q.R)); } return m; };
 /* はこばれる床に のっているか */
 DN.onFl = (q, x, z) => Math.abs(x - q.x) < q.w && Math.abs(z - q.z) < q.d;
+/* ワックスの床の 上か */
+DN.onWx = (D, ri, x, z) => D.tr.some(q => q.k === 'wx' && q.ri === ri && Math.abs(x - q.x) < q.w && Math.abs(z - q.z) < q.d);
 DN.trap = (D, q, x, z, t) => {
-  if (q.k === 'fl') return 0; if (q.k === 'el') return DN.spk(q, t) === 2 && Math.hypot(x - q.x, z - q.z) < q.r ? .7 : 0; if (q.k === 'or') return DN.orbD(q, x, z, t) < .72 ? .65 : 0; if (q.k === 'sa') { const p = DN.sawP(q, t); return Math.hypot(x - p[0], z - p[1]) < .95 ? .8 : 0; }
+  if (q.k === 'fl' || q.k === 'wx') return 0; if (q.k === 'el') return DN.spk(q, t) === 2 && Math.hypot(x - q.x, z - q.z) < q.r ? .7 : 0; if (q.k === 'or') return DN.orbD(q, x, z, t) < .72 ? .65 : 0; if (q.k === 'sa') { const p = DN.sawP(q, t); return Math.hypot(x - p[0], z - p[1]) < .95 ? .8 : 0; }
   if (q.k === 'po') return Math.hypot(x - q.x, z - q.z) < q.r - .1 ? (q.e === 'l' ? .5 : q.e === 's' ? .01 : .22) : 0; if (q.k === 'sp') return DN.spk(q, t) === 2 && Math.abs(x - q.x) < q.w + .15 && Math.abs(z - q.z) < q.d + .15 ? .8 : 0;
   if (q.k === 'be') { const d = Math.hypot(x - q.x, z - q.z); if (d > q.len || d < .5) return 0; const a = q.ph + t * q.sp, h = Math.atan2(x - q.x, z - q.z); for (let i = 0; i < q.n; i++) if (Math.abs(U.wrap(h - a - i * U.TAU / q.n)) * d < .5) return .7; return 0; }
   if (q.k === 'fa') { let v = 0; DN.fall(D, q, t, (a, b, u) => { if (u > FL && u < FL + .16 && Math.hypot(x - a, z - b) < q.r + .25) v = .85; }); return v; } return 0;
 };
-DN.trapRisk = (D, q, x, z, t) => { if (q.k === 'fl' || q.e === 's') return false; if (q.k === 'el') return DN.spk(q, t) > 0 && Math.hypot(x - q.x, z - q.z) < q.r + .4; if (q.k === 'or') return Math.min(DN.orbD(q, x, z, t), DN.orbD(q, x, z, t + .35), DN.orbD(q, x, z, t + .7)) < 1.15; if (q.k === 'sa') { for (const u of [0, .35, .7]) { const p = DN.sawP(q, t + u); if (Math.hypot(x - p[0], z - p[1]) < 1.35) return true; } return false; } if (q.k === 'po') return Math.hypot(x - q.x, z - q.z) < q.r + .35; if (q.k === 'sp') return DN.spk(q, t) > 0 && Math.abs(x - q.x) < q.w + .6 && Math.abs(z - q.z) < q.d + .6; if (q.k === 'be') { const d = Math.hypot(x - q.x, z - q.z); if (d > q.len + .4) return false; const a = q.ph + t * q.sp, h = Math.atan2(x - q.x, z - q.z); for (let i = 0; i < q.n; i++) { const w = U.wrap(h - a - i * U.TAU / q.n) * Math.sign(q.sp); if (w > -.15 && w < .75) return true; } return false; } if (q.k === 'fa') { let v = false; DN.fall(D, q, t, (a, b, u) => { if (u > .1 && u < FL + .1 && Math.hypot(x - a, z - b) < q.r + .5) v = true; }); return v; } return false; };
+DN.trapRisk = (D, q, x, z, t) => { if (q.k === 'fl' || q.k === 'wx' || q.e === 's') return false; if (q.k === 'el') return DN.spk(q, t) > 0 && Math.hypot(x - q.x, z - q.z) < q.r + .4; if (q.k === 'or') return Math.min(DN.orbD(q, x, z, t), DN.orbD(q, x, z, t + .35), DN.orbD(q, x, z, t + .7)) < 1.15; if (q.k === 'sa') { for (const u of [0, .35, .7]) { const p = DN.sawP(q, t + u); if (Math.hypot(x - p[0], z - p[1]) < 1.35) return true; } return false; } if (q.k === 'po') return Math.hypot(x - q.x, z - q.z) < q.r + .35; if (q.k === 'sp') return DN.spk(q, t) > 0 && Math.abs(x - q.x) < q.w + .6 && Math.abs(z - q.z) < q.d + .6; if (q.k === 'be') { const d = Math.hypot(x - q.x, z - q.z); if (d > q.len + .4) return false; const a = q.ph + t * q.sp, h = Math.atan2(x - q.x, z - q.z); for (let i = 0; i < q.n; i++) { const w = U.wrap(h - a - i * U.TAU / q.n) * Math.sign(q.sp); if (w > -.15 && w < .75) return true; } return false; } if (q.k === 'fa') { let v = false; DN.fall(D, q, t, (a, b, u) => { if (u > .1 && u < FL + .1 && Math.hypot(x - a, z - b) < q.r + .5) v = true; }); return v; } return false; };
 })();

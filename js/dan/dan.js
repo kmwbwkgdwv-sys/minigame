@@ -53,7 +53,7 @@ class DanG extends TW.Game {
     /* 敵の攻撃・わな */ this.danger(a, t); this.touch(a, h);
   }
   roll(a) { a.bw = []; a.dir = a.rd; a.st = 2; a.rl = 0; a.tm = 0; a.rc = .72; a.rs0 = a.S && a.S.ef.shock ? 15 : 12.4; a.inv = Math.max(a.inv, .36); }
-  onIce(a) { const D = this.D; if (a.st === 2) return false; const i = a.ri === undefined ? -1 : a.ri; return i >= 0 && !!D.rm[i].ice; }
+  onIce(a) { const D = this.D; if (a.st === 2) return false; const i = a.ri === undefined ? -1 : a.ri; return i >= 0 && !!D.rm[i] && (!!D.rm[i].ice || DN.onWx(D, i, a.x, a.z)); }
   /* かべ・置いてある物・ボス */
   wall(a, m = .42) {
     const D = this.D, W = this.W; a.ri = DN.inRoom(D, a.x, a.z, .2); if (a.lk >= 0 && (!W.r[a.lk] || W.r[a.lk][0] !== 1)) a.lk = -1; if (a.lk < 0 && a.ri >= 0 && W.r[a.ri] && W.r[a.ri][0] === 1 && DN.sdL(D.rm[a.ri].P, a.x, a.z) < -.9) a.lk = a.ri;
@@ -231,7 +231,7 @@ class DanG extends TW.Game {
   }
   onW(o, w) { if (w.fn !== this.fn) { this.saved(this.fl); return; } if (o.b && w.b && o.b.h > 0 && w.b.h <= 0) this.saved(this.fl); }
   /* クリアした階を おぼえる */
-  saved(f) { if (!this.mineOK()) return; const nw = DN.AR.map((_, i) => i).filter(i => !SV.open(i)); if (SV.clear(this.mp, f) && DN.isBoss(f)) this.fc1 = f; const op = nw.filter(i => SV.open(i)); if (op.length) this.later(4.6, () => { H.banner(op.map(i => '『' + DN.AR[i].n + '』').join('') + 'が ひらいた！', 'good sub', 4200); A.play('fan'); }); }
+  saved(f) { if (!this.mineOK()) return; const nw = DN.AR.map((_, i) => i).filter(i => !SV.open(i)); if (SV.clear(this.mp, f) && DN.isBoss(f)) this.fc1 = f; const op = nw.filter(i => SV.open(i)); if (op.length) this.later(4.6, () => { /* 名前の とちゅうで 行が かわらないように する */ H.banner(op.map(i => '『' + [...DN.AR[i].n.replace(/ /g, '\u00a0')].join('\u2060') + '』').join('\u200b') + 'が ひらいた！', 'good sub', 4200); A.play('fan'); }); }
   /* 敵が たおれた */
   die(e) {
     const M = DN.MT[e.k], c = e.el ? 1.5 : 1; FX.smoke(e.x, .6, e.z, e.el ? 12 : 6, '#ffffff', .7 * c); FX.burst(e.x, .9, e.z, e.el ? 18 : 9, { col: [DN.MC[e.k], '#ffffff'], sp: 4 * c, up: 2, k: 1, s: .2 * c, life: .5, g: 9 }); this.se(e.el ? 'big' : 'popb', e.x, e.z, .8); if (!this.mineOK()) return; const a = this.A[this.me], S = a.S, k = e.el ? 3.4 : 1, R0 = this.R; this.gain(M.xp * DN.TU.xp * k * Math.pow(DN.TU.xg, R0 - 1) + .5); this.coins(e.x, e.z, (e.k === DN.TANUKI ? 26 : M.c * 1.35) * k * rr(.7, 1.3)); if (S.ef.bear) this.heal(a, a.mhp * .02, 1); if (S.ef.rush && this.dz(e.x, e.z) < 11) { if (!(a.ru > 0) && this.near(a.s)) FX.ring(a.x, 0, a.z, 1.5, '#ffd86a'); a.ru = 4; }

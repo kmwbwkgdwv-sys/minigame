@@ -1,0 +1,12 @@
+/* 紙ひこうき空中戦: レーダーと 体力・加速 */
+#gameui .hkr{position:absolute;right:calc(var(--sr) + 1.4rem);top:calc(var(--st) + 6.4rem);width:8.4rem;height:8.4rem;border-radius:50%;background:radial-gradient(circle,rgba(40,60,110,.5),rgba(20,24,60,.62));box-shadow:0 0 0 .22rem rgba(255,255,255,.7);pointer-events:none}
+#gameui .hkr::before{content:"";position:absolute;left:50%;top:50%;width:0;height:0;margin:-8.2rem 0 0 -3.2rem;border:3.2rem solid transparent;border-top:0;border-bottom:0;transform:none;opacity:0}
+#gameui .hkr u{position:absolute;left:50%;top:50%;margin:-.75rem 0 0 -.55rem;border:.55rem solid transparent;border-top:0;border-bottom:1.3rem solid #fff}
+#gameui .hkr i{position:absolute;left:50%;top:50%;width:1.5rem;height:1.5rem;margin:-.75rem;border-radius:50%;background:var(--c);box-shadow:0 0 0 .16rem #fff;font-style:normal;font-size:.9rem;line-height:1.5rem;text-align:center;color:#fff}
+#gameui .hkb{position:absolute;left:50%;bottom:calc(var(--sb) + 1.1rem);transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;pointer-events:none}
+#gameui .hkb>div{width:13rem;height:1.25rem;border-radius:.7rem;background:rgba(24,20,50,.6);box-shadow:0 0 0 .18rem rgba(255,255,255,.85);overflow:hidden}
+#gameui .hkb>.b{width:8.5rem;height:.95rem}
+#gameui .hkb i{display:block;height:100%;width:100%;background:#4fd87a;transition:width .15s}
+#gameui .hkb .low i{background:#ff4a3a}
+#gameui .hkb .b i{background:#ffb02e}
+#gameui .hkb span{font-size:1.35rem;font-weight:900;color:#fff;text-shadow:0 .1rem .3rem rgba(0,0,0,.6);letter-spacing:.05em}
