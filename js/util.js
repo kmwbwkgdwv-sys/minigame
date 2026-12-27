@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const TW = window.TW = window.TW || {};
-TW.VERSION = '3.15.0';
+TW.VERSION = '3.16.0';
 const U = TW.U = {};
 U.TAU = Math.PI * 2;
 U.clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -56,8 +56,9 @@ L.setWant = w => { if (L.want !== w) { L.want = w; L.apply(); } };
 /* 向きを変えた直後は、大きさの知らせが おくれたり 来なかったりする端末がある。ときどき 自分でも確かめる */
 L.check = () => { if (window.innerWidth !== L.vw || window.innerHeight !== L.vh) L.apply(); };
 let pb = null; const inset = rot => { if (!pb) { if (!document.body) return [0, 0, 0, 0]; pb = document.createElement('div'); pb.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--it) var(--ir) var(--ib) var(--il)'; document.body.appendChild(pb); } const c = getComputedStyle(pb), v = ['Top', 'Right', 'Bottom', 'Left'].map(k => parseFloat(c['padding' + k]) || 0); return rot ? [v[1], v[2], v[3], v[0]] : v; };
+/* hold=文字を 打っている間。スマホのキーボードで たてが ちぢんだだけなら、ならびを かえない(打っている らんが とばない) */
 L.apply = () => {
-  const vw = L.vw = window.innerWidth, vh = L.vh = window.innerHeight, de = document.documentElement, st = de.style;
+  if (L.hold && L.mob && window.innerWidth === L.vw && window.innerHeight < L.vh) return; const vw = L.vw = window.innerWidth, vh = L.vh = window.innerHeight, de = document.documentElement, st = de.style;
   const rot = L.touch && L.want === 'land' && vh > vw * 1.05;
   const W = rot ? vh : vw, HH = rot ? vw : vh, P = HH > W * 1.05; L.rot = rot; L.rport = P;
   const rem = P ? Math.min(W / 39, HH / 66) : Math.min(W / 80, HH / 36);

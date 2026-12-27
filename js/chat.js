@@ -40,7 +40,7 @@ C.add = (k, t) => {
 };
 /* 毎フレーム(app.step から) */
 C.tick = () => {
-  const w = where(), id = w === 'g' ? M.cur.def.id : ''; if (w + id !== at) { at = w + id; btn.hidden = !w || 'cslh'.includes(w); btn.className = 'at-' + w + (id ? ' g-' + id : ''); log.className = 'at-' + w + (id ? ' g-' + id : '') + (NOL.includes(id) ? ' nol' : ''); if (!w) { C.close(); C.hist = []; C.un = 0; badge(); lines.forEach(q => q[0].remove()); lines = []; } }
+  const w = where(), id = w === 'g' || (w === 'c' && M.cur.def.id === 'mina') ? M.cur.def.id : ''; if (w + id !== at) { at = w + id; btn.hidden = !w || 'cslh'.includes(w); btn.className = 'at-' + w + (id ? ' g-' + id : ''); log.className = 'at-' + w + (id ? ' g-' + id : '') + (NOL.includes(id) ? ' nol' : ''); if (!w) { C.close(); C.hist = []; C.un = 0; badge(); lines.forEach(q => q[0].remove()); lines = []; } }
   app.classList.toggle('chb', w === 'g'); if (C.on) { if (sz !== (L.kb() ? 'p' : L.rport ? 'v' : 'w')) build(); if (kn) kn.tick(); } if (lines.length && performance.now() - lines[0][1] > LIVE) lines.shift()[0].remove();
 };
 N.cb.chat = C.add;

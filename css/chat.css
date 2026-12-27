@@ -19,4 +19,9 @@
 #chat.m-v{left:0;right:0;bottom:0;width:auto;border-radius:1.8rem 1.8rem 0 0;padding-bottom:calc(var(--sb) + 1rem)}#chat.m-p{width:34rem}#chat.m-p .ch-h{height:17rem}
 .kv b.lg{font-size:1.5rem}.kv b.xl{font-size:1.15rem;letter-spacing:-.02em}
 /* 頭の上の ふきだし */
-.tag+.chb1,.chb1{position:absolute;left:0;top:0;background:#fff;color:var(--sumi);border-radius:1.2rem;padding:.35rem 1rem .4rem;font-weight:900;font-size:1.3rem;white-space:nowrap;box-shadow:0 0 0 .25rem var(--c),0 .4rem 1rem rgba(10,5,40,.35);pointer-events:none}
+.tag+.chb1,.chb1{position:absolute;left:0;top:0;background:#fff;color:var(--sumi);border-radius:1.2rem;padding:.35rem 1rem .4rem;font-weight:900;font-size:1.3rem;width:max-content;max-width:min(27rem,calc(var(--aw,40rem) - 3rem));line-height:1.35;overflow-wrap:anywhere;box-shadow:0 0 0 .25rem var(--c),0 .4rem 1rem rgba(10,5,40,.35);pointer-events:none}
+.rland .chb1{max-width:min(42rem,calc(var(--aw,80rem) - 3rem))}
+/* クイズ作り: 答えている間は 顔が かくれるので、チャットの ボタンの よこに 出す(顔が 見えている間は ふきだし) */
+#chLog.at-c.g-mina{display:grid;left:auto;bottom:auto;right:calc(var(--sr) + 6rem);top:calc(var(--st) + 6.4rem);max-width:min(26rem,calc(var(--aw,40rem) - 13rem));justify-items:end}#chLog.at-c.g-mina>div:nth-last-child(n+2){display:none}#app:not(.mqh) #chLog.g-mina{display:none}.mqh .chb1{visibility:hidden}
+.rland #chLog.at-c.g-mina{top:calc(var(--st) + .8rem);right:calc(var(--sr) + 6.1rem);max-width:14.4rem}.rland #chLog.at-c.g-mina>div:last-child{display:block;font-size:1.15rem;padding:.2rem .7rem .25rem .5rem}.rland #chLog.g-mina i,.rland #chLog.g-mina b{display:inline;margin-right:.35rem}
+.mqon.rland #chips.mq{right:9.4rem}.mqon.rland #timer{left:calc(50% - 4.7rem)}

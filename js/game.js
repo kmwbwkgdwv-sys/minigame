@@ -140,7 +140,7 @@ class Game {
   view(dt) {
     for (const a of this.A) { if (!a) continue; const sp = Math.hypot(a.vx, a.vz); a.mv = U.damp(a.mv, U.clamp(sp / 3.2, 0, 1), 12, dt); a.run += U.clamp(sp, 0, 9) * dt * 2.5; a.vdir = U.angDamp(a.vdir, a.dir, 18, dt); if (a.pt > 0) a.pt -= dt; }
     R.setEnv(this.env); R.camera(this.camera(dt)); this.draw(dt); FX.update(dt); FX.draw();
-    H.chips(this.slots.slice().sort((p, q) => this.team ? this.cfg.tm[p] - this.cfg.tm[q] : 0).map(s => ({ slot: s, nm: this.nm(s), e: Mo.SP[this.who(s).sp].e, col: this.col(s), sc: this.scText(s), me: this.isMe(s), sub: this.scSub ? this.scSub(s) : '' })), this.team);
+    H.chips(this.slots.slice().sort((p, q) => this.team ? this.cfg.tm[p] - this.cfg.tm[q] : 0).map(s => ({ slot: s, nm: this.nm(s), e: Mo.SP[this.who(s).sp].e, col: this.col(s), sc: this.scText(s), me: this.isMe(s), sub: this.scSub ? this.scSub(s) : '' })), this.team, this.def && this.def.chipc);
     if (this.timerTxt !== undefined) H.timerText(this.timerTxt); else if (!this.noTimer) H.timer(this.t < 0 ? this.dur : this.W.ov ? this.dur - this.W.ov.t : Math.max(0, this.dur - this.t)); if (this.team) { const T = this.W.ov && this.W.ov.T && !this.keepT ? this.W.ov.T : this.teamSc(); H.team(T[0], T[1]); } this.hud(dt); H.tagsEnd();
   }
   animal(a, o) {

@@ -224,5 +224,13 @@ tile('axe','おの',p('M9 53L35 7L43 12L18 59Z',gold),p('M30 8Q44 20 57 18Q61 35
 tile('tissue','ティッシュ',p('M18 32L10 9Q27 3 32 14L50 10L40 32Z',w),box(5,26,54,28,4,blue),line('M18 28H46',ink,3),line('M23 42H41',w,5));
 tile('die2','ダブルサイコロ',box(4,5,37,37,6,sea),dot(14,15,4,ink),dot(30,15,4,ink),dot(14,31,4,ink),box(23,23,37,37,6,w),dot(33,33,5,red),dot(50,50,5,red));
 tile('die3','トリプルサイコロ',box(4,5,37,37,6,sun),dot(14,15,4,ink),dot(30,15,4,ink),dot(14,31,4,ink),box(23,23,37,37,6,w),dot(32,32,4,ink),dot(42,42,4,ink),dot(51,51,4,ink));
+/* クイズ作り */
+tile('quiz','クイズ',p('M12 14L49 5L58 45L21 55Z','#8fdcea'),p('M6 17H46V58H6Z',w),dot(14,24,2.6,ink),line('M19 32Q20 23 28 24Q37 26 32 34Q28 37 28 42',red,6),dot(28,51,3.6,red));
+tile('plus','ふやす',dot(32,32,27,green,ink),line('M32 17V47M17 32H47',w,8));
+tile('photo','画像',box(5,11,54,42,6,w),box(10,16,44,32,3,sea,''),dot(21,26,5,sun),p('M10 48L26 30L36 41L43 34L54 48Z',green));
+tile('clock','時間',dot(32,33,26,w,ink),line('M32 17V33L43 40',red,5),dot(32,33,3.4,ink));
+tile('up','上へ',p('M32 10L56 42H8Z',blue)); tile('down','下へ',p('M32 54L56 22H8Z',blue));
+tile('more','そのほか',dot(13,32,6,ink),dot(32,32,6,ink),dot(51,32,6,ink));
+tile('file','ファイル',p('M12 5H39L52 18V59H12Z',w),p('M39 5V18H52Z',sea),line('M21 30H43M21 40H43M21 50H35',ink,4));
 document.querySelectorAll('[data-art]').forEach(el=>{el.innerHTML=Art.icon(el.dataset.art);});
 })();

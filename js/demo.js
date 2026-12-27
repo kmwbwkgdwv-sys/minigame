@@ -66,6 +66,7 @@ const HK = {
   flag(g) { let o = [0, 0]; spy(g, (t, a) => { if (t !== 'fg') return; const c = a[0] !== o[0] ? 'r' : 'w', v = c === 'r' ? a[0] : a[1]; o = a.slice(); press(document.querySelector('#gameui .fbtn button[data-k="' + c + '"][data-v="' + v + '"]'), .3); }); },
   quiz(g) { spy(g, (t, a) => { if (t === 'an') { g.my = a[1]; press(g.eB[a[1]], .5); } }); },
   haya(g) { spy(g, (t, a) => { if (t === 'bz') press(g.eZ, .5); else if (t === 'an') press(g.eB[a[1]], .7); }); },
+  mina(g) { spy(g, (t, a) => { if (t === 'an') press(g.eB[a[1]], .7); else if (t === 'dn') press(document.querySelector('#gameui .pn [data-ok]'), .6); }); },
   /* ピンボール: 押している側の 画面の下に 指を出す */
   pin(g) { let k = -1; const f = () => {}; f.step = () => { const h = g.A[0].hl, n = h[0] ? 0 : h[1] ? 1 : -1; if (n >= 0 && n !== k) finger(L.w * (n ? .88 : .12), L.h * .84, true, .24); k = n; }; return f; },
   /* いあい斬り: タップ・はらう */
