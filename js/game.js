@@ -163,7 +163,7 @@ TW.rank = (cfg, v, TT) => {
 const M = TW.Match = { cur: null };
 M.start = cfg => {
   M.stop(); const d = TW.GAMES[cfg.id]; TW.Layout.setWant(d.orient || 'land'); H.reset(); H.show(true); I.block = false; document.getElementById('hud').classList.remove('spec');
-  R.lod = !d.card && !/^(choux|flag|golf|quiz|taiko|sugo)$/.test(cfg.id); /* 遠くから見る種目では、小さい丸を軽い形にする */ const g = new d.cls(cfg); M.cur = g; g.init(); A.music(null); return g;
+  R.lod = !d.card && !/^(choux|flag|golf|quiz|taiko|sugo|oto)$/.test(cfg.id); /* 遠くから見る種目では、小さい丸を軽い形にする */ const g = new d.cls(cfg); M.cur = g; g.init(); A.music(null); return g;
 };
 M.stop = () => { R.lod = false; if (M.cur) { M.cur.dispose(); if (M.cur.st) R.freeStatic(M.cur.st); M.cur = null; } H.show(false); I.onKey = I.onTap = I.onPtr = null; I.set('none'); };
 M.pads = g => { const see = !g.demo && !g.slots.includes(g.me); document.getElementById('hud').classList.toggle('spec', see); if (see) { I.set('none'); return; } /* 1対1を見ている人には ボタンを出さない */ const p = g.def.pad ? g.def.pad(g) : ['stick', null, null]; I.set(p[0], p[1], p[2], p[3]); };

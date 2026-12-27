@@ -27,8 +27,8 @@ function stop() { if (!D.g) return; const g = D.g; inn(() => { try { g.dispose()
 function start() {
   stop(); const o = D.o, d = TW.GAMES[o.id], h = TW.App.howOf(d, o.opt), dm = h.dm || {}, n = d.maps ? d.maps.length : 1; const op = Object.assign({}, d.pack ? d.pack(o.opt || {}) : {}, dm.opt || {}); if (d.maps) op.mp = o.mp >= 0 ? o.mp : mp % n; mp++;
   const cfg = { id: o.id, mode: o.mode, lv: 2, seed: Math.floor(Math.random() * 1e9), n: -7, opt: op, tm: o.tm.slice(), pl: JSON.parse(JSON.stringify(o.pl)), t0: vt + 20, cup: null };
-  R.lod = !d.card && !/^(choux|flag|golf|quiz|taiko|sugo)$/.test(o.id); H.reset(); H.show(true); Object.assign(st, { x: 0, y: 0, ax: 0, ay: 0, a: 0, b: 0, c: 0, F: 0, Z: 0, J: 0, R: 0 });
-  inn(() => { const g = new d.cls(cfg); D.g = g; g.demo = true; g.snd = dm.snd; g.isMe = s => D.dr && s === 0; g.init(); I.onKey = I.onTap = I.onPtr = null; M.pads(g); kill = HK[o.id] ? HK[o.id](g) || null : null; }); D.t1 = (dm.t || 2) + (dm.len || 20); D.t0 = dm.t || 0; $('stage').classList.toggle('cdm', !!d.card); $('vtag').innerHTML = 'こんなふうに あそぶよ' + (d.maps && d.tab !== 'talk' ? '<small>' + d.maps[op.mp] + '</small>' : '');
+  R.lod = !d.card && !/^(choux|flag|golf|quiz|taiko|sugo|oto)$/.test(o.id); H.reset(); H.show(true); Object.assign(st, { x: 0, y: 0, ax: 0, ay: 0, a: 0, b: 0, c: 0, F: 0, Z: 0, J: 0, R: 0 });
+  inn(() => { const g = new d.cls(cfg); D.g = g; g.demo = true; g.snd = dm.snd; g.isMe = s => D.dr && s === 0; g.init(); I.onKey = I.onTap = I.onPtr = null; M.pads(g); kill = HK[o.id] ? HK[o.id](g) || null : null; }); D.t1 = (dm.t || 2) + (dm.len || 20); D.t0 = dm.t || 0; if (D.g.demoT) { /* 曲の もりあがる所から 見せる(音ゲー) */ D.t0 = D.g.demoT; D.t1 = D.t0 + (dm.len || 20); } $('stage').classList.toggle('cdm', !!d.card); $('vtag').innerHTML = 'こんなふうに あそぶよ' + (d.maps && d.tab !== 'talk' ? '<small>' + (d.noMap && d.noMap(o.opt) ? TW.U.esc(d.hd(o.opt)) : d.maps[op.mp]) + '</small>' : '');
 }
 /* 見せたい場面まで、描かずに一気に進める(1フレームに少しずつ) */
 const run = n => inn(() => { for (let i = 0; i < n && D.g; i++) { vt += 1000 / 60; D.g.tick(1 / 60); } });
@@ -61,6 +61,7 @@ const spy = (g, f) => { const em = g.emit; g.emit = function (s, t, ...a) { em.c
 
 /* 画面を直接さわる種目は、さわる所を指で見せる */
 const HK = {
+  oto(g) { g.onHit = q => { if (!g.lx) return; const p = R.project(q.l - 1.5, 0, 0); finger(p.x, p.y, true, q.h ? Math.min(3, q.h) : .16); }; },
   taiko(g) { const f = g.swing; g.swing = function (a, k) { f.call(this, a, k); if (a.s === 0) { press(g.pd[k], .16); A.play(k ? 'ka' : 'don'); } }; },
   river(g) { spy(g, (t, a) => { if (t === 'sk') press(g.oa[g.team ? g.side(0) : a[0]], .2); }); },
   flag(g) { let o = [0, 0]; spy(g, (t, a) => { if (t !== 'fg') return; const c = a[0] !== o[0] ? 'r' : 'w', v = c === 'r' ? a[0] : a[1]; o = a.slice(); press(document.querySelector('#gameui .fbtn button[data-k="' + c + '"][data-v="' + v + '"]'), .3); }); },

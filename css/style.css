@@ -279,7 +279,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 #howto{position:absolute;inset:0;z-index:20;background:var(--kami);display:grid;padding:calc(var(--st) + .2rem) calc(var(--sr) + 1.6rem) calc(var(--sb) + 1rem) calc(var(--sl) + 1.6rem);gap:.7rem 1.8rem}
 #howto>.awn{position:absolute;left:0;right:0;top:0;height:calc(var(--st) + 1.1rem);border-radius:0}
 #howto header{grid-area:t;display:flex;align-items:center;gap:1.2rem;padding-top:1.9rem;min-width:0}
-#howto header h3{flex:1;font-family:var(--disp);font-weight:900;font-size:2.5rem;line-height:1.15;white-space:nowrap;overflow:hidden}
+#howto header h3{flex:1;font-family:var(--disp);font-weight:900;font-size:2.5rem;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #howto .x{position:static;flex:none;width:3.2rem;height:3.2rem;font-size:1.7rem}
 #howto .vid{grid-area:v;aspect-ratio:80/38;border-radius:1.3rem;background:#1c1740;align-self:start}
 #howto .sc{min-height:0}
@@ -326,7 +326,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 .rport #howto .win{font-size:1.8rem;margin-top:.3rem}.rport .stp{gap:.8rem;margin:1rem 0}.rport .stp li{font-size:1.75rem;padding:1rem .9rem;grid-template-columns:4.2rem 1fr}.rport .stp li i{font-size:3.2rem}.rport #howto .ctl{font-size:1.5rem;gap:.8rem 1.4rem}.rport #howto .hwo{gap:.9rem}.rport #howto .hwo{margin-top:1.4rem;padding-top:1.2rem;border-top:.2rem dashed #ddd2e6}
 .rport #howto header h3{font-size:2.4rem}
 .rport #howto header h3.tw2{font-size:2rem;line-height:1.1}
-.rport #howto header h3.tw2 small{display:block;margin-left:0;font-size:1.45rem;line-height:1.25}
+.rport #howto header h3.tw2 small{display:block;margin-left:0;font-size:1.45rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
 .rport #howto footer .btn.big{flex:1}.rport #howto .seg button{padding:.7rem .2rem}.rport .stpr button{height:3.6rem}
 .sheet.spl{width:min(58rem,100%)}.spl h3{font-size:3.4rem;text-align:center}.spl p{text-align:center;color:#7a6c86;font-size:1.5rem;margin:.3rem 0 1rem}.spl .in{padding-bottom:2rem}.spl .turn{justify-content:center}
 
