@@ -10,7 +10,7 @@ btn.innerHTML = TW.Art.icon('chat') + '<b>チャット</b><i></i>'; btn.setAttri
 /* 打たなくても 1回で 送れる ことば */
 const QK = ['いいね！', 'ありがとう', 'すごい！', 'まって！', 'ごめんね', 'たすけて！', 'こっち！', 'がんばれ！', 'もう一回！', 'おつかれ！', 'くやしい', 'わらった'];
 /* 答えや ボタンが 左に あって、みんなの顔が いつも 見えているゲームでは、ふきだしだけ 出す */
-const NOL = ['quiz', 'haya', 'flag', 'taiko'];
+const NOL = ['quiz', 'haya', 'flag', 'taiko', 'oto'];
 let kn = null, inp = null, at = '', sz = '', lines = [];
 const col = k => { const g = App.g; return g && g.pl && g.pl[k] && App.scr !== 'lobby' ? TW.colOf(g, k) : TW.FFA[k]; };
 /* 走ったり ねらったりする ゲームの さいちゅう。送ったら すぐ 閉じて、ゲームに もどす */
