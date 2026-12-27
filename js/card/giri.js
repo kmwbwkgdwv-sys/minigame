@@ -1,8 +1,9 @@
-/* giri.js — 大喜利ボード。お題に おもしろい答えを 書いて、1人ずつ めくる。ウケるほど 座布団が 積みあがる
- *  G={rd, q:お題の番号, tx:{席:打った文字}, od:めくる順, i, used, pt(=座布団の数), dg, cp}   絵で書いた人の答えは 線で残る */
+/* giri.js — 大喜利ボード。お題に おもしろい答えを 書いて、1人ずつ めくる。さいごに 全員の答えを ならべて、自分いがいの いちばんに 投票
+ *  G={rd, q:お題の番号, tx:{席:打った文字}, od:めくる順, i, used, pt(=座布団の数), rp:[この問題で 反応から もらった数], dg, cp}   絵で書いた人の答えは 線で残る
+ *  場面: q お題 → wr 書く → wait → (one 発表 → got 反応の けっか)×人数 → vt 投票 → res 投票の けっか */
 (function () {
 'use strict';
-const TW = window.TW, { U, R, FX, TK, Table, Pen } = TW, A = TW.Audio, H = TW.HUD, { all, seg, okv } = TW.tk, sm = U.smooth, { TY, SIT } = Table, at = R.at, esc = U.esc;
+const TW = window.TW, { U, R, FX, TK, Table, Pen } = TW, A = TW.Audio, H = TW.HUD, { all, vote, seg, okv } = TW.tk, sm = U.smooth, { TY, SIT } = Table, at = R.at, esc = U.esc;
 /* お題:CPUの答え(/で区切る) */
 const Q = `こんな コンビニは いやだ。どんな店？:店員が ずっと 後ろ歩き/レジが くじ引き/おにぎりの具が おにぎり/いらっしゃいませが 小声/入口が すべり台
 桃太郎が 鬼ヶ島に 行かなかった。なぜ？:船よいが ひどい/きびだんごを 自分で 食べた/鬼と 友だちに なった/犬が 寝坊した/終電を のがした
@@ -114,48 +115,70 @@ const Q = `こんな コンビニは いやだ。どんな店？:店員が ず�
 迷子の お知らせ。だれが 迷子？:店長/放送している人/サンタ/全員/さっきまで いた 目的
 こんな ジェットコースターは いやだ。どんなの？:上がって 終わり/ベルトが ひも/係員さんが 押す/となりが 上司/途中で 説明が 入る
 歴史の教科書に のらなかった 出来事は？:殿様、くしゃみで 出陣/弥生人、土器で 突き指/武士、かたつむりに 負ける/大仏、最初は 立っていた/ペリー、忘れ物で 引き返す`.split('\n').map(l => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1).split('/')]; });
-const RE = [['う〜ん', 0, '△'], ['いいね！', 1, '○'], ['ばくしょう！', 3, '◎']], ZC = ['#8a4fd0', '#e5352d', '#ffc21a', '#2fa85a', '#2f7cf6'];
+/* 反応[文字, 座布団, しるし]  VP=1票で ふえる 座布団 */
+const VP = 3, RE = [['う〜ん', 0, '△'], ['いいね！', 1, '○'], ['ばくしょう！', 3, '◎']], ZC = ['#8a4fd0', '#e5352d', '#ffc21a', '#2fa85a', '#2f7cf6'];
 class Giri extends TK {
-  setup3() { const o = this.cfg.opt; this.N = +(o.n || 3); this.T = +(o.t || 90); this.wm = 0; if (!this.G.pt) this.W.G = { rd: 0, q: 0, tx: {}, od: [], i: -1, used: [], pt: [0, 0, 0, 0], dg: 0, cp: {} }; }
+  /* 板を ふきだしで かくさない(かわりに 板の下に「きめた！」) */ hon_vtd() { A.play('pop'); }
+  setup3() { const o = this.cfg.opt; this.N = +(o.n || 3); this.T = +(o.t || 90); this.wm = 0; if (!this.G.pt) this.W.G = { rd: 0, q: 0, tx: {}, od: [], i: -1, used: [], pt: [0, 0, 0, 0], rp: [0, 0, 0, 0], dg: 0, cp: {} }; }
+  /* 投票だけで 点を きめる(反応の ボタンを 出さない) */
+  get vo() { return this.cfg.opt.p === 'v'; }
   begin() { this.next1(); }
-  next1() { const G = this.G; if (G.rd >= this.N) { this.go('fin', this.slots[0]); return; } G.rd++; G.dg++; G.q = TW.pickN(Q.length, G.used, 1)[0]; G.used.push(G.q); G.tx = {}; G.i = -1; G.od = TW.shuf(this.slots.slice()); this.go('q', this.slots[0]); }
+  next1() { const G = this.G; if (G.rd >= this.N) { this.go('fin', this.slots[0]); return; } G.rd++; G.dg++; G.q = TW.pickN(Q.length, G.used, 1)[0]; G.used.push(G.q); G.tx = {}; G.i = -1; G.rp = [0, 0, 0, 0]; G.od = TW.shuf(this.slots.slice()); /* 映像では、2人だけ 発表して 投票を 見せる */ if (this.demo) G.od = [this.others(this.me)[0], this.me]; this.go('q', this.slots[0]); }
   plan(s) { const L2 = Q[this.G.q][1]; return L2[(Math.floor(U.hash(this.G.rd, this.cfg.seed % 9973) * 5) + this.slots.indexOf(s)) % L2.length]; }
-  nx1() { const G = this.G; G.i++; if (G.i >= G.od.length) { this.next1(); return; } this.go('one', G.od[G.i], { v: {}, T: 12 }); }
+  nx1() { const G = this.G; G.i++; if (G.i >= G.od.length) { this.go('vt', this.slots[0], { v: [], ok: this.slots.slice(), T: 40 }); return; } this.go('one', G.od[G.i], { v: {}, T: 12 }); }
+  /* 全員の板を ならべて 見せる場面 */
+  get al() { return this.W.ph === 'vt' || this.W.ph === 'res'; }
+  rT(d) { return .6 + d.v.length * .45; }
+  /* 立って 板を かかげるときに、座布団の分だけ さらに 高くする */
+  up1(s) { return Math.max(0, this.hz(s) - (this.op4(s) ? .74 : .42)); }
+  tip(s) { const t = super.tip(s); if (s !== this.my) t[1] += this.up1(s); return t; }
+  /* CPUの票: 反応が よかった答えほど えらびやすい */
+  cpuV(s) { let b = -1, bv = -1; for (const k of this.others(s)) { const v = this.G.rp[k] * .32 + Math.random() * 2.4; if (v > bv) { bv = v; b = k; } } return b; }
   sending() { return ['wr', 'wait'].includes(this.W.ph); }
   /* 座布団の 高さ */
   hz(s) { const n = Math.min(60, this.pz[s]); return n * Math.min(.055, .75 / Math.max(1, n)); }
   get pz() { return this.pz0 || (this.pz0 = [0, 0, 0, 0]); }
   local(h) { for (const s of this.slots) { const d = this.G.pt[s] - this.pz[s]; if (Math.abs(d) > .01) this.pz[s] += Math.sign(d) * Math.min(Math.abs(d), h * 7); } }
-  headPos(s) { const p = super.headPos(s); if (s !== this.my) p[1] += this.hz(s); return p; }
-  camAim() { const W = this.W; if (this.t < 0) return null; if ((W.ph === 'one' || W.ph === 'got') && W.s !== this.my) { const c = this.camS(W.s), z = this.hz(W.s); c.eye[1] += z * .9; c.at[1] += z - .04; return c; } return null; }
-  tagOff(s) { const W = this.W; return ['one', 'got'].includes(W.ph) && (s === W.s || Math.abs(this.seat(s).ux) < .3); }
-  tagAt(s) { const q = this.seat(s); return [q.ux * 1.95 + (Math.abs(q.ux) < .3 ? .9 : 0), .56, q.uz * 1.95]; }
+  headPos(s) { const p = super.headPos(s); if (s !== this.my) p[1] += this.al ? (this.op4(s) ? .74 : .42) + this.up1(s) : this.hz(s); return p; }
+  camAim() { const W = this.W; if (this.t < 0) return null; if (this.al) return this.cam4(); if ((W.ph === 'one' || W.ph === 'got') && W.s !== this.my) { const c = this.camS(W.s), z = this.hz(W.s); c.eye[1] += z * .9; c.at[1] += z - .04; return c; } return null; }
+  tagOff(s) { const W = this.W; return this.vq || ['one', 'got'].includes(W.ph) && (s === W.s || Math.abs(this.seat(s).ux) < .3); }
+  tagAt(s) { if (this.al) return this.tag4(s); const q = this.seat(s); return [q.ux * 1.95 + (Math.abs(q.ux) < .3 ? .9 : 0), .56, q.uz * 1.95]; }
   badge(s) { return this.W.ph === 'wr' ? (this.dn(s) ? '<em>できた！</em>' : 'かんがえ中…') : '座布団 ' + this.G.pt[s] + '枚'; }
-  focus(s) { const W = this.W; if (W.ph === 'wr') { const q = this.seat(s); return this.dn(s) ? null : [q.ux * 1.3, .7, q.uz * 1.3]; } if (W.ph === 'one') return s === W.s ? null : [this.seat(W.s).ux * 1.5, 1.05, this.seat(W.s).uz * 1.5]; return null; }
-  pose(s) { const W = this.W, d = W.d, z = this.hz(s), el = this.el; let o = {}; if (W.ph === 'wr' || W.ph === 'wait') o = this.dn(s) ? { armL: [.5, 1.1], armR: [.5, 1.1], eye: 'h' } : { armL: [.5, 1.05], armR: [.35 + Math.sin(this.t * 9 + s) * .12, 1.2 + Math.cos(this.t * 7 + s) * .1] }; else if (['one', 'got'].includes(W.ph) && s === W.s) return this.poseS(s, W.ph === 'got' ? { eye: d.p > 4 ? 'h' : d.p < 2 ? 'c' : undefined } : {}, z + (W.ph === 'got' && d.p > 2 ? Math.abs(Math.sin(el * 8)) * .1 : 0)); else if (W.ph === 'one' && d.v[s] === 2) o = { eye: 'h', cheer: 1 }; o.y = SIT + z; return o; }
+  focus(s) { const W = this.W; if (W.ph === 'vt') { const O = this.others(s); return this.eyeOf(O[Math.floor(this.el / 1.3 + s) % O.length]); } if (W.ph === 'res') return W.d.win.length && W.d.win[0] !== s ? this.eyeOf(W.d.win[0]) : null; if (W.ph === 'wr') { const q = this.seat(s); return this.dn(s) ? null : [q.ux * 1.3, .7, q.uz * 1.3]; } if (W.ph === 'one') return s === W.s ? null : [this.seat(W.s).ux * 1.5, 1.05, this.seat(W.s).uz * 1.5]; return null; }
+  pose(s) { const W = this.W, d = W.d, z = this.hz(s), el = this.el; let o = {}; if (this.al) { const w = W.ph === 'res' && d.win.includes(s) && el > this.rT(d); return this.pose4(s, w ? { eye: 'h' } : {}, this.up1(s) + (w ? Math.abs(Math.sin(el * 7)) * .14 : 0)); } if (W.ph === 'wr' || W.ph === 'wait') o = this.dn(s) ? { armL: [.5, 1.1], armR: [.5, 1.1], eye: 'h' } : { armL: [.5, 1.05], armR: [.35 + Math.sin(this.t * 9 + s) * .12, 1.2 + Math.cos(this.t * 7 + s) * .1] }; else if (['one', 'got'].includes(W.ph) && s === W.s) return this.poseS(s, W.ph === 'got' ? { eye: d.p > 4 ? 'h' : d.p < 2 ? 'c' : undefined } : {}, z + (W.ph === 'got' && d.p > 2 ? Math.abs(Math.sin(el * 8)) * .1 : 0)); else if (W.ph === 'one' && d.v[s] === 2) o = { eye: 'h', cheer: 1 }; o.y = SIT + z; return o; }
   cards() {
     const W = this.W, G = this.G, el = this.el; this.sync(); if (this.t < 0) return; for (const s of this.slots) if (s !== this.my) { const q = this.seat(s), n = Math.min(60, Math.round(this.pz[s])), h = Math.min(.055, .75 / Math.max(1, n)); for (let i = 0; i < n; i++) { R.save(); R.move(q.x * 1.02, SIT + .1 + i * h, q.z * 1.02); R.ry(q.th + (U.hash(i, s) - .5) * .4); at('rbox', 0, 0, 0, .74, h * .92, .74, ZC[(i + s) % 5], { r: .4 }); R.restore(); } }
     if (W.ph === 'wr' || W.ph === 'wait') { for (const s of this.slots) if (s !== this.my) this.board3(s, { w: .7, r: 1.5, y: .84 + this.hz(s), back: 1, tilt: .5 }); return; }
-    if (W.ph === 'one' || W.ph === 'got') { const i = this.dink(0), t = G.tx[W.s], k = W.ph === 'got' ? 1 : sm(.95, 1.25, el), z = W.s === this.my ? 0 : this.hz(W.s); if (t !== undefined) this.fit3(i, t); else { if (i.txt) i.reset(); i.set(this.str(G.dg, W.s)); } this.boardS(W.s, { ink: i, turn: (1 - k) * Math.PI, y: z + (W.ph === 'got' && W.d.p > 2 && W.s !== this.my ? Math.abs(Math.sin(el * 8)) * .1 : 0) }); }
+    if (this.al) {
+      const d = W.d; for (const s of this.slots) { const b = Object.assign(this.b4(s), { ink: this.putA(s, s) }), w = W.ph === 'res' && el > this.rT(d) && d.win.includes(s); if (W.ph === 'vt') { const k = sm(0, .35, el); b.k = k; b.y += Math.sin(k * Math.PI) * .2; } if (w) b.fr = '#ffc21a'; this.board3(s, b); if (W.ph === 'res') { const n = d.v.filter((q, j) => q[1] === s && el > .8 + j * .45).length, p = this.b4(s); if (n) this.pin('v' + s, '<b>' + n + '</b>票', [p.x + p.w * .36, p.y + p.w * .38, p.z + .06], w ? 'no1' : ''); } }
+      if (W.ph === 'vt') this.vMark(d); else this.arrows(d.v, el); return;
+    }
+    if (W.ph === 'one' || W.ph === 'got') { const i = this.putA(0, W.s), k = W.ph === 'got' ? 1 : sm(.95, 1.25, el), z = W.s === this.my ? 0 : this.hz(W.s); this.boardS(W.s, { ink: i, turn: (1 - k) * Math.PI, y: z + (W.ph === 'got' && W.d.p > 2 && W.s !== this.my ? Math.abs(Math.sin(el * 8)) * .1 : 0) }); }
   }
+  /* 席 s の答え(打った文字か、かいた線)を 板 i に うつす */
+  putA(i, s) { const k = this.dink(i), t = this.G.tx[s]; if (t !== undefined) this.fit3(k, t); else { if (k.txt) k.reset(); k.set(this.str(this.G.dg, s)); } return k; }
   /* 文字の答えを 2〜3行に分けて 大きく書く */
   fit3(i, t) { const w = t.split(' '), L2 = []; for (const q of w) { const l = L2[L2.length - 1]; if (l !== undefined && (l + q).length <= 8) L2[L2.length - 1] = l + q; else L2.push(q); } i.lines(L2.slice(0, 4), Pen.COL[0]); }
   paint() {
-    const G = this.G, W = this.W, d = W.d, el = this.el, me = this.me, o = { r: G.rd ? '<b>' + G.rd + '</b>／' + this.N + '問' : '', me: '座布団<b>' + (this.G.pt[me] || 0) + '枚</b>' }, qt = Q[G.q][0]; this.shw = W.ph === 'one' && W.s === me && G.tx[me] === undefined ? G.dg + ':' + me : null;
+    const G = this.G, W = this.W, d = W.d, el = this.el, me = this.me, o = { r: G.rd ? '<b>' + G.rd + '</b>／' + this.N + '問' : '', me: '座布団<b>' + (this.G.pt[me] || 0) + '枚</b>' }, qt = Q[G.q][0]; this.shw = ((W.ph === 'one' && W.s === me) || this.al) && G.tx[me] === undefined ? G.dg + ':' + me : null;
     if (W.ph === 'q') { if (el > .2) o.big = '<div class="iq gq"><small>お題</small><b>' + qt + '</b></div>'; } else if (W.ph === 'wr') { const lf = Math.max(0, Math.ceil(d.T - el)); if (this.dn(me)) o.m = this.wt1(d); else if (this.wm && !this.demo) { o.top = '<b class="sm">' + qt + '</b>'; o.tm = d.T >= 900 ? undefined : d.T - el; o.kana = { id: 'w' + W.pn, max: 20, kj: 1, ok: 'できた！', ph: 'おもしろい答え', go: t => this.send('ok', t) }; o.B = []; o.ask = { id: 'wm' + W.pn, c: 'bk', opts: [{ v: 0, h: TW.Layout.kb() ? 'マウスで 書く' : '指で 書く' }], on: () => { this.wm = 0; } }; } else { o.pen = this.penO('<span class="gqt">' + qt + '</span>' + (d.T >= 900 ? '' : '　' + lf), { ex: 'あ 文字で打つ', exGo: () => { A.play('tick'); this.wm = 1; } }); if (this.demo) { this.fit3(this.ink(me), [...this.plan(me)].slice(0, Math.max(0, Math.floor((el - .8) * 3.4))).join('')); } } }
     else if (W.ph === 'wait') o.big = this.endT('みんな できた！');
-    else if (W.ph === 'one') { o.top = '<b class="sm">' + qt + '</b>'; const op = el > 1.3; if (op && W.s !== me && d.v[me] === undefined) { o.B = RE.map((q, i) => ({ k: i, h: q[2] + '<br>' + q[0], c: ['gry', 'tea', 'red'][i] })); o.on = k => this.send('re', +k); } else if (!op) o.m = this.e1(W.s) + ' の 答えは…'; else o.m = W.s === me ? 'みんなの 反応は…' : 'みんなの 反応を まっています'; }
+    else if (W.ph === 'one') { o.top = '<b class="sm">' + qt + '</b>'; const op = el > 1.3; if (this.vo) o.m = this.e1(W.s) + ' の 答え' + (op ? '' : 'は…'); else if (op && W.s !== me && d.v[me] === undefined) { o.B = RE.map((q, i) => ({ k: i, h: q[2] + '<br>' + q[0], c: ['gry', 'tea', 'red'][i] })); o.on = k => this.send('re', +k); } else if (!op) o.m = this.e1(W.s) + ' の 答えは…'; else o.m = W.s === me ? 'みんなの 反応は…' : 'みんなの 反応を まっています'; }
     else if (W.ph === 'got') { o.top = '<b class="sm">' + qt + '</b>'; o.big = '<div class="gz1"><b>' + (d.p ? '座布団 ' + d.p + '枚！' : 'しーん…') + '</b></div>'; }
-    else if (W.ph === 'fin') o.m = 'さて、いちばん 高いのは だれ？'; this.ui2(o); this.uA.classList.toggle('gr', W.ph === 'one');
+    else if (W.ph === 'vt') { o.top = '<b class="sm">' + qt + '</b>'; this.vTxt(o, d, '自分いがいで いちばん おもしろいのは <b>だれ？</b>'); if (this.vq) { o.tg = s => s !== me; o.ton = s => this.send('vt', s); o.tl = 'vote'; } }
+    else if (W.ph === 'res') { if (el < this.rT(d)) { o.top = '<b class="sm">' + qt + '</b>'; o.topc = 'lf'; } else { o.big = '<div class="ttl yl">' + (d.win.length === 1 ? this.e1(d.win[0]) + ' が 1番！' : d.win.length ? '引き分け！' : 'だれも 投票しなかった…') + '</div>'; o.m = '1票で 座布団 <b>' + VP + '枚</b>'; } }
+    else if (W.ph === 'fin') o.m = 'さて、いちばん 高いのは だれ？'; this.ui2(o); this.tap4(o.tg, o.ton); this.uA.classList.toggle('gr', W.ph === 'one');
   }
   hon_re([s, k]) { A.play(k === 2 ? 'cheer' : k ? 'pop' : 'tick'); this.bub(s, RE[k][2] + RE[k][0], 1600); }
 }
 Giri.PH = {
   q: { on(g) { A.play('taiko'); /* パソコンは キーボードで打つ画面から はじまる(マウスで書くほうにも 変えられる) */ g.wm = TW.Layout.kb() && !g.demo ? 1 : 0; }, t: 3.1, out(g, d, s) { g.go('wr', s, { nd: g.slots.slice(), dn: [], at: g.ats(9, Math.min(30, g.T * .5)), T: g.T }); } },
   wr: all({ cpu: (g, d, s) => g.plan(s), over: (g, d, s) => g.hum(s) ? 0 : g.plan(s), take(g, s, v) { if (typeof v === 'string' && v.trim()) g.G.tx[s] = v.replace(/[<>&]/g, '').slice(0, 24); }, next: g => g.go('wait', g.slots[0]) }), wait: { on: () => A.play('end'), t: 1.4, out: g => g.nx1() },
-  one: { strict: 1, lim: (g, d) => d.T, who: (g, d) => g.others(g.W.s).filter(s => d.v[s] === undefined), on(g) { A.play('taiko'); g.cue(.95, () => { A.play('dodon'); A.play('whoosh'); }); }, think: (g, d, s) => 2.5 + g.rnd01(s + 2) * 2.6, over: () => ['re', 1], cpu(g, d, s) { const r = g.rnd01(s * 5 + 8); return ['re', r < .26 ? 0 : r < .66 ? 1 : 2]; }, act(g, s, k, v, d) { if (k !== 're' || ![0, 1, 2].includes(v) || d.v[s] !== undefined || s === g.W.s) return; d.v[s] = v; g.hemit('re', s, v); if (g.others(g.W.s).every(q => d.v[q] !== undefined)) { const p = Object.values(d.v).reduce((a, q) => a + RE[q][1], 0); g.go('got', g.W.s, { p }); } }, demoEl: (g, a) => g.uA.querySelectorAll('button')[a[1]] },
-  got: { in(g, d, s) { g.gain([[s, d.p]]); }, on(g, d) { A.play(d.p > 5 ? 'fan' : d.p ? 'coin' : 'drop'); if (d.p > 5) { const h = g.W.s === g.my ? [0, 1.4, 1.4] : g.headPos(g.W.s); FX.confetti(h[0], h[1] + .8, h[2], 30, 1, 5); } }, t: 2.7, out: g => g.nx1() }, fin: { on: () => A.play('end'), t: 2, out: g => g.finish(g.G.pt.slice(), '') }
+  one: { strict: 1, lim: (g, d) => d.T, t: g => g.vo ? 4.4 : 0, out: g => g.nx1(), who: (g, d) => g.vo ? [] : g.others(g.W.s).filter(s => d.v[s] === undefined), on(g) { A.play('taiko'); g.cue(.95, () => { A.play('dodon'); A.play('whoosh'); }); }, think: (g, d, s) => 2.5 + g.rnd01(s + 2) * 2.6, /* おさなかった人の 反応は かってに つけない(-1) */ over: () => ['re', -1], cpu(g, d, s) { const r = g.rnd01(s * 5 + 8); return ['re', r < .26 ? 0 : r < .66 ? 1 : 2]; }, act(g, s, k, v, d) { if (k !== 're' || ![-1, 0, 1, 2].includes(v) || d.v[s] !== undefined || s === g.W.s) return; d.v[s] = v; if (v >= 0) g.hemit('re', s, v); if (g.others(g.W.s).every(q => d.v[q] !== undefined)) { const p = Object.values(d.v).reduce((a, q) => a + (q < 0 ? 0 : RE[q][1]), 0); g.go('got', g.W.s, { p }); } }, demoEl: (g, a) => g.uA.querySelectorAll('button')[a[1]] },
+  got: { in(g, d, s) { g.G.rp[s] = d.p; g.gain([[s, d.p]]); }, on(g, d) { A.play(d.p > 5 ? 'fan' : d.p ? 'coin' : 'drop'); if (d.p > 5) { const h = g.W.s === g.my ? [0, 1.4, 1.4] : g.headPos(g.W.s); FX.confetti(h[0], h[1] + .8, h[2], 30, 1, 5); } }, t: 2.5, out: g => g.nx1() },
+  vt: vote({ cpu: (g, s) => g.cpuV(s), next(g, d) { const c = g.cnt(d.v), win = g.tops(c); g.go('res', win.length ? win[0] : g.slots[0], { v: d.v, win, c }); } }),
+  res: { on(g, d) { A.play('big'); d.v.forEach((q, i) => g.cue(.55 + i * .45, () => A.play('pop'))); g.cue(g.rT(d), () => { A.play('fan'); d.win.forEach(s => { const p = s === g.my ? [0, 1.4, 1.4] : g.headPos(s); FX.confetti(p[0], 2, p[2], 34, 1, 5); }); }); }, step(g, d, el) { if (!d.g && el > g.rT(d) + .5) { d.g = 1; g.gain(g.slots.map(s => [s, d.c[s] * VP])); } return false; }, t: (g, d) => g.rT(d) + 3.8, out: g => g.next1() }, fin: { on: () => A.play('end'), t: 2, out: g => g.finish(g.G.pt.slice(), '') }
 };
-TW.defCard({ id: 'giri', tab: 'talk', n: '大喜利ボード', sub: 'ウケたら 座布団が つみあがる', cols: ['#a8322a', '#ffd95a'], cls: Giri, bgm: 'cardB', big: 1, score: v => v + '枚', ctl: (t, touch) => [[touch ? '指' : 'マウス', '答えを 書く（文字でも 打てる）'], ['ばくしょう！', '人の答えに 反応する']],
-  opts: o => '<span>お題の数</span>' + seg(o, 'n', '3', [['2', '2問'], ['3', '3問'], ['5', '5問']]) + '<span>考える時間</span>' + seg(o, 't', '90', [['60', '60秒'], ['90', '90秒'], ['150', '2分半'], ['900', 'なし']]), pack: o => ({ n: okv(o, 'n', '3', ['2', '3', '5']), t: okv(o, 't', '90', ['60', '90', '150', '900']) }), note: o => '4人で 約' + Math.round(+(o.n || 3) * 2) + '分' });
+TW.defCard({ id: 'giri', tab: 'talk', n: '大喜利ボード', sub: 'ウケたら 座布団が つみあがる', cols: ['#a8322a', '#ffd95a'], cls: Giri, bgm: 'cardB', big: 1, score: v => v + '枚', ctl: (t, touch) => [[touch ? '指' : 'マウス', '答えを 書く（文字でも 打てる）'], ['ばくしょう！', '人の答えに 反応する'], ['▼名前', '自分いがいの 1番に 投票']],
+  opts: o => '<span>お題の数</span>' + seg(o, 'n', '3', [['2', '2問'], ['3', '3問'], ['5', '5問']]) + '<span>考える時間</span>' + seg(o, 't', '90', [['60', '60秒'], ['90', '90秒'], ['150', '2分半'], ['900', 'なし']]) + '<span>点の つけかた</span>' + seg(o, 'p', 'b', [['b', '反応と 投票'], ['v', '投票だけ']]), pack: o => ({ n: okv(o, 'n', '3', ['2', '3', '5']), t: okv(o, 't', '90', ['60', '90', '150', '900']), p: okv(o, 'p', 'b', ['b', 'v']) }), note: o => '4人で 約' + Math.round(+(o.n || 3) * (o.p === 'v' ? 1.9 : 2.4)) + '分' });
 })();

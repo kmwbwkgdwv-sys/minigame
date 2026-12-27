@@ -188,3 +188,4 @@
 .port #chips.mq .chip em{font-size:1.08rem;left:-1rem;right:-1rem;top:101%}
 /* 横画面の 説明では、えらんだ クイズを 1行で */
 .rland .hwo .mq-sel{padding:.25rem 1rem .35rem}.rland .hwo .mq-sel tw-icon{font-size:2.1rem}.rland .hwo .mq-sel span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .9rem}
+.mqg .cl>p.jo{display:block;height:auto;padding:1.1rem .4rem;text-align:center;font-size:1.15rem;line-height:1.35}.mqg .cl>p.jo b{color:#3a3458}

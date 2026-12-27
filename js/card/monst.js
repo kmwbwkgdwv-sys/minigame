@@ -1,9 +1,10 @@
 /* monst.js — がったいモンスター。あたま・からだ・あしを 別々の人が 見ないで かいて、さいごに 合体
- *  G={g0:さいしょの世代, st:何番目の部品, i:見せている番号, q:投票のお題, pt, dg, cp}   モンスター m の 部品 k を かく人 = 席の (m+k) 番目 */
+ *  G={g0:さいしょの世代, st:何番目の部品, i:見せている番号, q:何回めの投票, qs:[きき方の番号], qk:[部品の番号], pt, dg, cp}   モンスター m の 部品 k を かく人 = 席の (m+k) 番目
+ *  投票は 部品ごと。どのモンスターにも 自分の部品が 入っているので、「いちばん つよそうな あたま」のように 1つの部品を くらべて、自分が かいた物には 入れられないようにする */
 (function () {
 'use strict';
 const TW = window.TW, { U, R, FX, TK, Table, Pen } = TW, A = TW.Audio, H = TW.HUD, { all, vote, seg, okv, qual } = TW.tk, sm = U.smooth, { TY } = Table, at = R.at, N0 = { r: 0 };
-const PN = ['あたま', 'からだ', 'あし'], QS = ['いちばん <b>つよそう</b>なのは？', 'いちばん <b>かわいい</b>のは？', 'いちばん <b>おもしろい</b>のは？', 'いちばん <b>こわい</b>のは？', '<b>ペット</b>に するなら どれ？', 'いちばん <b>すき</b>なのは？'], SF = ['ゴン', 'ザウルス', 'ドラ', 'モン', 'キング', 'ジラ', 'タロス', 'まる', 'ンバ', 'ピョン'];
+const PN = ['あたま', 'からだ', 'あし'], QS = ['つよそうな', 'かわいい', 'おもしろい', 'こわい', 'かっこいい', 'すきな'], SF = ['ゴン', 'ザウルス', 'ドラ', 'モン', 'キング', 'ジラ', 'タロス', 'まる', 'ンバ', 'ピョン'];
 const RG = n => [...Array(n).keys()], ey = (x, y, r = 5) => [0, 2, 'C', x, y, r], nk = c => [[c, 1, 'P', 206, 296, 206, 338], [c, 1, 'P', 306, 296, 306, 338]];
 /* CPUが かく 部品。c=色 d=2つめの色 */
 const HD = [
@@ -38,17 +39,26 @@ const HD = [
 const partOf = (k, seed) => { const id = k + '|' + seed; let r = CC.get(id); if (r) return r; const h = n => U.hash(seed + 5, n * 3 + k), F = PT[k], c = [1, 2, 4, 5, 6, 7, 8, 5][Math.floor(h(1) * 8)], d = [3, 1, 5, 6, 2, 4][Math.floor(h(2) * 6)], L2 = F[Math.floor(h(3) * F.length)](c, d); if (k === 0) L2.push(...nk(c)); const P = Pen.dec(Pen.enc(L2)), am = 2 + h(4) * 4; P.forEach(l => { l.p = l.p.map(([x, y]) => { const e = Math.min(1, y / 40, (340 - y) / 40); return [x + Math.sin(y * .04 + seed) * am * Math.max(0, e), y + Math.sin(x * .035 + seed * 2) * am * Math.max(0, e)]; }); }); r = Pen.encL(P); if (CC.size > 60) CC.clear(); CC.set(id, r); return r; };
 
 class Monst extends TK {
-  setup3() { const o = this.cfg.opt; this.T = +(o.t || 60); this.QN = +(o.q || 3); if (!this.G.pt) this.W.G = { g0: 1, st: -1, i: -1, q: 0, qs: [], pt: [0, 0, 0, 0], dg: 0, cp: {}, nm: [] }; }
-  begin() { const G = this.G, kt = s => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)); G.g0 = G.dg + 1; G.qs = TW.shuf([...QS.keys()]).slice(0, this.QN); G.nm = this.slots.map((_, m) => [0, 1, 2].map(k => [...kt(this.nm(this.au(m, k)))].filter(c => /[ァ-ヶーA-Za-z0-9一-龠]/.test(c)).slice(0, 2).join('')).filter((x, i, a) => a.indexOf(x) === i).join('') + SF[Math.floor(Math.random() * SF.length)]); this.nxP(); }
+  setup3() { const o = this.cfg.opt; this.T = +(o.t || 60); this.QN = +(o.q || 3); if (!this.G.pt) this.W.G = { g0: 1, st: -1, i: -1, q: 0, qs: [], qk: [], pt: [0, 0, 0, 0], dg: 0, cp: {}, nm: [] }; }
+  begin() { const G = this.G, kt = s => s.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)); G.g0 = G.dg + 1; G.qs = TW.shuf([...QS.keys()]).slice(0, this.QN); /* 3回までは ちがう部品 */ G.qk = TW.shuf([0, 1, 2]).concat(TW.shuf([0, 1, 2])).slice(0, this.QN); G.nm = this.slots.map((_, m) => [0, 1, 2].map(k => [...kt(this.nm(this.au(m, k)))].filter(c => /[ァ-ヶーA-Za-z0-9一-龠]/.test(c)).slice(0, 2).join('')).filter((x, i, a) => a.indexOf(x) === i).join('') + SF[Math.floor(Math.random() * SF.length)]); this.nxP(); }
   /* モンスター m の 部品 k を かく人 / 席 s が いま かいているモンスター */
   au(m, k) { return this.slots[(m + k) % this.n]; }
   mo(s, k) { return (this.slots.indexOf(s) - k + this.n * 3) % this.n; }
+  /* いまの投票で くらべる部品と、その文 */
+  get hk() { return this.G.qk[this.G.q] || 0; }
+  qtx() { return 'いちばん <b>' + QS[this.G.qs[this.G.q]] + ' ' + PN[this.hk] + '</b>は？'; }
+  /* 部品の まんなかの 高さ */
+  ky(w) { return TY + .1 + w * 340 / 512 * (2.5 - this.hk); }
+  /* CPUの票: 自分が かいた物いがいで よくかけている物 */
+  cpuV(s) { const k = this.hk; let b = -1, bv = -1; for (let m = 0; m < this.n; m++) { const a = this.au(m, k); if (a === s) continue; const v = .3 + Math.random() + qual(this.str(this.G.g0 + k, a)) * .4; if (v > bv) { bv = v; b = m; } } return b; }
   nxP() { const G = this.G; G.st++; if (G.st > 2) { G.i = -1; this.nxM(); return; } G.dg = G.g0 + G.st; this.go('wr', this.slots[0], { nd: this.slots.slice(), dn: [], at: this.ats(8, Math.min(22, this.T * .6)), T: this.T }); }
   nxM() { const G = this.G; G.i++; if (G.i >= this.n) { G.q = 0; this.go('vt', this.slots[0], { v: [], ok: this.slots.map((_, i) => i), T: 30 }); return; } this.go('show', this.au(G.i, 0)); }
   cpD(c) { return partOf(c[0], c[1]); }
   plan(s) { return [this.G.st, Math.floor(U.hash(this.G.dg * 13 + s, this.cfg.seed % 9973) * 99999)]; }
   sending() { return ['wr', 'wait'].includes(this.W.ph); }
-  camAim() { const W = this.W; if (this.t < 0) return null; if (W.ph === 'show') return { eye: [0, 1.6, 2.55], at: [0, 1.57, -.4], k: 4, f: .92 }; if (W.ph === 'vt' || W.ph === 'res') return { eye: [0, 1.5, 2.75], at: [0, 1.4, -.3], k: 4, f: .95 }; return null; }
+  camAim() { const W = this.W; if (this.t < 0) return null; if (W.ph === 'show') return { eye: [0, 1.6, 2.55], at: [0, 1.57, -.4], k: 4, f: .92 }; if (W.ph === 'vt' || W.ph === 'res') { const y = this.ky(this.sw(this.n)[1]); return { eye: [0, y + .16, 2.34], at: [0, y - .06, -.3], k: 4, f: .95 }; } return null; }
+  /* ならべるときの [間, はば] */
+  sw(n) { const st = Math.min(.95, 3.04 / n); return [st, Math.min(.78, st * .87)]; }
   tagOff(s) { return ['vt', 'res'].includes(this.W.ph) || (this.W.ph === 'show' && Math.abs(this.seat(s).ux) < .3); }
   badge(s) { return this.W.ph === 'wr' ? (this.dn(s) ? '<em>できた！</em>' : 'かいています…') : this.G.pt[s] + '点'; }
   focus(s) { const W = this.W; if (W.ph === 'wr') { const q = this.seat(s); return this.dn(s) ? null : [q.ux * 1.3, .7, q.uz * 1.3]; } if (W.ph === 'show') return [0, 1.5, 0]; if (W.ph === 'vt') return [(Math.floor(this.el / 1.2 + s) % this.n - (this.n - 1) / 2) * .9, 1.2, 0]; return null; }
@@ -56,33 +66,35 @@ class Monst extends TK {
   /* 3つの部品を たてに つないだ 掛け軸。f(k)=その部品の 出てくる具合 0〜1 */
   scroll(m, x, z, w, f, o = {}) {
     const G = this.G, h = w * 340 / 512, y0 = TY + .1; R.save(); R.move(x, y0 + (o.y || 0), z); if (o.rz) R.rz(o.rz); at('rbox', 0, h * 1.5, -.03, w + .08, h * 3 + .1, .04, o.fr || '#7a4a2e', { g: .5 }); at('box', 0, h * 1.5, -.006, w, h * 3, .012, '#fffdf6', N0); at('rcyl', 0, 0, 0, .001, .001, .001, '#000'); for (const e of [0, 1]) at('rbox', 0, e ? h * 3 + .06 : -.06, 0, w + .22, .07, .08, '#c9962e', { g: .8 });
-    for (let k = 0; k < 3; k++) { const q = f(k); if (q <= 0) continue; const i = this.dink(m * 3 + k); i.set(this.str(G.g0 + k, this.au(m, k))); R.save(); R.move(0, h * (2.5 - k) + (1 - q) * .5, .004 + (1 - q) * .35); R.decal(i.t, w, h * 1.002, Math.min(1, q * 1.6)); R.restore(); } R.restore();
+    for (let k = 0; k < 3; k++) { const q = f(k); if (q <= 0) continue; const i = this.dink(m * 3 + k); i.set(this.str(G.g0 + k, this.au(m, k))); R.save(); R.move(0, h * (2.5 - k) + (1 - q) * .5, .004 + (1 - q) * .35); R.decal(i.t, w, h * 1.002, Math.min(1, q * 1.6) * (o.hk === undefined || o.hk === k ? 1 : .22)); if (o.hk === k) { /* くらべる部品を かこむ */ const c = this.col(this.au(m, k)), e = { e: .35, r: 0, ns: true }; for (const j of [-1, 1]) { at('box', 0, j * h / 2, .006, w + .03, .022, .012, c, e); at('box', j * w / 2, 0, .006, .022, h + .03, .012, c, e); } } R.restore(); } R.restore();
   }
   shT(k) { return .5 + k * .75; }
   cards() {
     const W = this.W, d = W.d, G = this.G, el = this.el; this.sync(); if (this.t < 0 || !W.ph) return; if (W.ph === 'wr' || W.ph === 'wait') { for (const s of this.slots) if (s !== this.my) this.board3(s, { w: .7, r: 1.5, y: .84, back: 1, tilt: .5 }); return; }
     if (W.ph === 'show') { const j = el > 2.8 ? Math.abs(Math.sin((el - 2.8) * 6)) * .06 * Math.max(0, 1 - (el - 2.8) / 1.6) : 0; this.scroll(G.i, 0, 0, .74, k => sm(0, .28, el - this.shT(k)), { y: j }); return; }
-    if (W.ph === 'vt' || W.ph === 'res') { const n = this.n, st = Math.min(.95, 3.04 / n); for (let m = 0; m < n; m++) { const x = (m - (n - 1) / 2) * st, w = Math.min(.78, st * .87), win = W.ph === 'res' && el > this.rT(d) && d.win.includes(m); this.scroll(m, x, 0, w, () => 1, { y: win ? Math.abs(Math.sin(el * 7)) * .07 : 0, fr: win ? '#ffc21a' : undefined, rz: win ? Math.sin(el * 5) * .03 : 0 }); if (W.ph === 'res' || d.v.some(q => q[0] === this.me)) this.pin('n' + m, G.nm[m], [x, TY - .06, .16], 'mn'); if (W.ph === 'res') { const c = d.v.filter((q, i) => q[1] === m && el > .6 + i * .45).length; if (c) this.pin('c' + m, '<b>' + c + '</b>票', [x + w * .34, TY + .3, .1], win ? 'no1' : ''); } } }
+    if (W.ph === 'vt' || W.ph === 'res') { const n = this.n, [st, w] = this.sw(n), y = this.ky(w), h = w * 340 / 512; for (let m = 0; m < n; m++) { const x = (m - (n - 1) / 2) * st, win = W.ph === 'res' && el > this.rT(d) && d.win.includes(m); this.scroll(m, x, 0, w, () => 1, { y: win ? Math.abs(Math.sin(el * 7)) * .07 : 0, fr: win ? '#ffc21a' : undefined, rz: win ? Math.sin(el * 5) * .03 : 0, hk: this.hk }); const a = this.au(m, this.hk), my = W.ph === 'vt' && d.v.find(q => q[0] === this.me); if (!this.vq) this.pin('n' + m, this.e1(a), [x, y - h / 2 - .07, .1], 'mn cl', this.col(a)); if (my && my[1] === m) this.pin('v1', 'あなたの 1票', [x, y + h / 2, .1], 'mv'); if (W.ph === 'res') { const c = d.v.filter((q, i) => q[1] === m && el > .6 + i * .45).length; if (c) this.pin('c' + m, '<b>' + c + '</b>票', [x + w * .3, y + h * .46, .1], win ? 'no1' : ''); } } }
   }
   rT(d) { return .8 + d.v.length * .45; }
+  /* 正面の人は 掛け軸に かくれているので、ふきだしで 絵を かくさない */
+  hon_vtd(q) { if (q[0] !== this.my && this.op4(q[0])) A.play('pop'); else super.hon_vtd(q); }
   paint() {
     const G = this.G, W = this.W, d = W.d, el = this.el, me = this.me, o = { me: this.me1() }; const k0 = W.ph === 'show' ? [0, 1, 2].filter(k => this.au(G.i, k) === me) : ['vt', 'res'].includes(W.ph) ? [Math.floor(this.t / 2) % 3] : []; this.shw = k0.length ? G.g0 + k0[Math.floor(this.t / 2) % k0.length] + ':' + me : null;
     if (W.ph === 'wr') { o.r = '<b>' + (G.st + 1) + '</b>／3'; if (!this.dn(me)) o.pen = this.penO('モンスターの <b>' + PN[G.st] + '</b>を かこう' + this.lfT(d), { gd: ['gb', 'gt gb', 'gt'][G.st] }); else o.m = this.wt1(d); if (this.demo) this.dmDraw(this.cpD(this.plan(me)), (el - .5) / 7); } else if (W.ph === 'wait') o.big = this.endT('みんな できた！');
     else if (W.ph === 'show') { o.r = '<b>' + (G.i + 1) + '</b>／' + this.n + '体目'; if (el > 2.8) { o.big = '<div class="ttl vi">' + esc1(G.nm[G.i]) + '</div>'; o.m = [0, 1, 2].map(k => PN[k] + ' <b>' + this.e1(this.au(G.i, k)) + '</b>').join('　'); } else o.m = 'がったい…！'; }
-    else if (W.ph === 'vt') { o.top = QS[G.qs[G.q]]; o.tm = d.T - el; o.topc = 'lf'; if (!d.v.some(q => q[0] === me)) o.ask = { id: 'vt' + W.pn, c: 'lo', ttl: '', opts: G.nm.map((n, m) => ({ v: m, h: esc1(n) })), on: v => this.send('vt', v) }; else o.m = 'ほかの人の 投票を まっています　<b>' + d.v.length + '／' + this.n + '</b>'; o.r = '<b>' + (G.q + 1) + '</b>／' + G.qs.length + '問'; }
-    else if (W.ph === 'res') { o.top = QS[G.qs[G.q]]; o.topc = 'lf'; o.r = '<b>' + (G.q + 1) + '</b>／' + G.qs.length + '問'; if (el > this.rT(d)) { o.m = d.win.map(m => '<b>' + esc1(G.nm[m]) + '</b>').join('・') + (d.win.length > 1 ? ' が 引き分け！' : ' に けってい！'); o.c = 'good'; } }
-    this.ui2(o);
+    else if (W.ph === 'vt') { o.top = this.qtx(); this.vTxt(o, d, ''); if (this.n > 2) o.tm = d.T - el; if (this.vq) o.ask = { id: 'vt' + W.pn, c: 'lo pt', ttl: '', opts: G.nm.map((_, m) => { const a = this.au(m, this.hk); return { v: m, no: a === me, s: '--c:' + this.col(a), h: '<b>' + (a === me ? 'じぶん' : this.e1(a)) + '</b><small>の ' + PN[this.hk] + '</small>' }; }), on: v => this.send('vt', v) }; o.r = '<b>' + (G.q + 1) + '</b>／' + G.qs.length + '回目'; }
+    else if (W.ph === 'res') { o.top = this.qtx(); o.topc = 'lf'; o.r = '<b>' + (G.q + 1) + '</b>／' + G.qs.length + '回目'; if (el > this.rT(d)) { o.m = d.win.length ? d.win.map(m => '<b>' + this.e1(this.au(m, this.hk)) + '</b>').join('・') + (d.win.length > 1 ? ' が 引き分け！' : 'の ' + PN[this.hk] + 'に けってい！') : 'だれにも 票が 入らなかった…'; o.c = d.win.length ? 'good' : ''; } }
+    this.ui2(o); /* 絵を そのまま おしても えらべる */ const [st, w] = this.sw(this.n), h = w * 340 / 512; this.taps(this.vq ? G.nm.map((_, m) => [this.au(m, this.hk) === me ? -1 : m, [(m - (this.n - 1) / 2) * st, TY + .1 + h * 1.5, 0], w, h * 3]) : null, v => this.send('vt', v));
   }
 }
 const esc1 = U.esc;
 Monst.PH = {
   wr: all({ take(g, s) { if (!g.hum(s)) g.G.cp[g.G.dg + ':' + s] = g.plan(s); }, next: g => g.go('wait', g.slots[0]) }), wait: { on: () => A.play('end'), t: 1.4, out: g => g.nxP() },
   show: { on(g) { A.play('taiko'); for (let k = 0; k < 3; k++) g.cue(g.shT(k) + .22, () => { A.play('dodon'); R.shake(.06); H.vib(20); }); g.cue(2.8, () => { A.play('fan'); FX.burst(0, 1.6, .2, 34, { col: ['#ffe14a', '#ff8fc0', '#7ad9ff', '#ffffff'], sp: 5, k: 3, s: .2, life: .9, g: 4 }); }); }, t: 6.2, out: g => g.nxM() },
-  vt: Object.assign(vote({ self: 1, cpu(g) { const c = g.slots.map((_, m) => .3 + Math.random() + [0, 1, 2].reduce((a, k) => a + qual(g.str(g.G.g0 + k, g.au(m, k))), 0) * .12); return c.indexOf(Math.max(...c)); }, next(g, d) { const c = g.slots.map((_, m) => d.v.filter(q => q[1] === m).length), m = Math.max(...c); g.go('res', g.slots[0], { v: d.v, c, win: c.map((x, i) => i).filter(i => c[i] === m) }); } }), { demoEl: (g, a) => [...g.uQ.querySelectorAll('.cqs button')][a[1]] }),
-  res: { on(g, d) { d.v.forEach((q, i) => g.cue(.6 + i * .45, () => A.play('pop'))); g.cue(g.rT(d), () => A.play('fan')); }, t: (g, d) => g.rT(d) + 3, out(g, d) { const P = [0, 0, 0, 0], G = g.G; d.c.forEach((c, m) => { const S = new Set([0, 1, 2].map(k => g.au(m, k))); for (const s of S) P[s] += c + (d.win.includes(m) && d.win.length < g.n ? 1 : 0); }); g.gain(g.slots.map(s => [s, P[s]])); G.q++; if (G.q >= G.qs.length) { g.go('fin', g.slots[0]); return; } g.go('gap', g.slots[0]); } },
+  vt: Object.assign(vote({ own: (g, s, m) => g.au(m, g.hk) === s, cpu: (g, s) => g.cpuV(s), next(g, d) { const c = g.slots.map((_, m) => d.v.filter(q => q[1] === m).length), x = Math.max(...c); g.go('res', g.slots[0], { v: d.v, c, win: x ? c.map((_, i) => i).filter(i => c[i] === x) : [] }); } }), { demoEl: (g, a) => [...g.uQ.querySelectorAll('.cqs button')][a[1]] }),
+  res: { on(g, d) { d.v.forEach((q, i) => g.cue(.6 + i * .45, () => A.play('pop'))); g.cue(g.rT(d), () => A.play('fan')); }, t: (g, d) => g.rT(d) + 3, out(g, d) { const P = [0, 0, 0, 0], G = g.G; d.c.forEach((c, m) => { P[g.au(m, g.hk)] += c * 2 + (d.win.includes(m) && d.win.length < g.n ? 1 : 0); }); g.gain(g.slots.map(s => [s, P[s]])); G.q++; if (G.q >= G.qs.length) { g.go('fin', g.slots[0]); return; } g.go('gap', g.slots[0]); } },
   gap: { t: 1.3, out: g => g.go('vt', g.slots[0], { v: [], ok: g.slots.map((_, i) => i), T: 30 }) }, fin: { on: () => A.play('end'), t: 1.8, out: g => g.finish(g.G.pt.slice(), '') }
 };
-TW.defCard({ id: 'monst', tab: 'talk', n: 'がったいモンスター', sub: 'あたま・からだ・あしを 見ないで 合体', cols: ['#2f8f4a', '#ffd0e4'], cls: Monst, bgm: 'cardB', big: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? '指' : 'マウス', '部品を かく'], ['赤いしるし', 'となりの部品と つながる所']],
+TW.defCard({ id: 'monst', tab: 'talk', n: 'がったいモンスター', sub: 'あたま・からだ・あしを 見ないで 合体', cols: ['#2f8f4a', '#ffd0e4'], cls: Monst, bgm: 'cardB', big: 1, score: v => v + '点', ctl: (t, touch) => [[touch ? '指' : 'マウス', '部品を かく'], ['赤いしるし', 'となりの部品と つながる所'], ['名前', '自分いがいの 1番に 投票']],
   opts: o => '<span>かく時間</span>' + seg(o, 't', '60', [['45', '45秒'], ['60', '60秒'], ['90', '90秒'], ['900', 'なし']]) + '<span>投票</span>' + seg(o, 'q', '3', [['1', '1回'], ['3', '3回'], ['5', '5回']]), pack: o => ({ t: okv(o, 't', '60', ['45', '60', '90', '900']), q: okv(o, 'q', '3', ['1', '3', '5']) }), note: () => '4人で 約5分' });
 TW.monP = { partOf, PT };
 })();

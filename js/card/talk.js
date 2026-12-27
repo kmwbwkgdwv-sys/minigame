@@ -37,11 +37,18 @@ const all = o => ({
   on(g, d, s) { if (g.in && d.nd.includes(g.me)) A.play('turn'); if (o.on) o.on(g, d, s); }, step: o.step,
   act(g, s, k, v, d) { if (k === 'rd' && o.redo) { const i = d.dn.indexOf(s); if (i >= 0) d.dn.splice(i, 1); return; } if (k !== 'ok' || d.dn.includes(s) || !d.nd.includes(s)) return; if (o.take && o.take(g, s, v, d) === false) return; d.dn.push(s); g.hemit('dn', s); if (d.nd.every(q => d.dn.includes(q))) o.next(g, d); }, demoEl: g => g.uPn.querySelector('[data-ok]') || g.uKn.querySelector('.kg')
 });
-/* 投票。d={v:[[入れた人,相手]], ok:えらべる相手, T} */
-const vote = o => ({
-  strict: 1, lim: (g, d) => d.T || 30, over: (g, d, s) => ['vt', o.cpu(g, s, d)], who: (g, d) => (d.nd || g.slots).filter(s => !d.v.some(q => q[0] === s)), think: (g, d, s) => 1.4 + g.rnd01(s + 5) * 2.6, cpu: (g, d, s) => ['vt', o.cpu(g, s, d)], on(g, d) { if (g.in && (d.nd || g.slots).includes(g.me)) A.play('turn'); else A.play('taiko'); },
-  act(g, s, k, v, d) { if (k !== 'vt' || !d.ok.includes(v) || (v === s && !o.self) || d.v.some(q => q[0] === s)) return; d.v.push([s, v]); g.hemit('vtd', s); if (d.v.length >= (d.nd || g.slots).length) o.next(g, d); }, demoEl: (g, a) => (g.tgE || []).find(b => +b.dataset.s === a[1])
-});
+/* 投票。d={v:[[入れた人(-1=お客さん),相手(-1=時間ぎれで 入れなかった)]], ok:えらべる相手, T}
+ *  ・自分(自分が かいた物)には だれも 入れられない。o.own(g,s,v)=「v は s の物か」(ふつうは v が 席の番号)
+ *  ・時間ぎれの人の票を 勝手に 入れない
+ *  ・2人だけのときは 相手に 入れるしかないので、かわりに お客さんが 3票 入れる(o.aud=0 なら しない) */
+const vote = o => {
+  const own = o.own || ((g, s, v) => v === s), aud = g => g.n < 3 && o.aud !== 0, end = (g, d) => { d.v = d.v.filter(q => q[1] >= 0); o.next(g, d); };
+  return {
+    strict: 1, lim: (g, d) => d.T || 30, over: () => ['vt', -1], who: (g, d) => aud(g) ? [] : (d.nd || g.slots).filter(s => !d.v.some(q => q[0] === s)), think: (g, d, s) => 1.4 + g.rnd01(s + 5) * 2.6, cpu: (g, d, s) => ['vt', o.cpu(g, s, d)], on(g, d) { if (!aud(g) && g.in && (d.nd || g.slots).includes(g.me)) A.play('turn'); else A.play('taiko'); },
+    act(g, s, k, v, d) { if (k !== 'vt' || d.v.some(q => q[0] === s) || (v !== -1 && (!d.ok.includes(v) || own(g, s, v)))) return; d.v.push([s, v]); g.hemit(v < 0 ? 'vtx' : 'vtd', s); if (d.v.length >= (d.nd || g.slots).length) end(g, d); }, demoEl: (g, a) => (g.tgE || []).find(b => +b.dataset.s === a[1]),
+    t: g => aud(g) ? 3 : 0, out(g, d) { d.v = [0, 1, 2].map(() => [-1, o.cpu(g, -1, d)]); end(g, d); }
+  };
+};
 
 class TK extends BT {
   setup2() { this.arc = {}; this.rk = {}; this.dis = []; this.shw = null; this.txK = 0; this.pn2 = new Map(); this.myB = [.36, .84]; this.setup3(); }
@@ -102,6 +109,8 @@ class TK extends BT {
   hon_gain([L2]) { for (const [s, n] of L2) { if (!this.slots.includes(s)) continue; const e = document.createElement('div'), my = s === this.my, h = my ? null : this.headPos(s), q = my ? { x: L.w / 2, y: L.h * .7 } : R.project(h[0], h[1] + (this.up4 || .5), h[2]); e.className = 'c-gn' + (n < 0 ? ' mn' : ''); e.textContent = (n > 0 ? '＋' : '−') + Math.abs(n); e.style.setProperty('--c', this.col(s)); e.style.left = cl(q.x, L.rem * 9, L.w - L.rem * 5) + 'px'; e.style.top = Math.max(q.y, L.rem * 13) + 'px'; document.getElementById('labels').appendChild(e); setTimeout(() => e.remove(), 1900); if (my) A.play('coin'); } }
   hon_dn([s]) { A.play('pop'); if (s !== this.my) this.bub(s, 'できた！', 1200); }
   hon_vtd([s]) { A.play('pop'); if (s !== this.my) this.bub(s, 'きめた！', 1100); }
+  hon_vtx([s]) { if (s !== this.my) return; A.play('ng'); H.banner('時間ぎれ！ ' + this.vxT, 'sub', 1700); }
+  get vxT() { return '投票できませんでした'; }
 
   /* ---------- 見せ方: 1人が 絵を持つ ---------- */
   /* s の前へ。dd=右へ ずらす量(右に えらぶ物が出るとき) */
@@ -112,10 +121,19 @@ class TK extends BT {
   camC(dx = 0) { return { eye: [dx, 1.5, 2.6], at: [dx, 1.1, -.4], k: 5, f: .92 }; }
   boardC(ink, o = {}) { const w = o.w || 1.72; this.board3(this.slots[0], Object.assign({ w, x: 0, z: 0, y: TY + .1 + w * H5 / W5 / 2, to: [0, 9], tilt: -.08, nh: 1, fr: '#6a5a8a', ink }, o)); }
 
-  /* ---------- 投票の矢印 ---------- */
-  tip(s) { const q = this.seat(s); return s === this.my ? [0, 1.12, 1.55] : [q.x * .98, this.op4(s) ? 2.54 : 2.1, q.z * .98 + .1]; }
+  /* ---------- 投票 ---------- */
+  /* 票の数(席ごと)と、いちばん多い人たち(だれも 入れなかったら なし) */
+  cnt(V) { const c = [0, 0, 0, 0]; V.forEach(q => c[q[1]]++); return c; }
+  tops(c) { const m = Math.max(...c); return m ? this.slots.filter(s => c[s] === m) : []; }
+  /* 自分が いま えらぶところか / えらんだ相手 */
+  get vq() { const d = this.W.d; return this.ip && this.W.ph === 'vt' && this.n > 2 && !!d.v && !d.v.some(q => q[0] === this.me); }
+  /* 名前のボタンが 上の お題に かからない高さ(rem) */
+  get tgY() { return this.W.ph === 'vt' ? 6.4 : 3; }
+  /* 板の上の しるし: 自分の板に「じぶん」(えらべない)、入れた板に「あなたの1票」。もう 入れた人の 板の下に「きめた！」 */
+  vMark(d) { if (!this.ip || this.n < 3) return; const q = d.v.find(v => v[0] === this.me), at0 = s => { const b = this.b4(s); return [b.x, b.y + b.w * .35, b.z + (s === this.my ? .2 : .06)]; }; if (!q) this.pin('v0', 'じぶん', at0(this.me), 'slf'); else if (q[1] >= 0) this.pin('v1', 'あなたの 1票', at0(q[1]), 'mv'); for (const [s, v] of d.v) if (s !== this.me && v >= 0) { const b = this.b4(s); this.pin('w' + s, 'きめた！', [b.x, b.y - b.w * .36, b.z + .06], 'vd', this.col(s)); } }
+  /* 投票の場面の 文字。q=えらぶときの文 */
+  vTxt(o, d, q) { o.topc = 'lf'; if (this.n > 2 && d.T - this.el < 11) o.tm = d.T - this.el; if (this.n < 3) o.m = 'お客さんが 投票しています…'; else if (this.vq) { o.m = q; o.c = 'my'; } else o.m = 'ほかの人の 投票を まっています　<b>' + d.v.length + '／' + this.n + '</b>'; }
   tgP(s) { const q = this.seat(s); return [q.x, this.op4(s) ? 2.62 : 2.2, q.z]; }
-  arrows(V, el, st = .45) { V.forEach(([a, b], i) => { const t = (el - .4 - i * st) / .35; if (t <= 0) return; const A0 = this.tip(a), B0 = this.tip(b), k = sm(0, 1, t), e = [0, 1, 2].map(j => U.lerp(A0[j], B0[j], k)), c = this.col(a), m = [(A0[0] + e[0]) / 2, Math.max(A0[1], e[1]) + .25, (A0[2] + e[2]) / 2]; let q = A0; for (let j = 1; j <= 8; j++) { const u = j / 8, z = [0, 1, 2].map(x => (1 - u) * (1 - u) * A0[x] + 2 * u * (1 - u) * m[x] + u * u * e[x]); R.limb(q[0], q[1], q[2], z[0], z[1], z[2], .035, c, { e: .5, r: 0, ns: true }); q = z; } R.at('sphl', e[0], e[1], e[2], .1, .1, .1, c, { e: .6, r: 0 }); }); }
 
   /* ---------- ルール映像の「あなた」 ---------- */
   /* 線を かいていく(k=0〜1) */

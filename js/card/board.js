@@ -68,6 +68,28 @@ class BT extends Table {
   tag4(s) { const b = this.b4(s); return [b.x, b.y - (this.op4(s) ? .53 : .44), b.z + .04]; }
   /* ボードを 前に かかげる(こちらを向いて 立つ)。o=つけたす表情など */
   pose4(s, o, up = 0) { const q = this.seat(s); return Object.assign({ ry: Math.atan2(-q.x, 5.4 - q.z), y: SIT + (this.op4(s) ? .74 : .42) + up, armL: [.6, 1.1], armR: [.6, 1.1] }, o); }
+  /* ---------- 投票の矢印(cam4 で 見ているとき) ----------
+   * 頭の上から 頭の上へ。自分が かかわる分は、板の文字や絵に かぶらないように 板のかどを 結ぶ */
+  tip(s) { const q = this.seat(s); return s === this.my ? [0, 1.12, 1.55] : [q.x * .98, this.op4(s) ? 2.54 : 2.1, q.z * .98 + .1]; }
+  arw(a, b) {
+    const me = this.my; if (a !== me && b !== me) { const A0 = this.tip(a), B0 = this.tip(b); return [A0, [(A0[0] + B0[0]) / 2, Math.max(A0[1], B0[1]) + .35, (A0[2] + B0[2]) / 2], B0]; }
+    const k = a === me ? b : a, p = this.b4(k), out = a === me, h = p.w * .33; let P; if (this.op4(k)) { const g = out ? -1 : 1; P = [[g * .36, 1.14, 1.55], [g * 1.02, 1.72, .3], [g * p.w * .43, p.y + h + .05, p.z + .05]]; } else { const g = Math.sign(p.x) || 1, y = out ? 0 : -.16; P = [[g * .44, 1.13 + y, 1.56], [p.x * .62, 1.62 + y, 1.15], [p.x - g * p.w * .5, p.y + h + y, p.z + .1]]; }
+    return out ? P : P.reverse();
+  }
+  /* 板や 絵を そのまま おしても 投票できるように、見えないボタンを かさねる。L2=[[番号(-1=自分の), まんなか, はば, 高さ]]。null で なくなる */
+  taps(L2, on) {
+    const P = this.tpE || (this.tpE = []), n = L2 && !this.demo ? L2.length : 0; this.tpO = n ? on : null;
+    for (let i = 0; i < Math.max(n, P.length); i++) {
+      let b = P[i]; if (i >= n) { if (b.style.display !== 'none') b.style.display = 'none'; continue; }
+      if (!b) { let x0 = 0, y0 = 0; b = P[i] = document.createElement('button'); b.className = 'c-tap'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; }); /* 指を すべらせて 見まわしたときは、おしたことに しない */ b.onclick = e => { b.blur(); if (I.block || this.demo || !this.tpO || Math.hypot(e.clientX - x0, e.clientY - y0) > 16) return; A.unlock(); const v = +b.dataset.v; if (v < 0) { A.play('ng'); H.banner('自分には 投票できないよ', 'sub', 1200); return; } A.play('ok'); this.tpO(v); }; this.uH.after(b); }
+      const [v, c, w, h] = L2[i], p = R.project(c[0] - w / 2, c[1] + h / 2, c[2]), q = R.project(c[0] + w / 2, c[1] - h / 2, c[2]); b.dataset.v = v; b.style.display = p.ok && q.ok ? '' : 'none'; b.style.transform = 'translate(' + p.x.toFixed(0) + 'px,' + p.y.toFixed(0) + 'px)'; b.style.width = Math.max(0, q.x - p.x).toFixed(0) + 'px'; b.style.height = Math.max(0, q.y - p.y).toFixed(0) + 'px';
+    }
+  }
+  /* cam4 で ならべた みんなの板(ok=えらべる人) */
+  tap4(ok, on) { this.taps(ok ? this.slots.filter(s => s === this.me || ok(s)).map(s => { const b = this.b4(s); return [s === this.me ? -1 : s, [b.x, b.y, b.z], b.w, b.w * PH / W]; }) : null, on); }
+  arrows(V, el, st = .45) {
+    V.forEach(([a, b], i) => { if (a < 0) return; const t = (el - .4 - i * st) / .35; if (t <= 0) return; const [A0, m, B0] = this.arw(a, b), k = sm(0, 1, t), c = this.col(a), at1 = u => [0, 1, 2].map(x => (1 - u) * (1 - u) * A0[x] + 2 * u * (1 - u) * m[x] + u * u * B0[x]); let q = A0; for (let j = 1; j <= 10; j++) { const z = at1(j / 10 * k); R.limb(q[0], q[1], q[2], z[0], z[1], z[2], .035, c, { e: .5, r: 0, ns: true }); q = z; } at('sphl', q[0], q[1], q[2], .1, .1, .1, c, { e: .6, r: 0 }); });
+  }
 }
 TW.BT = BT;
 /* 題やことばを えらぶとき: まだ使っていない番号を n 個 */

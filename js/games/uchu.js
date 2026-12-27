@@ -92,7 +92,7 @@ class Uch extends TW.Game {
   hon_dk() { if (this.fxDk) this.fxDk(1); } hon_lt() { if (this.fxDk) this.fxDk(0); }
   on_rp(s, [k, b]) { const W = this.W; if (!this.host || W.ph !== 1 || this.out(s)) return; const p = this.P[s]; if (k === 0) { const q = W.bd.find(q => q[0] === b); if (q && hy(p.x - q[1], p.z - q[2]) < 4.4) this.meet(s, 0, q); } else if (hy(p.x - this.D.tb[0], p.z - this.D.tb[1]) < 4.4 && !bit(W.eb, s)) { W.eb |= 1 << s; this.meet(s, 1, null); } }
   /* 投票・ひとこと */
-  on_vt(s, [to]) { const W = this.W; if (this.host && W.ph === 2 && !this.out(s) && W.vt[s] === -9) { W.vt[s] = to; if (s < 4 && to === this.im) W.gd[s]++; } if (W.ph === 2) A.at('pop', .5); }
+  on_vt(s, [to]) { const W = this.W; /* 自分や、もう いない人には 入れられない */ if (to === s || (to >= 0 && (!this.ids.includes(to) || this.out(to)))) return; if (this.host && W.ph === 2 && !this.out(s) && W.vt[s] === -9) { W.vt[s] = to; if (s < 4 && to === this.im) W.gd[s]++; } if (W.ph === 2) A.at('pop', .5); }
   on_sy(s, [k, to]) { const W = this.W; if (!this.host || W.ph !== 2 || this.out(s)) return; this.tell([s, k, to, -1]); }
   tell(q) { const W = this.W; W.st = W.st.concat([q]).slice(-16); this.hear(q); this.hemit('st', q[0]); }
   hon_st() { A.at('pop', .6); }

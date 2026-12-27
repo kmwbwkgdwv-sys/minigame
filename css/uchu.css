@@ -70,3 +70,5 @@
 #gameui .uva button{border:0;border-radius:1.1rem;font:inherit;font-size:1.5rem;font-weight:900;padding:.6rem 1.5rem;background:#5a6ae0;color:#fff;white-space:nowrap}
 #gameui .uva button.v{background:#e5352d;min-width:19rem}#gameui .uva button.s{background:#6a6494}
 #gameui .uva button:disabled{opacity:.42}
+/* 自分には 投票できない */
+#gameui .uvg button.me:not(.off){background:#e9e5f4;box-shadow:inset 0 0 0 .22rem #b9b2d0;color:#6d6488;cursor:default}#gameui .uvg button.me span{text-decoration:none}#gameui .uvg button.me:not(.off) u{color:#6d6488}
