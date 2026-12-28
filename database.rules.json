@@ -53,6 +53,84 @@
           },
           "$other": { ".validate": false }
         }
+      },
+      "pub": {
+        "l": {
+          "$kind": {
+            ".read": "auth != null && query.limitToLast <= 100",
+            ".indexOn": ["c", "g", "u", "t", "b"],
+            "$id": {
+              ".read": "auth != null",
+              ".write": "auth != null && $kind.matches(/^[oq]$/) && root.child('tenyawanya/pub/k/' + $id + '/u').val() === auth.uid",
+              ".validate": "newData.hasChildren(['u', 't', 'b', 'n', 'x', 'c', 'h', 'z', 'p', 'g', 'y', 'f'])",
+              "u": { ".validate": "newData.val() === auth.uid || newData.val() === data.val()" },
+              "t": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+              "b": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24" },
+              "n": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5000" },
+              "x": { ".validate": "newData.isString() && newData.val().length <= 300" },
+              "c": { ".validate": "newData.val() === now || newData.val() === data.val()" },
+              "h": { ".validate": "newData.isString() && newData.val().length <= 12" },
+              "z": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3100000" },
+              "p": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 60" },
+              "g": { ".write": "auth != null && data.exists() && newData.exists()", ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || (newData.val() === data.val() + 1 && !root.child('tenyawanya/pub/a/' + $kind + '/' + $id + '/' + auth.uid).exists() && newData.parent().parent().parent().parent().child('a/' + $kind + '/' + $id + '/' + auth.uid).exists()) || (newData.val() === data.val() - 1 && root.child('tenyawanya/pub/a/' + $kind + '/' + $id + '/' + auth.uid).exists() && !newData.parent().parent().parent().parent().child('a/' + $kind + '/' + $id + '/' + auth.uid).exists()))" },
+              "y": { ".write": "auth != null && data.exists() && newData.exists()", ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || newData.val() === data.val() + 1)" },
+              "f": { ".write": "auth != null && data.exists() && newData.exists()", ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 0) || newData.val() === data.val() || (newData.val() === data.val() + 1 && !root.child('tenyawanya/pub/w/' + $kind + '/' + $id + '/' + auth.uid).exists() && newData.parent().parent().parent().parent().child('w/' + $kind + '/' + $id + '/' + auth.uid).exists()))" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
+        "b": {
+          "$id": {
+            ".write": "auth != null && root.child('tenyawanya/pub/k/' + $id + '/u').val() === auth.uid",
+            "$h": {
+              ".validate": "$h.matches(/^[a-z0-9]+$/) && $h.length <= 12",
+              "$i": {
+                ".read": "auth != null",
+                ".validate": "$i.matches(/^[0-9][0-9]?$/) && newData.isString() && newData.val().length <= 82000"
+              }
+            }
+          }
+        },
+        "k": {
+          "$id": {
+            ".write": "auth != null && $id.matches(/^[1-9][0-9][0-9][0-9][0-9][0-9][0-9]$/) && ((!data.exists() && newData.child('u').val() === auth.uid && root.child('tenyawanya/pub/r/' + auth.uid).val() > now - 60000) || (data.exists() && newData.child('u').val() === auth.uid && newData.child('k').val() === data.child('k').val()) || (data.child('u').val() === auth.uid && !newData.exists()))",
+            ".validate": "newData.hasChildren(['u', 'k'])",
+            "u": { ".validate": "newData.isString()" },
+            "k": { ".validate": "newData.isString() && newData.val().length >= 16 && newData.val().length <= 40" },
+            "$other": { ".validate": false }
+          }
+        },
+        "a": {
+          "$kind": {
+            "$id": {
+              ".write": "auth != null && !newData.exists() && root.child('tenyawanya/pub/k/' + $id + '/u').val() === auth.uid",
+              "$uid": {
+                ".read": "auth != null && auth.uid === $uid",
+                ".write": "auth != null && auth.uid === $uid && ((newData.exists() && !data.exists() && newData.parent().parent().parent().parent().child('l/' + $kind + '/' + $id + '/g').val() === root.child('tenyawanya/pub/l/' + $kind + '/' + $id + '/g').val() + 1) || (data.exists() && !newData.exists() && newData.parent().parent().parent().parent().child('l/' + $kind + '/' + $id + '/g').val() === root.child('tenyawanya/pub/l/' + $kind + '/' + $id + '/g').val() - 1))",
+                ".validate": "newData.val() === true"
+              }
+            }
+          }
+        },
+        "w": {
+          "$kind": {
+            "$id": {
+              ".write": "auth != null && !newData.exists() && root.child('tenyawanya/pub/k/' + $id + '/u').val() === auth.uid",
+              "$uid": {
+                ".read": "auth != null && auth.uid === $uid",
+                ".write": "auth != null && auth.uid === $uid && ((newData.exists() && !data.exists() && newData.parent().parent().parent().parent().child('l/' + $kind + '/' + $id + '/f').val() === root.child('tenyawanya/pub/l/' + $kind + '/' + $id + '/f').val() + 1))",
+                ".validate": "newData.val() === true"
+              }
+            }
+          }
+        },
+        "r": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.val() === now && (!data.exists() || data.val() < now - 15000)",
+            ".validate": "newData.isNumber()"
+          }
+        },
+        "$other": { ".validate": false }
       }
     }
   }

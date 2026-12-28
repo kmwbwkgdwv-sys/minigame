@@ -1,14 +1,13 @@
 /* snd.js — 音ゲーの 曲を 用意して 鳴らす
  *  ・曲は この端末の中で 音に する(べつの作業場 = Worker で。できた物は 3曲まで とっておく)
  *  ・ノーツは「いま 耳に 聞こえている 所」(O.pos)に 合わせて 動かす。音の 時計は 画面の 時計より 正かく
- *  ・O.cfg = この端末だけの 設定(速さ・タイミング・大きさ)。勝負の 条件には かかわらない */
+ *  ・音の 大きさや ノーツの速さは みんな 同じ。音の おくれ(O.aj)だけは、たたいた時の ずれから 自動で 合わせる(play.js の learn) */
 (function () {
 'use strict';
 const TW = window.TW, { U, Audio: A } = TW, O = TW.Oto;
-const C0 = { sp: 5, aj: 0, vol: 8, hit: 5, sr: 0 }; O.CFG0 = C0; /* sp:ノーツの速さ1〜10  aj:タイミング(ミリ秒)  vol:曲の大きさ0〜10  hit:たたいた音0〜10  sr:1=軽い音で作る(おそい端末) */
-O.cfg = Object.assign({}, C0, U.store.get('oto', {})); for (const k in C0) if (typeof O.cfg[k] !== 'number' || !isFinite(O.cfg[k])) O.cfg[k] = C0[k];
-O.setCfg = o => { Object.assign(O.cfg, o); U.store.set('oto', O.cfg); if (out) out.gain.setTargetAtTime(gain(), A.raw().currentTime, .02); };
-const gain = () => Math.pow(O.cfg.vol / 10, 1.6) * 1.05;
+const auto = U.store.get('otoauto', {}) || {}, num = v => typeof v === 'number' && isFinite(v) ? v : 0, HIT = .5; O.aj = U.clamp(num(auto.aj), -150, 400); /* 自動で 合わせた 音の おくれ(ミリ秒) */ let slow = auto.sr ? 1 : 0; /* 1=軽い音で作る(おそい端末) */
+const keepA = () => U.store.set('otoauto', { aj: Math.round(O.aj), sr: slow }); /* 急に 動くと ノーツが とんで 見えるので、1秒に 0.12秒ずつ ゆっくり ずらす */ let aim = O.aj; O.eye = 0; O.keepAj = () => { O.aj = aim; keepA(); }; O.shift = k => { const a = aim; aim = U.clamp(a + k * 1000, -150, 400); return (aim - a) / 1000; }; O.moving = () => Math.abs(aim - O.aj) > .5; O.slide = h => { if (aim !== O.aj) O.aj += U.clamp(aim - O.aj, -120 * h, 120 * h); };
+const GAIN = Math.pow(.8, 1.6) * 1.05;
 /* ---------- 曲を 音に する ---------- */
 const B = new Map(); /* 名前 → { st:0=作っている 1=できた -1=だめ, p:すすみぐあい, L, R, sr, buf } */
 let job = null, que = null;
@@ -19,8 +18,8 @@ let url = null; const work = () => { if (url === null) { try { url = URL.createO
 /* 1つの 仕事を たのむ(作る画面で 使う)。画面が 固まらない */
 O.job = (d, pg, tr) => new Promise((ok, ng) => { const w = work(), main = () => setTimeout(() => { try { ok(doJob(d, pg)); } catch (x) { ng(x); } }, 40); if (!w) { main(); return; } w.onmessage = q => { const r = q.data; if (r.p !== undefined && !r.L && !r.b && !r.r) { if (pg) pg(r.p); return; } w.terminate(); if (r.x) ng(new Error(r.x)); else ok(r); }; w.onerror = x => { if (x.preventDefault) x.preventDefault(); w.terminate(); url = ''; main(); }; try { w.postMessage(d, tr || []); } catch (x) { w.terminate(); main(); } });
 function run(k, make) {
-  const e = B.get(k); if (!e) return; const t0 = performance.now(); let D; const done = r => { if (job && job.k === k) job = null; if (r && r.L) { Object.assign(e, { st: 1, p: 1, L: r.L, R: r.R || r.L, sr: r.sr, buf: null }); if (!D.z && performance.now() - t0 > 6500 && !O.cfg.sr) O.setCfg({ sr: 1 }); } else e.st = -1; next(); };
-  try { D = make(); } catch (x) { console.error('曲', k, x); D = null; } if (!D) { D = {}; done(null); return; } const m = D.z ? { z: D.z } : { S: plain(D), sr: O.cfg.sr ? 32000 : 44100 }, w = work();
+  const e = B.get(k); if (!e) return; const t0 = performance.now(); let D; const done = r => { if (job && job.k === k) job = null; if (r && r.L) { Object.assign(e, { st: 1, p: 1, L: r.L, R: r.R || r.L, sr: r.sr, buf: null }); if (!D.z && performance.now() - t0 > 6500 && !slow) { slow = 1; keepA(); } } else e.st = -1; next(); };
+  try { D = make(); } catch (x) { console.error('曲', k, x); D = null; } if (!D) { D = {}; done(null); return; } const m = D.z ? { z: D.z } : { S: plain(D), sr: slow ? 32000 : 44100 }, w = work();
   if (w) { job = { k, w }; w.onmessage = q => { const d = q.data; if (d.p !== undefined && !d.L) { e.p = d.p; return; } w.terminate(); if (d.x) console.error('曲', k, d.x); done(d.L ? d : null); }; w.onerror = x => { if (x.preventDefault) x.preventDefault(); w.terminate(); job = null; url = ''; run(k, make); }; w.postMessage(m); }
   else { job = { k, w: null }; setTimeout(() => { try { done(doJob(m)); } catch (x) { console.error(x); done(null); } }, 40); }
 }
@@ -37,7 +36,7 @@ O.buf = k => B.get(k); O.drop = k => { B.delete(k); }; O.busy = () => !!job; /* 
 O.needSong = id => O.need('b:' + id, () => O.comp(id));
 /* ---------- 鳴らす ---------- */
 let out = null, src = null, est = null, bads = 0; const cur = O.cur = { k: null, t0: 0, lat: 0, on: 0, rate: 1 };
-const conn = c => { if (!out || out.context !== c) { out = c.createGain(); out.gain.value = gain(); out.connect(c.destination); } return out; };
+const conn = c => { if (!out || out.context !== c) { out = c.createGain(); out.gain.value = GAIN; out.connect(c.destination); } return out; };
 O.out = () => { const c = A.ctx(); return c ? conn(c) : null; };
 /* 音の時計(秒)。currentTime は とびとびに 進むので、いちばん 進んでいる 値に 合わせて なめらかに する */
 const clk = ts => { const c = A.ctx(); if (!c) return null; const n = performance.now() / 1000, d = c.currentTime - n; if (est === null || d > est) { est = d; bads = 0; } else if (d < est - .05) { if (++bads > 3) { est = d; bads = 0; } } else { bads = 0; est -= 2e-6; } return (ts === undefined ? n : ts / 1000) + est; };
@@ -54,7 +53,7 @@ O.play = (k, at, rate = 1) => {
 };
 /* いま 聞こえている 所(秒)。鳴っていなければ null。ts=さわった瞬間の 時刻 */
 O.raw = ts => { if (!cur.on) return null; const t = clk(ts); return t === null ? null : (t - cur.t0 - cur.lat) * cur.rate; };
-O.pos = ts => { const p = O.raw(ts); return p === null ? null : p - O.cfg.aj / 1000 * cur.rate; };
+O.pos = ts => { const p = O.raw(ts); return p === null ? null : p - O.aj / 1000 * cur.rate; };
 /* ネットの 時計と くらべて ずれていたら 鳴らし直す(画面を 閉じて もどった時・とちゅう参加)。want=いま 聞こえていてほしい 所 */
 let lch = 0, lre = 0, lk = null; O.sync = (k, want, tol = .12) => { if (A.mute) return; if (lk !== k) { lk = k; lch = lre = 0; } /* とちゅうで イヤホンを つないだ・はずした: 音の おくれが かわるので、鳴らし直して 合わせる */ const c = A.ctx(); if (c && cur.on && cur.k === k) { if (Math.abs(lat(c) - cur.lat) > .04) { if (++lch >= 4 && lre < 3) { lch = 0; lre++; if (O.play(k, want)) return; } } else lch = 0; } const p = cur.k === k ? O.raw() : null; if (p === null || Math.abs(p - want) > tol) { const e = B.get(k); if (e && e.st === 1 && want < (e.L ? e.L.length : e.n) / e.sr - .1) O.play(k, want); } };
 /* 音の 中身 [左, 右] */
@@ -63,6 +62,6 @@ O.pcm = k => { const e = B.get(k); return !e || e.st !== 1 ? null : e.L ? [e.L, 
 O.click = (t, hi, v = 1) => { const c = A.ctx(); if (!c) return; const o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = hi ? 1760 : 1175; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.28 * v, t + .002); g.gain.exponentialRampToValueAtTime(.0008, t + .06); o.connect(g); g.connect(conn(c)); o.start(t); o.stop(t + .08); };
 O.clk = clk; O.lat = () => { const c = A.ctx(); return c ? lat(c) : 0; };
 /* たたいた音 */
-O.tap = n => { if (O.cfg.hit > 0) A.at(n, O.cfg.hit / 10); };
+O.tap = n => A.at(n, HIT);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { est = null; } });
 })();

@@ -154,7 +154,7 @@ const D = { id: 'mina', tab: 'mina', chipc: 'mq', card: 1, n: 'みんなのク�
   bad: o => S.prog(fix(o).qz) < 0 ? '作った人が ぬけたので、このクイズは 遊べません。もどって ほかのクイズを えらんでね' : '',
   look: o => (o && o.qz || []).map(r => r[2]).join(),
   unitK: (x, k) => x && x.a && !x.a[k] ? '出題者' : '',
-  resHtml: g => { const x = g.res.ex; if (!x) return ''; const w = [0, 1, 2, 3].filter(k => g.pl[k]), a = x.a || [1, 1, 1, 1], un = w.some(k => a[k] && a[k] !== x.n); return '<div class="mq-res"><p>' + ic('quiz') + x.t.map(t => esc(t[0]) + '<small>（' + esc(t[1]) + '）</small>').join('・') + '</p><p>正解の数　' + w.map(k => '<span style="--c:' + TW.colOf(g, k) + '">' + Mo.SP[g.pl[k].sp].e + ' ' + (a[k] ? x.ok[k] + (un ? '<small>／' + a[k] + '</small>' : '') : '<small>出題者</small>') + '</span>').join('') + (un ? '' : '<small>／' + x.n + '問</small>') + '</p></div>'; }
+  resHtml: g => { const x = g.res.ex; if (!x) return ''; const w = [0, 1, 2, 3].filter(k => g.pl[k]), a = x.a || [1, 1, 1, 1], un = w.some(k => a[k] && a[k] !== x.n); return '<div class="mq-res"><p>' + ic('quiz') + x.t.map(t => esc(t[0]) + '<small>（' + esc(t[1]) + '）</small>').join('・') + TW.Pub.askOf('q', g.opt && g.opt.s) + '</p><p>正解の数　' + w.map(k => '<span style="--c:' + TW.colOf(g, k) + '">' + Mo.SP[g.pl[k].sp].e + ' ' + (a[k] ? x.ok[k] + (un ? '<small>／' + a[k] + '</small>' : '') : '<small>出題者</small>') + '</span>').join('') + (un ? '' : '<small>／' + x.n + '問</small>') + '</p></div>'; }
 };
 TW.GAMES[D.id] = D; TW.CARDS.push(D); Z.optFix = fix; Z.ttl = ttl;
 })();

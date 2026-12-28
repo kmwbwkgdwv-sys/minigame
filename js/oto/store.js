@@ -3,9 +3,9 @@
  *  ステージ = { id, t:題名, by:作った人, at:さいごに さわった時刻, ok:完成したか,
  *    sg: ['b', ゲームの曲の id] | ['g', おまかせ作曲の 注文] | ['f', ファイルの 名前],
  *    bpm・off・bt・len: 自分の曲の 速さ・1拍めの 時刻(ミリ秒)・1小節の拍・長さ(ミリ秒)、en: もりあがり(2小節ごとに 0〜3)、
- *    bg:背景 sk:ノーツの形 co:ノーツの色 wd:判定の あまさ 0〜3、nt:[[目もり, 列, 長さ]…](1拍 = 48目もり)、au:自分の曲の 音(js/oto/cod.js で 小さくした物) }
+ *    bg:背景 sk:ノーツの形 co:ノーツの色 wd:判定の あまさ 0〜3、nt:[[目もり, 列0〜3, 長さ] か 連打 [目もり, 4, 長さ, 回数(0=おまかせ)]…](1拍 = 48目もり)、au:自分の曲の 音(js/oto/cod.js で 小さくした物) }
  *  ・目もりで おぼえるので、あとから 曲の速さを 直しても ノーツは ずれない
- *  ・送るときは [JSONの長さ][JSON][ノーツの長さ][ノーツ][音] の 1本の バイト列にする。h は 中身から 計算した 番号 */
+ *  ・送るときは [JSONの長さ][JSON][ノーツの長さ][ノーツ][音] の 1本の バイト列にする(連打は JSON の rl)。h は 中身から 計算した 番号 */
 (function () {
 'use strict';
 const TW = window.TW, { U, QZ: Z } = TW, O = TW.Oto, Q = O.Q;
@@ -13,7 +13,8 @@ const S = TW.OS = { L: [], on: false, mem: false, cbs: [], TL: 20, MAXN: 3000, M
 S.uid = Z.uid; const cut = (s, n) => [...String(s === undefined || s === null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, '')].slice(0, n).join(''), num = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; }, int = (v, a, b, d) => Math.round(num(v, a, b, d));
 S.newS = () => ({ id: S.uid(), t: '', by: '', at: Date.now(), ok: 0, sg: null, bpm: 120, off: 0, bt: 4, len: 0, en: '', bg: 'school', sk: 0, co: 0, wd: 1, nt: [], au: null });
 /* 形を ととのえる(ほかの人から 受けとった物・ファイルから 読んだ物も ここを 通す) */
-const fixN = L => { const m = new Map(); for (const q of Array.isArray(L) ? L : []) { if (!Array.isArray(q)) continue; const x = int(q[0], 0, 4e5, -1), l = q[1] | 0; if (x < 0 || l < 0 || l > 3) continue; m.set(x * 4 + l, [x, l, int(q[2], 0, 9600, 0)]); } const o = [...m.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, S.MAXN); /* 長い音符の あいだに ある 同じ列の 音は 重ならないように */ const last = [null, null, null, null]; for (const q of o) { const p = last[q[1]]; if (p && p[2] && p[0] + p[2] > q[0] - 6) p[2] = Math.max(0, q[0] - 12 - p[0]); if (p && p[2] < 12) p[2] = 0; last[q[1]] = q; } return o; };
+S.RMIN = Q; S.RMAX = Q * 32; const fixR = L => { const o = []; for (const r of L.sort((a, b) => a[0] - b[0])) { const p = o[o.length - 1]; if ((!p || r[0] >= p[0] + p[2]) && o.length < 80) o.push(r); } return o; };
+const fixN = L => { const m = new Map(); let rl = []; for (const q of Array.isArray(L) ? L : []) { if (!Array.isArray(q)) continue; const x = int(q[0], 0, 4e5, -1), l = q[1] | 0; if (x < 0 || l < 0 || l > 4) continue; if (l === 4) { const d = int(q[2], 0, S.RMAX, 0); if (d >= S.RMIN) rl.push([x, 4, d, q[3] ? int(q[3], 2, 99, 0) : 0]); continue; } m.set(x * 4 + l, [x, l, int(q[2], 0, 9600, 0)]); } rl = fixR(rl); /* 連打の 間は、ほかの音符を おけない。長押しは その前で おわる */ const o = [...m.values()].filter(q => !rl.some(r => q[0] >= r[0] - 5 && q[0] < r[0] + r[2] + 6)).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, S.MAXN); for (const q of o) if (q[2]) for (const r of rl) if (q[0] < r[0] && q[0] + q[2] > r[0] - 12) q[2] = Math.max(0, r[0] - 12 - q[0]); /* 長い音符の あいだに ある 同じ列の 音は 重ならないように */ const last = [null, null, null, null]; for (const q of o) { const p = last[q[1]]; if (p && p[2] && p[0] + p[2] > q[0] - 6) p[2] = Math.max(0, q[0] - 12 - p[0]); if (p && p[2] < 12) p[2] = 0; last[q[1]] = q; } for (const q of last) if (q && q[2] < 12) q[2] = 0; return rl.length ? o.concat(rl).sort((a, b) => a[0] - b[0] || a[1] - b[1]) : o; };
 S.fixN = fixN;
 const fixG = g => { g = g && typeof g === 'object' ? g : {}; return { s: int(g.s, 0, 2147483646, 1), st: O.STY[g.st] ? g.st : 'rock', bpm: int(g.bpm, 70, 220, 140), m: g.m ? 1 : 0, n: int(g.n, 0, 2, 1), k: int(g.k, -6, 6, 0) }; };
 S.fix = z => {
@@ -23,8 +24,8 @@ S.fix = z => {
 /* ---------- まとめる・ほどく ---------- */
 const te = new TextEncoder(), td = new TextDecoder();
 const vi = (o, v) => { while (v > 127) { o.push(v & 127 | 128); v >>>= 7; } o.push(v); };
-S.pack = z => { const js = te.encode(JSON.stringify({ t: z.t, by: z.by, sg: z.sg, bpm: z.bpm, off: z.off, bt: z.bt, len: z.len, en: z.en, bg: z.bg, sk: z.sk, co: z.co, wd: z.wd })), n = []; let p = 0; for (const q of z.nt) { vi(n, (q[0] - p) * 8 + q[1] * 2 + (q[2] ? 1 : 0)); if (q[2]) vi(n, q[2]); p = q[0]; } const au = z.au || new Uint8Array(0), b = new Uint8Array(8 + js.length + n.length + au.length), d = new DataView(b.buffer); d.setUint32(0, js.length); b.set(js, 4); d.setUint32(4 + js.length, n.length); b.set(n, 8 + js.length); b.set(au, 8 + js.length + n.length); return b; };
-S.unpack = b => { const d = new DataView(b.buffer, b.byteOffset, b.byteLength), a = d.getUint32(0), o = JSON.parse(td.decode(b.subarray(4, 4 + a))), m = d.getUint32(4 + a), nt = []; let i = 8 + a, p = 0; const e = i + m, rd = () => { let v = 0, s = 0, c; do { c = b[i++]; v |= (c & 127) << s; s += 7; } while (c & 128 && i < e); return v >>> 0; }; while (i < e && nt.length < S.MAXN) { const v = rd(); p += v >>> 3; nt.push([p, v >> 1 & 3, v & 1 ? rd() : 0]); } return S.fix(Object.assign({}, o, { ok: 1, nt, au: b.length > e ? b.slice(e) : null })); };
+S.pack = z => { const rl = z.nt.filter(q => q[1] === 4).map(q => [q[0], q[2], q[3] || 0]), J = { t: z.t, by: z.by, sg: z.sg, bpm: z.bpm, off: z.off, bt: z.bt, len: z.len, en: z.en, bg: z.bg, sk: z.sk, co: z.co, wd: z.wd }; if (rl.length) J.rl = rl; const js = te.encode(JSON.stringify(J)), n = []; let p = 0; for (const q of z.nt) { if (q[1] > 3) continue; vi(n, (q[0] - p) * 8 + q[1] * 2 + (q[2] ? 1 : 0)); if (q[2]) vi(n, q[2]); p = q[0]; } const au = z.au || new Uint8Array(0), b = new Uint8Array(8 + js.length + n.length + au.length), d = new DataView(b.buffer); d.setUint32(0, js.length); b.set(js, 4); d.setUint32(4 + js.length, n.length); b.set(n, 8 + js.length); b.set(au, 8 + js.length + n.length); return b; };
+S.unpack = b => { const d = new DataView(b.buffer, b.byteOffset, b.byteLength), a = d.getUint32(0), o = JSON.parse(td.decode(b.subarray(4, 4 + a))), m = d.getUint32(4 + a), nt = []; let i = 8 + a, p = 0; const e = i + m, rd = () => { let v = 0, s = 0, c; do { c = b[i++]; v |= (c & 127) << s; s += 7; } while (c & 128 && i < e); return v >>> 0; }; while (i < e && nt.length < S.MAXN) { const v = rd(); p += v >>> 3; nt.push([p, v >> 1 & 3, v & 1 ? rd() : 0]); } for (const r of Array.isArray(o.rl) ? o.rl.slice(0, 80) : []) if (Array.isArray(r)) nt.push([r[0], 4, r[1], r[2]]); return S.fix(Object.assign({}, o, { ok: 1, nt, au: b.length > e ? b.slice(e) : null })); };
 S.hash = Z.hash; S.smp = () => null; S.free = () => {};
 /* ---------- 曲の 時間 ---------- { key, T(目もり)→ミリ秒, X(ミリ秒)→目もり, len, end:さいごの目もり, beats, bars, secs, need } */
 const GC = new Map(); S.song = z => {
@@ -35,7 +36,8 @@ const GC = new Map(); S.song = z => {
   if (!z.ah && z.au) z.ah = Z.hash(z.au); const key = 'f:' + z.ah; return { key, C: null, T, X, bt: z.bt, len: z.len / 1000, end: Math.floor(X(z.len)), beats, bars, secs, need: () => O.need(key, () => ({ z: z.au })) };
 };
 S.name = z => !z.sg ? '' : z.sg[0] === 'b' ? O.song(z.sg[1]).n : z.sg[0] === 'g' ? 'おまかせ作曲' : z.sg[1]; S.by = z => z.sg && z.sg[0] === 'b' ? O.song(z.sg[1]).by : '';
-S.ms = (z, G) => { G = G || S.song(z); return z.nt.map(q => { const a = G.T(q[0]); return [Math.round(a), q[1], q[2] ? Math.round(G.T(q[0] + q[2]) - a) : 0]; }); };
+S.ms = (z, G) => { G = G || S.song(z); return z.nt.map(q => { const a = G.T(q[0]), h = q[2] ? Math.round(G.T(q[0] + q[2]) - a) : 0; return q[1] === 4 ? [Math.round(a), 4, h, S.rn(z, h / 1000, q[3])] : [Math.round(a), q[1], h]; }); };
+/* 連打の めあての 回数。n=0 は 長さと 判定の あまさから きめる。1秒に 14回までに する */ S.rn = (z, sec, n) => Math.min(n || O.rollN(sec, z.wd), Math.max(2, Math.round(sec * 14)));
 S.lv = z => z.sg && z.nt.length ? O.level(S.ms(z)) : 0;
 /* ---------- 遊ぶとき ---------- ref = [席, その人の番号, h, 題名, 作った人, ★, 秒, 'o', 背景] */
 const SC = new Map(); S.source = r => {

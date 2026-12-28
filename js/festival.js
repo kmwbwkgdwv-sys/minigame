@@ -32,6 +32,7 @@ function add(t,id,mp,n,pic,sub,open){
  const item={t,key,n,pic,sub,open,match:normal(n+' '+tabName[t]+' '+(sub||''))};
  byKey.set(key,item);catalog.push(item);
 }
+ui.add=add; /* みんなの作品(js/pub.js)も「さがす」に 出す */
 const hides=TW.HIDE_MODES;
 TW.GAMES.forEach((d,i)=>{
  const t=hides.includes(d.id)?'hide':'mini';
@@ -80,7 +81,7 @@ function findGames(mode){
    const q=input.value.trim().split(/\s+/).map(normal).filter(Boolean);
    const items=(mode?(mode===1?[...saved].reverse():recent).map(key=>byKey.get(key)).filter(Boolean):catalog).filter(d=>q.every(t=>d.match.includes(t)));
    cancel.hidden=!input.value;filters.forEach((el,i)=>el.setAttribute('aria-pressed',String(mode===i)));
-   list.innerHTML=items.map(d=>'<div class="uf-item"><button class="uf-go">'+(d.pic?'<img loading="lazy" alt="" src="'+esc(d.pic)+'">':TW.Art.icon('quiz'))+'<span><small>'+esc(tabName[d.t])+'</small><b>'+esc(d.n)+'</b></span></button><button></button></div>').join('')||
+   list.innerHTML=items.map(d=>'<div class="uf-item"><button class="uf-go">'+(d.pic?'<img loading="lazy" alt="" src="'+esc(d.pic)+'">':TW.Art.icon(d.key.startsWith('pub-')?'globe':'quiz'))+'<span><small>'+esc(tabName[d.t])+'</small><b>'+esc(d.n)+'</b></span></button><button></button></div>').join('')||
    '<p role="status">'+(q.length?'見つかりません。短い言葉でもう一度さがしてみよう。':mode===1?'星を押すと、お気に入りに追加できます。':'ゲームを遊ぶと、ここに表示されます。')+'</p>';
    Array.from(list.children).forEach((r,i)=>{
      const d=items[i];if(!d)return;
