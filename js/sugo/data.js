@@ -17,13 +17,13 @@ SG.SPACE = {
   d: { n: 'かけ勝負マス', c: '#e23a6e', t: TW.Art.icon('fight'), em: 1, d: '相手をえらぶ 1対1か、組む人をえらぶ 2対2。賭ける枚数も 自分で決めて、勝ったほうが 総取り' },
   o: { n: 'おにマス', c: '#3a2440', t: TW.Art.icon('oni'), em: 1, d: 'おにが 出てきて コインを とっていく' },
   c: { n: '運だめしマス', c: '#ff62b0', t: '？', d: 'だれが だれに 何枚わたすかを くじで決める' },
-  s: { n: 'ショップマス', c: '#00a896', t: TW.Art.icon('store'), em: 1, d: '止まると お店に 入れる。コインで アイテムや くじを いくつでも 買える' },
+  s: { n: 'ショップマス', c: '#00a896', t: TW.Art.icon('store'), em: 1, d: '止まると お店に 入れる。アイテムを 買える。ふくびきは 1回まで' },
   k: { n: 'ちょきんマス', c: '#ff9dbf', t: TW.Art.icon('pig'), em: 1, d: '通ると 3枚 ちょきん。止まると 全部もらえる' }
 };
 /* 通るだけの場所(歩数に入らない) */
 SG.SPOT = {
   S: { n: 'スタート', d: '通るたびに コインを 10枚 もらう' },
-  $: { n: 'よろず屋', d: '通るだけで 買い物ができる お店。アイテムや くじを いくつでも 買える' },
+  $: { n: 'よろず屋', d: '通るだけで 買い物ができる お店。ふくびきは 1回まで' },
   K: { n: 'カラスの木', d: '5枚はらうと、カラスが 相手のコインを ぬすんでくる' }
 };
 SG.hapOf = k => k === '1' || k === '2' || k === '3' ? +k - 1 : -1;
@@ -31,6 +31,16 @@ SG.hapOf = k => k === '1' || k === '2' || k === '3' ? +k - 1 : -1;
 /* ---------- アイテム ----------  p=値段(0は店に出ない) tg=相手をえらぶ ps=持っているだけで効く dc=サイコロのアイテム(使って そのまま サイコロをふる) w=出やすさ
  *  dc が無いアイテムは、使ったら その番は おわり(サイコロは ふれない)。1ターン使う分 効き目を 強くしてある */
 SG.MAXI = 4; /* 持てる数 */
+/* 効果量は人間・CPU・説明で共通。防がれた分を別の相手に振り替えない。 */
+const limits = SG.itemLimits = Object.freeze({
+  drum: Object.freeze({2: 6, 3: 5, 4: 4}),
+  crowMin: 7, crowMax: 13, toll: 5, passes: 2, web: 4, hammer: 15, magnet: 1, bag: 2
+});
+SG.drumTake = players => limits.drum[players] || 0;
+const drumText = players => {
+  const n = SG.drumTake(players);
+  return '相手全員から 1人最大' + n + '枚（合計最大' + n * (players - 1) + '枚）';
+};
 SG.ITEM = {
   dash: { e: TW.Art.icon('dango'), n: 'ダッシュだんご', p: 3, w: 3, dc: 1, d: 'サイコロの目に ＋5' },
   nor: { e: TW.Art.icon('mask'), n: 'のろいのお面', p: 5, w: 1.6, d: 'ほかの 全員の つぎのサイコロが 1〜3だけになる' },
@@ -39,22 +49,22 @@ SG.ITEM = {
   aim: { e: TW.Art.icon('target'), n: 'ねらいサイコロ', p: 8, w: 2, dc: 1, d: '1〜10の 好きな目だけ 進める' },
   swp: { e: TW.Art.icon('warp'), n: 'いれかえ手形', p: 7, w: 1.4, tg: 1, d: 'えらんだ相手と 場所を いれかえる' },
   box: { e: TW.Art.icon('map'), n: '宝の地図', p: 13, w: 1, d: '宝箱まで ひとっとびして そのまま あける' },
-  trp: { e: TW.Art.icon('stop'), n: '通せんぼ札', p: 5, w: 1.6, d: '今いる場所におく。通った相手から 8枚もらう(3回)' },
+  trp: { e: TW.Art.icon('stop'), n: '通せんぼ札', p: 5, w: 1.6, d: '通った相手から 最大' + limits.toll + '枚ずつ もらう。' + limits.passes + '回で消える' },
   dul: { e: TW.Art.icon('fight'), n: 'ちょうせん状', p: 4, w: 1.4, d: '1対1か 2対2の かけ勝負を 申しこむ。相手も 組む人も 枚数も 自分で決める' },
-  crw: { e: TW.Art.icon('crow'), n: 'カラスのふえ', p: 12, w: 1.2, tg: 1, d: 'カラスが 相手のコインを 10〜25枚 ぬすんでくる' },
+  crw: { e: TW.Art.icon('crow'), n: 'カラスのふえ', p: 12, w: 1.2, tg: 1, d: 'えらんだ相手から ' + limits.crowMin + '〜' + limits.crowMax + '枚 もらう。相手の持ち金まで' },
   omr: { e: TW.Art.icon('guard'), n: 'おまもり', p: 4, w: 1.6, ps: 1, d: '持っているだけで わるいことを 1回 ふせぐ' },
-  net: { e: TW.Art.icon('magnet'), n: 'いただき磁石', p: 6, w: 1.4, tg: 1, d: '相手のアイテムを 2つまで もらう' },
+  net: { e: TW.Art.icon('magnet'), n: 'いただき磁石', p: 6, w: 1.4, tg: 1, d: '相手のアイテムを ランダムに' + limits.magnet + 'つ もらう' },
   hi: { e: TW.Art.icon('shoe'), n: 'はや足ぐつ', p: 5, w: 2.4, dc: 1, d: 'サイコロが 6〜10だけになる' },
   gold: { e: TW.Art.icon('coin'), n: '金のサイコロ', p: 5, w: 2.2, dc: 1, d: '進んだうえに、出た目と 同じ数の コインも もらえる' },
   rkt: { e: TW.Art.icon('rocket'), n: 'ロケット花火', p: 8, w: 1.7, d: '宝箱のほうへ 5〜10マス ひとっとび。着いたマスの できごとも おこる' },
   agn: { e: TW.Art.icon('back'), n: 'おかわり札', p: 9, w: 1.3, dc: 1, d: 'この番は サイコロを 2回 ふれる(進んで、また進む)' },
   bal: { e: TW.Art.icon('balloon'), n: 'さよなら風船', p: 8, w: 1.2, tg: 1, d: '相手を スタートまで とばす' },
   hrn: { e: TW.Art.icon('horn'), n: 'あつまれラッパ', p: 8, w: 1.1, d: 'ほかの全員を 自分のいるマスへ 呼びよせる' },
-  thn: { e: TW.Art.icon('bolt'), n: 'かみなり太鼓', p: 10, w: 1.2, d: 'ほかの全員が おどろいて コインを 7枚ずつ おとす。ぜんぶ ひろう' },
-  web: { e: TW.Art.icon('web'), n: 'ねばねばネット', p: 5, w: 1.6, d: '今いる場所に しかける。つぎに 通った相手は そこで 止まり、コインも 8枚 もらえる' },
+  thn: { e: TW.Art.icon('bolt'), n: 'かみなり太鼓', p: 10, w: 1.2, d: drumText(4) },
+  web: { e: TW.Art.icon('web'), n: 'ねばねばネット', p: 5, w: 1.6, d: 'つぎに通った相手を ここで止め、最大' + limits.web + '枚 もらう' },
   mir: { e: TW.Art.icon('mirror'), n: 'はねかえし鏡', p: 6, w: 1.4, ps: 1, d: '持っているだけで、相手が 自分に使ったアイテムを 1回 はねかえす' },
-  ham: { e: TW.Art.icon('hammer'), n: 'ちょきんハンマー', p: 7, w: 1.1, d: 'ちょきんブタの コインを どこにいても ぜんぶ もらう' },
-  bag: { e: TW.Art.icon('store'), n: 'ふくぶくろ', p: 7, w: 1.4, d: '中から アイテムが 3つ 出てくる' },
+  ham: { e: TW.Art.icon('hammer'), n: 'ちょきんハンマー', p: 7, w: 1.1, d: 'ちょきんブタから 最大' + limits.hammer + '枚 もらう。あまりは貯金のまま' },
+  bag: { e: TW.Art.icon('store'), n: 'ふくぶくろ', p: 7, w: 1.4, d: '道具が' + limits.bag + 'つ 出てくる。入らない分は 1つ5枚にかわる' },
   cmp: { e: TW.Art.icon('compass'), n: 'ひっこしコンパス', p: 7, w: 1.2, d: '相手に いちばん近い 宝箱を、自分の すぐ先(3〜9マス)へ ひっこす' },
   pch: { e: TW.Art.icon('purse'), n: 'ひみつの さいふ', p: 0, w: 1.6, d: 'あけると コインが 10〜20枚 入っている(店では 買えない)' }
 };
@@ -65,10 +75,11 @@ SG.spinV = (L, sd, i, t) => { const h = q => { const x = Math.sin((q + 1) * 12.9
 SG.IDS = Object.keys(SG.ITEM);
 /* 店に ならぶ アイテムでない品。いつも ある */
 SG.GOOD = {
-  kuji: { e: TW.Art.icon('star'), n: 'ふくびき', p: 5, d: 'ガラガラを 1回。コインや アイテムが 当たる' },
+  kuji: { e: TW.Art.icon('star'), n: 'ふくびき', p: 5, d: 'コインや 道具が当たる。お店に入るたびに 1回まで' },
   big: { e: TW.Art.icon('pack'), n: '大きなカバン', p: 8, d: 'アイテムを 持てる数が 1つ ふえる(6つまで)' }
 };
 SG.ware = id => SG.ITEM[id] || SG.GOOD[id];
+SG.itemText = (id, players) => id === 'thn' && SG.drumTake(players) ? drumText(players) : SG.ware(id).d;
 
 /* ---------- ルーレット ----------  [絵, 文, 出やすさ, 中身, 数] */
 SG.ROL = {
