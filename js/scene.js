@@ -32,8 +32,14 @@ S.draw = (kind, dt, o) => {
   R.setEnv(ENV); const P = L.port, bob = Math.sin(R.t * .4) * .06; let cam;
   /* 横画面では、メニューに隠れない「空いている側」の幅に4人が収まるまでカメラを引く */
   const wr = L.w / L.rem, asp = R.w / R.h, fit = (half, free, min) => Math.max(min, half / (.3443 * asp * free));
-  if (kind === 'title') { cam = P ? { eye: [0, 1.75, 7.2], at: [0, 1.55, 0], fov: 46 } : { eye: [bob, 1.75, 6.4], at: [0, 1.5, 0], fov: 38 }; R.shift = P ? [0, .06] : [whoX(), .1]; }
-  else if (kind === 'lobby') { const hr = L.h / L.rem, D = P ? Math.max(fit(2.75, 1, 9), .214 * hr) : fit(1.66, 28.6 / wr, 9.3), y = P ? 1.12 : 1.95; cam = P ? { eye: [0, 1.2 + D * .1, D], at: [0, y, 0], fov: 38 } : { eye: [0, y + D * .114, D + .6], at: [0, y, 0], fov: 38 }; R.shift = P ? [0, 1 - 30.6 / hr] : [28.6 / wr - 1, .05]; }
+  if (kind === 'title') { cam = P ? { eye: [0, 1.75, 7.2], at: [0, 1.55, 0], fov: 46 } : { eye: [bob, 1.75, 6.4], at: [0, 1.5, 0], fov: 38 }; R.shift = [whoX(), .1 + 2 * L.ins[2] / L.h];
+    if (P) {
+      const top = L.ins[0] + 19*L.rem, bottom = L.h - L.ins[2] - 31.1*L.rem;
+      const scale = TW.U.clamp((bottom-top)/(.36*L.h),.55,1);
+      cam.eye[2] /= scale;
+      R.shift = [0,1+.105*scale-(top+bottom)/L.h];
+    } }
+  else if (kind === 'lobby') { const hr = L.h / L.rem, D = P ? Math.max(fit(2.75, 1, 9), .214 * hr) : fit(1.66, 28.6 / wr, 9.3), y = P ? 1.12 : 1.95; cam = P ? { eye: [0, 1.2 + D * .1, D], at: [0, y, 0], fov: 38 } : { eye: [0, y + D * .114, D + .6], at: [0, y, 0], fov: 38 }; R.shift = P ? [0, 1 - (26.2 + 2*L.ins[0]/L.rem) / hr] : [(26.6+1.12*L.ins[3]/L.rem) / wr - 1, .05]; }
   else { const pf = 38.4 / wr, D = P ? fit(3.2, 1, 9) : fit(3.15, 1 - pf, 8.6); cam = P ? { eye: [0, 1.6 + D * .1, D], at: [0, 1.25, 0], fov: 38 } : { eye: [0, 1.45 + D * .122, D], at: [0, 1.45, 0], fov: 38 }; R.shift = P ? [0, .42] : [-pf, -.04]; }
   R.camera(cam); R.shift = [0, 0]; back(dt);
   if (kind === 'title') { const j = o.hop > 0 ? Math.sin(o.hop * Math.PI) * .5 : 0; Mo.animal({ x: 0, y: .16 + j, z: 0, ry: Math.sin(R.t * .7) * .22 + (o.hop > 0 ? o.hop * 6.28 : 0), sp: o.sp, col: TW.FFA[0], s: 1.18, eye: Math.sin(R.t * .5) > .8 ? 'h' : 'n', armR: [1.9 + Math.sin(R.t * 6) * .35, .3] }); }

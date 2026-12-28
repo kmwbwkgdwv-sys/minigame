@@ -9,7 +9,7 @@ App.sel = Object.assign({ mode: 'ffa', lv: 1 }, U.store.get('sel', {}));
 App.mps = U.store.get('mps', {}); const lastMp = {}; /* 種目ごとにえらんだマップ(-1 か無し = おまかせ) */
 const MODES = { ffa: '個人戦', team: '2対2' }, LV = ['よわい', 'ふつう', 'つよい'];
 /* ロビーのしぼりこみ */
-const NEWT = ['mane', 'kake', 'jiwa', 'nisee', 'usot', 'monst', 'dengon', 'giri', 'kabu', 'mono', 'hira', 'shiri'], HIDE = ['hen', 'kan', 'fue', 'kyo', 'taka', 'kei'], NEWG = TW.NEWG = ['uchu', 'iai', 'snobo', 'hiko', 'mogu', 'keshi', 'roku', 'toride', 'soccar', 'gobyo', 'sima', 'haya', 'isu'], CATS = [['ぜんぶ', []], ['NEW', NEWG], ['すすむ', ['snobo', 'kart', 'asure', 'race', 'river', 'sky', 'spin']], ['たたかう', ['iai', 'hiko', 'keshi', 'roku', 'sima', 'toride', 'shiro', 'jin', 'isu', 'saba', 'smash', 'boss', 'fps', 'boom', 'snake', 'ice', 'bomb', 'robo', 'pillow', 'daru']], ['スポーツ', ['soccar', 'homer', 'hane', 'bowl', 'ball', 'golf']], ['あつめる', ['mogu', 'crane', 'fish', 'gold', 'shot', 'egg', 'paint', 'cook', 'grav']], ['あたま・わざ', ['uchu', 'gobyo', 'haya', 'pin', 'mochi', 'dango', 'tower', 'nise', 'ghost', 'choux', 'flag', 'quiz', 'taiko']]];
+const NEWT = ['mane', 'kake', 'jiwa', 'nisee', 'usot', 'monst', 'dengon', 'giri', 'kabu', 'mono', 'hira', 'shiri'], HIDE = TW.HIDE_MODES = ['hen', 'kan', 'fue', 'kyo', 'taka', 'kei'], NEWG = TW.NEWG = ['uchu', 'iai', 'snobo', 'hiko', 'mogu', 'keshi', 'roku', 'toride', 'soccar', 'gobyo', 'sima', 'haya', 'isu'], CATS = [['ぜんぶ', []], ['NEW', NEWG], ['すすむ', ['snobo', 'kart', 'asure', 'race', 'river', 'sky', 'spin']], ['たたかう', ['iai', 'hiko', 'keshi', 'roku', 'sima', 'toride', 'shiro', 'jin', 'isu', 'saba', 'smash', 'boss', 'fps', 'boom', 'snake', 'ice', 'bomb', 'robo', 'pillow', 'daru']], ['スポーツ', ['soccar', 'homer', 'hane', 'bowl', 'ball', 'golf']], ['あつめる', ['mogu', 'crane', 'fish', 'gold', 'shot', 'egg', 'paint', 'cook', 'grav']], ['あたま・わざ', ['uchu', 'gobyo', 'haya', 'pin', 'mochi', 'dango', 'tower', 'nise', 'ghost', 'choux', 'flag', 'quiz', 'taiko']]];
 const STAMPS = App.STAMPS = ['やりたい！', 'いいね', 'まって', 'もう一回！', 'わらった', 'くやしい', 'すごい！', 'がんばれ！', 'やめて〜', 'ありがとう']; /* ロビーに出すのは はじめの4つ */
 TW.colOf = (g, s) => { if (g.mode !== 'team') return TW.FFA[s]; let i = 0; for (let k = 0; k < s; k++) if (g.pl[k] && g.tm[k] === g.tm[s]) i++; return TW.TEAMC[g.tm[s]][i]; };
 let tt = 0;
@@ -24,11 +24,11 @@ const isHost = () => N.isHost();
 
 /* ---------- 画面 ---------- */
 App.show = s => {
-  if (s !== 'lobby') App.closeRule(true); if (App.scr === s) { if (s === 'lobby') App.lobby(); return; } App.scr = s; FX.clear(); $('labels').innerHTML = ''; H.reset(); $('gl').style.visibility = '';
+  if (s !== 'lobby') App.closeRule(true); if (App.scr === s) { if (s === 'lobby') App.lobby(); return; } App.scr = s; $('app').dataset.screen = s; FX.clear(); $('labels').innerHTML = ''; H.reset(); $('gl').style.visibility = '';
   for (const k of ['title', 'lobby', 'result']) $(k).hidden = k !== s; if (s !== 'game') { $('card').hidden = true; L.setWant('any'); }
   if (s === 'title') { A.music('matsuri'); syncTitle(); } if (s === 'lobby') { A.music('matsuri'); App.lobby(); } if (s === 'result') { A.music('result'); }
 };
-function syncTitle() { $('spN').textContent = Mo.SP[App.prof.sp].n; $('nm').value = App.prof.nm; }
+function syncTitle() { $('myFace').innerHTML = Mo.SP[App.prof.sp].e;  $('spN').textContent = Mo.SP[App.prof.sp].n; $('nm').value = App.prof.nm; }
 /* キャラを一覧から えらぶ(タイトルとロビー) */
 App.setSp = k => { App.prof.sp = k; App.hop = 1; U.store.set('sp', k); if (N.online) { N.setMine({ sp: k }); if (N.mem[N.slot]) N.mem[N.slot].sp = k; App.hops[N.slot] = 1; } else App.hops[0] = 1; syncTitle(); if (App.scr === 'lobby') App.lobby(); };
 App.spModal = () => { const m = App.modal(awn({ cols: ['#ffc21a', '#ffffff'] }) + X + '<div class="in"><h3>キャラを えらぶ</h3><div class="spg">' + Mo.SP.map((s, i) => '<button data-k="' + i + '" class="' + (i === App.prof.sp ? 'on' : '') + '"><i>' + s.e + '</i>' + s.n + '</button>').join('') + '</div></div>', 'spm'); m.querySelectorAll('.spg button').forEach(b => { b.onclick = () => { A.unlock(); A.play('pop'); App.setSp(+b.dataset.k); App.closeModal(); }; }); };
@@ -41,10 +41,12 @@ App.slots = () => [0, 1, 2, 3].map(k => {
 });
 App.lobby = () => {
   if (App.scr !== 'lobby') return; const h = isHost(), sl = App.slots(), alone = sl.filter(Boolean).length < 2;
-  $('codeBox').innerHTML = N.online ? '<div class="cd"><small>パーティーコード</small><b>' + N.code + '</b></div><button class="btn sm yel" id="bInv">さそう</button>' : ''; if (N.online) $('bInv').onclick = invite;
-  const sgT = App.tab === 'sugo', dnT = App.tab === 'dan', mnT = App.tab === 'mina', otT = App.tab === 'oto', cdT = App.tab === 'card' || App.tab === 'talk', what = sgT ? 'マップ' : dnT ? 'ダンジョン' : mnT ? 'クイズ' : otT ? '曲' : cdT ? 'ゲーム' : '屋台'; $('lobbyMsg').textContent = !N.online ? what + 'を えらぼう' : h ? (alone ? '友だちを さそおう' : what + 'を えらぼう') : 'やりたい' + what + 'をタップ！'; $('bCupL').hidden = sgT || cdT || dnT || mnT || otT; $('lobby').classList.toggle('sgt1', sgT || cdT || dnT || mnT || otT); $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === App.tab); b.onclick = () => { A.unlock(); A.play('ui'); App.tabGo(b.dataset.t); }; });
+  $('codeBox').innerHTML = N.online ? '<div class="cd"><small>参加コード</small><b>' + N.code + '</b></div><button class="btn sm yel" id="bInv">さそう</button>' : ''; if (N.online) $('bInv').onclick = invite;
+  const sgT = App.tab === 'sugo', dnT = App.tab === 'dan', mnT = App.tab === 'mina', otT = App.tab === 'oto', cdT = App.tab === 'card' || App.tab === 'talk', what = sgT ? 'マップ' : dnT ? 'ダンジョン' : mnT ? 'クイズ' : otT ? '曲' : cdT ? 'ゲーム' : '屋台'; $('lobbyMsg').textContent = !N.online ? $('tabs').querySelector('[data-t="'+ App.tab +'"]').textContent.trim() : h ? (alone ? '友だちを招待' : what + 'を選択') : '遊びたい種目は？'; $('bCupL').hidden = sgT || cdT || dnT || mnT || otT; $('lobby').classList.toggle('sgt1', sgT || cdT || dnT || mnT || otT); $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === App.tab); b.setAttribute('aria-pressed', String(b.dataset.t === App.tab)); b.onclick = () => { A.unlock(); A.play('ui'); App.tabGo(b.dataset.t); }; });
+  $('bCupL').onclick = () => { A.unlock(); A.play('ui'); isHost() ? App.cupModal() : App.toast('大会を始められるのはリーダーだけです'); };
   $('bLeave').textContent = N.online ? 'ぬける' : 'タイトルへ'; $('bSpL').innerHTML = Mo.SP[App.prof.sp].e;
   $('stamps').innerHTML = N.online ? '<button data-chat class="cht">' + TW.Art.icon('chat') + ' チャット<i></i></button>' + STAMPS.slice(0, 4).map((s, i) => '<button data-s="' + i + '">' + s + '</button>').join('') : ''; if (TW.Chat) TW.Chat.badge(); $('stamps').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { A.play('ui'); N.emote(+b.dataset.s + 1); });
+  $('lobby').dataset.mode = App.tab; $('lobby').classList.toggle('is-party', N.online);
   const box = $('stalls');
   if (dnT) { App.danTab(box, sl); return; }
   if (mnT) { App.minaTab(box, sl); return; }
@@ -77,11 +79,17 @@ App.lobby = () => {
       + '<button class="stall wide" id="bCup"><span class="em">' + TW.Art.icon('cup') + '</span><span>おまかせ大会<small>3種目から ぜんぶまで。個人戦と2対2を まぜても遊べる</small></span></button>';
     box.querySelectorAll('.stall[data-i]').forEach(b => { b.onclick = () => { A.unlock(); A.play('ui'); App.stall(+b.dataset.i); }; const im = b.querySelector('img'); im.onerror = () => { im.style.visibility = 'hidden'; }; });
     const cat = k => { App.cat = k; box.querySelectorAll('.cats button').forEach((b, i) => b.classList.toggle('on', i === k)); box.querySelectorAll('.stall[data-i]').forEach(b => { b.hidden = !!k && !CATS[k][1].includes(TW.GAMES[+b.dataset.i].id); }); /* NEW は 新しい順 */ [...box.children].forEach(b => { if (!b.classList.contains('cats')) b.style.order = k !== 1 ? '' : b.dataset.i === undefined ? 99 : NEWG.indexOf(TW.GAMES[+b.dataset.i].id) + 1; }); }; box.querySelectorAll('.cats button').forEach((b, k) => { b.onclick = () => { A.unlock(); A.play('ui'); cat(k); box.scrollTop = 0; }; }); cat(App.cat || 0);
-    $('bCup').onclick = $('bCupL').onclick = () => { A.unlock(); A.play('ui'); isHost() ? App.cupModal() : App.toast('大会を始められるのはリーダーだけです'); };
+    $('bCup').onclick = $('bCupL').onclick;
   }
   box.querySelectorAll('.stall[data-i] .vt').forEach(v => { const i = +v.parentNode.dataset.i, s = sl.map((m, k) => m && m.v === i ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; });
 };
-App.tab = U.store.get('tab', 'mini'); if (!['mini', 'hide', 'dan', 'sugo', 'card', 'talk', 'mina', 'oto'].includes(App.tab)) App.tab = 'mini'; App.tabGo = t => { App.tab = t; U.store.set('tab', t); const b = $('stalls'); b.dataset.k = ''; b.scrollTop = 0; App.lobby(); };
+App.tab = U.store.get('tab', 'mini'); if (!['mini', 'hide', 'dan', 'sugo', 'card', 'talk', 'mina', 'oto'].includes(App.tab)) App.tab = 'mini'; const tabScroll = Object.create(null);
+App.tabGo = t => {
+  const b = $('stalls');
+  if (t === App.tab && b.dataset.k) { b.scrollTop=0; return; }
+  tabScroll[App.tab]=b.scrollTop; App.tab=t; U.store.set('tab', t);
+  b.dataset.k=''; b.scrollTop=0; App.lobby(); b.scrollTop=tabScroll[t] || 0;
+};
 App.crown = () => { const g = App.g; if (!g) return -1; const mx = Math.max(...g.tot); if (mx <= 0) return -1; const w = g.tot.filter(v => v === mx).length; return w > 1 ? -1 : g.tot.indexOf(mx); };
 function invite() {
   const url = /^http/.test(location.protocol) ? location.origin + location.pathname + '?r=' + N.code : '', text = 'てんやわんやパーティーで遊ぼう！ コードは ' + N.code; A.play('ui');
@@ -113,7 +121,7 @@ const howOf = App.howOf = (d, o) => { const t = TW.HOW[d.id], q = t.by && t.by(o
 const lookNow = () => { const g = App.g || App.newG(), l = g.look, S = App.sel; if (HW.fo && l) return { mode: l.m, lv: l.lv, mp: l.mp, opt: l.o || {} }; if (HW.cup) return { mode: cupMode(HW.cup), lv: HW.cup.lv, mp: -1, opt: TW.GAMES[HW.i].cupOpt ? TW.GAMES[HW.i].cupOpt(HW.cup) : {} }; const d = TW.GAMES[HW.i], team = S.mode === 'team' && !solo1(d); return { mode: solo1(d) ? 'ffa' : S.mode, lv: d.fixLv ? d.fixLv() : (team || d.flow === 1 || d.all4) && S.lv < 0 ? 1 : S.lv, mp: App.mpOf(d), opt: optOf(d) }; };
 App.stall = i => App.openRule(i);
 App.openRule = (i, o = {}) => { HW.on = true; HW.i = i; HW.fo = !!o.fo; HW.cup = o.cup || null; HW.t = 0; HW.key = ''; App.open = i; App.closeModal(); App.open = i; ruleDraw(); share(); };
-App.closeRule = keep => { if (!HW.on) return; HW.on = false; HW.fo = false; HW.cup = null; App.open = null; D.close(); $('howto').hidden = true; $('howto').innerHTML = ''; if (A.cur !== 'matsuri' && App.scr === 'lobby') A.music('matsuri'); if (!keep) { unready(); share(); } };
+App.closeRule = keep => { if (!HW.on) return; HW.on = false; HW.more = null; HW.fo = false; HW.cup = null; App.open = null; D.close(); $('howto').hidden = true; $('howto').innerHTML = ''; if (A.cur !== 'matsuri' && App.scr === 'lobby') A.music('matsuri'); if (!keep) { unready(); share(); } };
 function share() { if (!N.online || !isHost() || !App.g || App.g.st !== 'lobby') return; let l = null; if (HW.on) { const q = lookNow(); l = { i: HW.i, m: q.mode, lv: q.lv, mp: q.mp, o: q.opt }; if (HW.cup) l.cup = [HW.cup.i, HW.cup.l.length]; } if (JSON.stringify(App.g.look || null) === JSON.stringify(l)) return; const g = clone(App.g); g.look = l; App.g = g; N.setG(g); }
 /* リーダーの画面についていく */
 function follow(g) { if (isHost()) { if (HW.on && HW.fo) { /* まえの リーダーが えらんでいた 物を ひきつぐ(クイズ) */ const d0 = TW.GAMES[HW.i]; if (d0 && d0.take && g.look && g.look.o) d0.take(g.look.o); App.openRule(HW.i, { cup: g.cup || null }); } return; } const l = g.look; if (!l) { HW.hide = ''; if (HW.on && HW.fo) App.closeRule(true); unready(); return; } if (HW.hide === l.i + ':' + g.n) return; if (!HW.on || !HW.fo || HW.i !== l.i) App.openRule(l.i, { fo: true }); else ruleDraw(); }
@@ -132,17 +140,26 @@ function ruleDraw() {
     else op = '<div class="inf">' + (cq && cq.sg ? sgInf(cq) : HW.cup || (g.look && g.look.cup) ? '<em>大会 ' + (HW.cup ? HW.cup.i + 1 : g.look.cup[0] + 1) + ' / ' + (HW.cup ? HW.cup.l.length : g.look.cup[1]) + '</em>' : '') + (h || HW.fo ? (solo1(d) ? '' : '<em class="md ' + q.mode + '">' + (cq && cq.k === 'duel' ? '1対1' : MODES[q.mode]) + '</em>') + (d.fixLv ? '' : '<em>CPU ' + lvN + '</em>') + (d.maps && !(d.noMap && d.noMap(q.opt)) ? '<em>' + (d.mapL || 'マップ') + '：' + mpN + '</em>' : '') + (d.inf ? d.inf(q.opt) : '') + (d.cupNote && (HW.cup || (g.look && g.look.cup)) ? '<em>' + d.cupNote(cq) + '</em>' : '') : '') + '</div>';
     e.innerHTML = awn(d) + '<header><h3' + (d.flow || d.hd ? ' class="tw2"' : '') + '>' + (d.flow ? (d.flow === 2 ? d.n : 'すごろく') + '<small>' + mpN + '</small>' : d.hd ? d.n + '<small>' + U.esc(d.hd(q.opt)) + '</small>' : d.n) + '</h3>' + (d.help ? '<button class="btn sm" data-help>' + (d.helpL || TW.Art.icon('book') + ' マスとアイテム') + '</button>' : '') + (N.online ? '<button class="round" data-chat aria-label="チャット">' + TW.Art.icon('chat') + '<i></i></button>' : '') + (HW.cup || HW.fo ? '' : '<button class="x" aria-label="閉じる">✕</button>') + '</header><div class="vid" id="vid"></div><div class="sc"><div class="rl">' + rules + '</div><div class="hwo">' + op + '<div class="tmr" id="hwT"></div></div></div><footer id="hwF"></footer>';
     const n0 = e.querySelector('.sc'), n1 = e.querySelector('.hwo'); if (!nv) { n0.scrollTop = t0; n1.scrollTop = t1; }
-    /* 設定が 下に続いているときの しるし */ const mo = () => { const y = L.rport ? n0 : n1; e.classList.toggle('more', y.scrollHeight - y.clientHeight - y.scrollTop > 10); }; n0.addEventListener('scroll', mo, { passive: true }); n1.addEventListener('scroll', mo, { passive: true }); mo(); requestAnimationFrame(mo);
+    /* 横長のときは説明と設定を個別にスクロールできる。向きが変わったら両方を確認する。 */
+    const rl = e.querySelector('.rl'), more = y => y.scrollHeight - y.clientHeight - y.scrollTop > 5;
+    const mo = HW.more = () => {
+      if (!n0.isConnected) return;
+      e.classList.toggle('more', more(L.rport ? n0 : n1));
+      e.classList.toggle('moreRules', !L.rport && more(rl));
+    };
+    [n0, n1, rl].forEach(y => y.addEventListener('scroll', mo, { passive: true }));
+    requestAnimationFrame(mo);
     const re = () => { U.store.set('sel', App.sel); A.unlock(); A.play('ui'); ruleDraw(); share(); }; const x = e.querySelector('.x'); if (x) x.onclick = () => { A.play('back'); if (HW.fo && App.g && App.g.look) HW.hide = App.g.look.i + ':' + App.g.n; App.closeRule(); };
     e.querySelectorAll('.seg[data-k="mode"] button').forEach(b => { b.onclick = () => { App.sel.mode = b.dataset.v; re(); }; }); e.querySelectorAll('.seg[data-k="lv"] button').forEach(b => { b.onclick = () => { App.sel.lv = +b.dataset.v; re(); }; }); e.querySelectorAll('.seg[data-o] button').forEach(b => { b.onclick = () => { if (d.setOpt) d.setOpt(b.parentNode.dataset.o, b.dataset.v); else { optOf(d)[b.parentNode.dataset.o] = b.dataset.v; if (d.card) U.store.set('copt', App.copt); } re(); }; }); const hb = e.querySelector('[data-help]'); if (hb) hb.onclick = () => { A.play('ui'); d.help(); };
     e.querySelectorAll('.stpr button').forEach(b => { b.onclick = () => { const n = d.maps.length + 1, v = (App.mpOf(d) + 1 + (+b.dataset.d) + n) % n - 1; App.mps[d.id] = v; U.store.set('mps', App.mps); re(); }; });
+    if (TW.Festival) TW.Festival.rule(e, d, q, re);
     const dk = [d.id, q.mode, q.mp, JSON.stringify(q.opt)].join('|'); if (HW.dk !== dk || !D.on) { HW.dk = dk; clearTimeout(HW.tm); const go = () => { if (HW.on && $('vid')) D.open($('vid'), { id: d.id, mode: q.mode, mp: q.mp, opt: q.opt, pl: demoPl(), tm: [0, 0, 1, 1] }); }; if (nv || !D.on) go(); else { D.slot = $('vid'); D.place(); $('veil').classList.add('on'); HW.tm = setTimeout(go, 220); } } else { D.slot = $('vid'); D.place(); }
     HW.li = [...e.querySelectorAll('.stp li')]; HW.on1 = -1;
   }
   ruleFoot(); fitV(e); if (TW.Chat) TW.Chat.badge();
 }
 /* 横長の画面: 設定が 下に かくれないように、映像を 少しだけ 小さくする */
-function fitV(e) { const q = e.querySelector('.hwo'), v = e.querySelector('.vid'); if (!q || !v) return; e.style.setProperty('--vk', 1); const o = L.rport ? 0 : q.scrollHeight - q.clientHeight; if (o > 1) e.style.setProperty('--vk', Math.max(.6, 1 - (o + 2) / v.clientHeight).toFixed(3)); D.place(); }
+function fitV(e) { const q = e.querySelector('.hwo'), v = e.querySelector('.vid'); if (!q || !v) return; e.style.setProperty('--vk', 1); const o = L.rport ? 0 : q.scrollHeight - q.clientHeight; if (o > 1) e.style.setProperty('--vk', Math.max(.6, 1 - (o + 2) / v.clientHeight).toFixed(3)); D.place(); if (HW.more) HW.more(); }
 /* 下の段: だれが遊ぶか・準備・開始 */
 function ruleFoot() {
   if (!HW.on) return; const d = TW.GAMES[HW.i], h = isHost(), q = lookNow(), team = q.mode === 'team', sl = App.slots(), g = App.g || App.newG(), T = $('hwT'), F = $('hwF'); if (!F) return; const ok = k => sl[k] && sl[k].v === okv(HW.i);
@@ -216,7 +233,7 @@ App.again = () => { const g = App.g; App.start(g.id, g.mode, g.pl.some(p => p &&
 App.onG = g => {
   const o = App.g; App.g = g; if (g.ver && g.ver !== TW.VERSION && !App.warned) { App.warned = 1; App.toast('アプリの版が友だちとちがいます。ページを読みこみ直してください', 6000); }
   if (g.st === 'lobby') { M.stop(); if (!HW.on && !(g.cup && g.cup.sg)) TW.SG.free(); /* すごろくの盤を かたづける */ App.show('lobby'); follow(g); if (HW.on) ruleDraw(); }
-  else if (g.st === 'play') { if (!M.cur || M.cur.cfg.n !== g.n) { App.closeModal(); begin(g); } else M.cur.cfg.t0 = g.t0; }
+  else if (g.st === 'play') { if (!M.cur || M.cur.cfg.n !== g.n) { App.closeModal(); begin(g); if (M.cur && TW.Festival) TW.Festival.played(g); } else M.cur.cfg.t0 = g.t0; }
   else if (g.st === 'result') { M.stop(); App.show('result'); result(g); }
 };
 let wl = null; const wake = async () => { try { if (navigator.wakeLock && !document.hidden) wl = await navigator.wakeLock.request('screen'); } catch (e) { /* 使えなくても遊べる */ } };
@@ -247,7 +264,7 @@ function result(g) {
   const ttl = d.coop ? r.nt : sf ? (r.tie ? '優勝は引き分け！' : g.pl[w[0]].nm + ' の 優勝！') : r.fin ? (r.tie ? '総合優勝は引き分け！' : g.mode === 'team' ? TW.TEAMN[g.tm[w[0]]] + 'が総合優勝！' : g.pl[w[0]].nm + ' が総合優勝！') : r.tie ? '引き分け！' : g.mode === 'team' ? TW.TEAMN[g.tm[w[0]]] + 'の勝ち！' : g.pl[w[0]].nm + ' の勝ち！';
   const unit = v => sf ? v + '枚' : r.fin ? v + 'pt' : d.score ? d.score(v, g.mode === 'team') : v + '点';
   $('result').innerHTML = '<div class="rs">' + awn(r.fin ? CUPC : d) + '<div class="in">' + (sg ? '<p class="cno">すごろく　ターン ' + sg.t + '／' + sg.tn + (sg.x > 1 ? '　コイン ' + sg.x + '倍' : '') + '</p>' : sf ? '<p class="cno">' + TW.SG.BOARDS[g.sg.b].n + '　' + g.sg.tn + 'ターン</p>' : '') + (cup ? '<p class="cno">' + (r.fin ? '大会 ' + cup.dn + '種目の合計' : '大会 ' + (cup.i + 1) + ' / ' + cup.l.length) + '</p>' : '') + '<h3>' + U.esc(ttl) + '</h3>' + (r.team && !r.fin && d.team !== 0 ? '<p class="tsc"><b style="--c:' + TW.TEAMC[0][0] + '">' + (d.tscore ? d.tscore(r.team[0]) : r.team[0]) + '</b>対<b style="--c:' + TW.TEAMC[1][0] + '">' + (d.tscore ? d.tscore(r.team[1]) : r.team[1]) + '</b></p>' : '') + (r.nt && !d.coop ? '<p style="margin-bottom:.6rem;font-size:1.3rem">' + U.esc(r.nt) + '</p>' : '')
-    + sl.map(k => '<div class="row' + (k === N.slot ? ' me' : '') + '" style="--c:' + TW.colOf(g, k) + '"><span class="rk">' + (r.rank[k] + 1) + '</span><span class="ic">' + Mo.SP[g.pl[k].sp].e + '</span><span class="nn">' + U.esc(g.pl[k].nm) + '</span><span class="sc">' + ((d.unitK && !r.fin && d.unitK(r.ex, k)) || unit(r.v[k])) + '</span><span class="pt">' + (sg ? '<b class="cn">＋' + r.pts[k] + '</b><small>計' + sg.sc[k] + '枚</small>' : sf ? '<small class="sfw">宝' + g.sg.P[k].st[6] + '　勝負' + g.sg.P[k].st[0] + '勝</small>' : r.fin ? (cup && cup.w ? '<small>1位 ' + cup.w[k] + '回</small>' : '') : '+' + r.pts[k] + '<small>計' + (cup ? cup.sc[k] : g.tot[k]) + 'pt</small>') + '</span></div>').join('') + (d.resHtml && r.ex && !r.fin ? d.resHtml(g) : '') + '</div><div class="foot">'
+    + sl.map(k => '<div data-rank="' + (r.rank[k]+1) + '" class="row' + (k === N.slot ? ' me' : '') + '" style="--c:' + TW.colOf(g, k) + '"><span class="rk">' + (r.rank[k] + 1) + '</span><span class="ic">' + Mo.SP[g.pl[k].sp].e + '</span><span class="nn">' + U.esc(g.pl[k].nm) + '</span><span class="sc">' + ((d.unitK && !r.fin && d.unitK(r.ex, k)) || unit(r.v[k])) + '</span><span class="pt">' + (sg ? '<b class="cn">＋' + r.pts[k] + '</b><small>計' + sg.sc[k] + '枚</small>' : sf ? '<small class="sfw">宝' + g.sg.P[k].st[6] + '　勝負' + g.sg.P[k].st[0] + '勝</small>' : r.fin ? (cup && cup.w ? '<small>1位 ' + cup.w[k] + '回</small>' : '') : '+' + r.pts[k] + '<small>計' + (cup ? cup.sc[k] : g.tot[k]) + 'pt</small>') + '</span></div>').join('') + (d.resHtml && r.ex && !r.fin ? d.resHtml(g) : '') + '</div><div class="foot">'
     + (sg ? (h ? '<button class="btn sm" id="rK">メニュー</button><button class="btn sm red" id="rB">すごろくへ もどる</button>' : '<p>リーダーが すごろくへ もどります</p>') : h ? (cup && !r.fin ? '<button class="btn sm" id="rM">大会メニュー</button><button class="btn sm red" id="rN">' + (lastCup ? '総合結果を見る' : 'つぎの屋台へ') + '</button>' : r.fin ? (sf ? '<button class="btn sm" id="rR">もう一回</button>' : '') + '<button class="btn sm red" id="rL">ロビーへ</button>' : '<button class="btn sm" id="rA">もう一回</button><button class="btn sm red" id="rL">' + (d.card ? 'ほかのゲームへ' : '屋台をえらぶ') + '</button>') : (cup && !r.fin ? '<p>リーダーが つぎの屋台へ すすめます</p>' : '<p>リーダーがつぎを選んでいます</p><button class="btn sm" id="rS">もう一回！</button>')) + '</div></div>';
   const cl = (id, f) => { const b = $(id); if (b) b.onclick = () => { A.play('ok'); f(); }; };
   cl('rL', App.toLobby); cl('rA', App.again); cl('rS', () => { N.emote(4); App.toast('「もう一回！」と伝えました'); });
@@ -283,7 +300,7 @@ App.backAsk = async q => {
 App.joinModal = (code = '') => {
   hello(); A.unlock(); const m = App.modal(awn({ cols: ['#2672ff', '#ffffff'] }) + X + '<div class="in"><h3>コードで参加</h3><p style="margin:.4rem 0 .8rem">友だちの画面に出ている5けたの数字を入れてね</p><input class="codein" id="cd" inputmode="numeric" pattern="[0-9]*" maxlength="5" autocomplete="off" aria-label="パーティーコード" value="' + U.esc(code) + '"><p class="err" id="cE"></p></div><div class="foot"><button class="btn red" id="cG">参加する</button></div>');
   const go = () => { const c = $('cd').value.replace(/[０-９]/g, x => String.fromCharCode(x.charCodeAt(0) - 65248)).replace(/\D/g, ''); if (c.length !== 5) { $('cE').textContent = '5けたの数字を入れてください'; A.play('ng'); return; } $('cG').disabled = true; $('cE').textContent = 'つないでいます…'; $('cd').blur(); joinGo(c, t => { if ($('cG')) { $('cG').disabled = false; $('cE').textContent = t; } }); };
-  $('cG').onclick = go; $('cd').onkeydown = e => { if (e.key === 'Enter') go(); }; if (!code) setTimeout(() => $('cd') && $('cd').focus(), 60); return m;
+  $('cd').oninput = () => { $('cd').value = $('cd').value.replace(/[０-９]/g, x => String.fromCharCode(x.charCodeAt(0)-65248)).replace(/[^0-9]/g,'').slice(0,5); $('cE').textContent=''; }; $('cG').onclick = go; $('cd').onkeydown = e => { if (e.key === 'Enter') go(); }; if (!code) setTimeout(() => $('cd') && $('cd').focus(), 60); return m;
 };
 function solo() { joinT++; hello(); if (N.online) N.leave(); A.unlock(); A.play('ok'); App.g = App.newG(); App.show('lobby'); }
 
@@ -310,7 +327,7 @@ function frame(ts) {
   try { App.step(dt); errs = Math.max(0, errs - .02); } catch (e) { console.error(e); App.lastErr = e; if (++errs > 40) { errs = 0; App.toast('うまく動かなかったので、ロビーにもどります'); if (App.scr === 'game') { M.stop(); if (isHost()) App.toLobby(); } } }
 }
 function boot() {
-  L.on(() => { if (R.gl) R.resize(); if (HW.on) { D.place(); requestAnimationFrame(D.place); ruleFoot(); } if (M.cur && App.scr === 'game' && $('card').hidden) I.relay(); }); L.apply(); window.addEventListener('resize', L.apply); window.addEventListener('orientationchange', () => { setTimeout(L.apply, 80); setTimeout(L.apply, 400); });
+  L.on(() => { if (R.gl) R.resize(); if (HW.on) { ruleFoot(); fitV($('howto')); requestAnimationFrame(() => { if (HW.on) fitV($('howto')); }); } if (M.cur && App.scr === 'game' && $('card').hidden) I.relay(); }); L.apply(); window.addEventListener('resize', L.apply); window.addEventListener('orientationchange', () => { setTimeout(L.apply, 80); setTimeout(L.apply, 400); });
   if (!R.init($('gl'))) { $('boot').innerHTML = '<p>この端末(ブラウザ)では3D表示が使えないため遊べません。<br>新しい Safari か Chrome でひらいてください。</p>'; return; }
   App.quality(U.store.get('q', 'auto')); I.init(); if (document.fonts && document.fonts.ready) { document.fonts.ready.then(() => R.refreshText()); try { document.fonts.load('20px "Potta One"', 'てんやわ').then(() => R.refreshText()).catch(() => {}); } catch (e) { /* */ } }
   $('spL').onclick = () => pick(-1); $('spR').onclick = () => pick(1); $('spB').onclick = $('bSpL').onclick = () => { A.unlock(); A.play('ui'); App.spModal(); }; $('nm').onchange = hello; $('bMake').onclick = make; $('bJoin').onclick = () => { A.play('ui'); App.joinModal(); }; $('bSolo').onclick = solo; $('bSetT').onclick = $('bSetL').onclick = () => { A.unlock(); A.play('ui'); App.setBack = null; App.settings(); }; $('bLeave').onclick = () => { A.play('back'); quit(); }; $('menuBtn').onclick = () => { A.play('ui'); App.menu(); };

@@ -20,7 +20,7 @@ D.ready = o => {
 D.bad = o => o && o.sg && S.prog([o.sg]) < 0 ? '作った人が ぬけたので、このステージは 遊べません。もどって ほかの曲を えらんでね' : '';
 D.note = o => o.sg ? '<b>' + esc(o.sg[3]) + '</b>　作：' + esc(o.sg[4]) : O.cfg.aj ? '' : '<b>コツ</b>音と ずれる時は「速さ・音」で 合わせよう';
 const open = (mp, df) => { delete OP.sg; if (df !== undefined) OP.df = String(df); keep(); App.mps.oto = mp; U.store.set('mps', App.mps); App.openRule(TW.GAMES.indexOf(D)); }, openS = r => { OP.sg = r; App.openRule(TW.GAMES.indexOf(D)); };
-O.openStage = openS;
+O.openStage = openS; O.openSong = open;
 /* ---------- ロビーの 欄 ---------- */
 const RK = b => b ? '<b class="otk r' + O.rank(b.p) + '">' + O.rank(b.p) + '</b>' : ''; let gen = 0, hi = ''; O.hi = v => { hi = v; }; const pic = k => 'img/ol_' + k + '.jpg'; O.pic = pic;
 const GEN = [['ぜんぶ', () => 1], ['オリジナル', s => s.by === 'オリジナル'], ['クラシック', s => s.by !== 'オリジナル'], ['はやい', s => s.bpm >= 160], ['ゆっくり', s => s.bpm < 130]];
