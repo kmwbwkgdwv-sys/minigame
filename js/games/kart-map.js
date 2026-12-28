@@ -124,6 +124,6 @@ KT.arch = (th, w, k) => {
 KT.gate = (T, m, th) => {
   const i = 2, p = T.at(i, 0), ry = Math.atan2(T.fx[i], T.fz[i]), w = T.w[i] + Math.min(1.2, T.gw); R.save(); R.move(p[0], p[1], p[2]); R.ry(ry); R.noShadow(1); at('plane', 0, .05, 0, T.w[i] * 2, 1, 2.6, '#ffffff', { p: 1, c2: '#26213a', s: 1.15, r: 0 }); R.noShadow(0);
   for (const s of [-1, 1]) { at('rcyl', s * (w + .5), 0, 0, .42, 6.4, .42, m.cb[0], { p: 18, c2: '#ffffff', s: 4 }); at('sphl', s * (w + .5), 6.6, 0, .55, .55, .55, '#ffc93a', { g: 1 }); } at('rbox', 0, 5.7, 0, w * 2 + 1.6, 1.7, .5, m.cb[0]); at('rbox', 0, 5.7, 0, w * 2 + 1.2, 1.3, .56, '#fff8e8');
-  R.save(); R.move(0, 5.7, -.3); R.ry(PI); R.decal(R.label('スタート', { c: '#e5352d', o: '#ffffff', w: 512, h: 128, fs: 104 }), 6, 1.5); R.restore(); R.save(); R.move(0, 5.7, .3); R.decal(R.label('ぶっとびカート', { c: '#2672ff', o: '#ffffff', w: 768, h: 128, fs: 100 }), 8.4, 1.4); R.restore(); R.restore();
+  TW.Prizes.gate(w+.5,5.7,m.cb[0],true); R.restore();
 };
 })();

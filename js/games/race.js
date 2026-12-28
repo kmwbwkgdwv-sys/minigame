@@ -73,7 +73,11 @@ class Race extends TW.Game {
     Object.assign(this.W, { fn: [0, 0, 0, 0], ft: 0 }); this.cy = 0; this.cx = 0; this.cz = 0; this.rk = [0, 1, 2, 3];
     this.slots.forEach((s, i) => { const a = this.A[s]; Object.assign(a, { x: (i - (this.slots.length - 1) / 2) * 1.5, z: -2.4, y: 0, vy: 0, gr: true, cj: 0, jb: 0, dc: 0, dv: 0, tb: 0, iv: 0, rs: 0, fn: 0, mxp: 2, ro: 0, sq: 0, bmp: 0, dir: Math.PI }); a.vdir = a.dir; });
     this.build();
-    this.ui = H.ui('<div class="rbar">' + this.slots.map(s => '<i data-s="' + s + '" style="--c:' + this.col(s) + '"></i>').join('') + '<b></b></div>'); this.mk = [...this.ui.querySelectorAll('.rbar i')]; this.bn = 0;
+    this.ui = H.ui('<div class="rbar pr-course">' + this.slots.map(s => '<i data-s="' + s + '" style="--c:' + this.col(s) + '"></i>').join('') + '<b></b></div>'); this.mk = [...this.ui.querySelectorAll('.rbar i')]; this.bn = 0;
+    this.ribbon = this.mk[0].parentElement;
+    for (const m of this.C.m) if (m.cp && m.i && m.p0+1 < this.C.goal) {
+      const mark=document.createElement('span'); mark.style.left=U.clamp(100*(m.p0+1-2.4)/(this.C.goal-2.4),0,100)+'%';this.ribbon.prepend(mark);
+    }
   }
   prog(a) { return U.clamp((-a.z - 2.4) / (this.C.goal - 2.4), 0, 1); }
 
@@ -164,12 +168,12 @@ class Race extends TW.Game {
         else if (z.t === 'press') { if (z.x === 0) { for (const k of [-1, 1]) R.at('rbox', k * (HW + .5), 3, -z.p, .55, 7, .9, '#7f8798', { p: 9, c2: '#6a7284', s: 1 }); R.at('rbox', 0, 6.5, -z.p, HW * 2 + 1.6, .7, 1.1, '#7f8798', { p: 9, c2: '#6a7284', s: 1 }); } }
         else if (z.t === 'glove') { R.at('rbox', z.sd * (HW + 1), .85, -z.p, 1.1, 1.7, 1.5, '#8a93a8', { p: 9, c2: '#747d94', s: 1.2 }); }
       if (M.wind) for (const k of [-1, 1]) for (const q of [3.5, 10.5]) { R.limb(k * 5.4, -4.6, -M.p0 - q, k * 5.4, 1.4, -M.p0 - q, .22, '#fffaf0', null, 'cyll'); }
-      if (M.cp && M.i) { for (const k of [-1, 1]) { R.limb(k * (HW + .14), 0, -M.p0 - 1, k * (HW + .14), 2.5, -M.p0 - 1, .07, '#fffaf0', null, 'cyll'); } }
+      if (M.cp && M.i) TW.Prizes.checkpoint(HW,-M.p0-1);
     });
     /* まわりの飾り */
     const r = U.rng(this.cfg.seed % 97 + 3), L = th.ob; for (let i = 0, p = -8; p < C.L + 46; p += 5.4, i++) for (const k of [-1, 1]) { const o = L[(i * 2 + (k > 0 ? 1 : 0)) % L.length], s = o[1] * r.range(1.5, 2.3), x = k * r.range(11, 19), z = -p + r.range(-2, 2), y = th.out ? -5 : -6 + r.range(-1, 2.5), i0 = i; add(p, () => { R.save(); R.move(0, y, 0); if (th.isle || !th.out) R.at('dome', x, -.25, z, 2 * s, .8, 1.8 * s, R.mul(th.fld[0], .94)); K.O[o[0]](x, z, s, i0, o[2]); R.restore(); }); }
     /* スタートとゴールの門 */
-    for (const [p, c] of [[4.4, P.a[1]], [C.goal, P.a[0]]]) add(p, () => { for (const k of [-1, 1]) { R.limb(k * (HW + .3), -.2, -p, k * (HW + .3), 6.5, -p, .3, c, { p: 18, c2: '#fffaf0', s: 1.1 }, 'cyl'); R.at('sph', k * (HW + .3), 7.3, -p, .5, .5, .5, '#ffc21a', { g: 1 }); } R.at('rbox', 0, 6.7, -p, HW * 2 + .8, 1.15, .4, c); });
+    for (const [p, c] of [[4.4, P.a[1]], [C.goal, P.a[0]]]) add(p, () => { R.save(); R.move(0,0,-p); TW.Prizes.gate(HW+.3,6.7,c,false); R.restore(); for (const k of [-1, 1]) { R.limb(k * (HW + .3), -.2, -p, k * (HW + .3), 6.5, -p, .3, c, { p: 18, c2: '#fffaf0', s: 1.1 }, 'cyl'); R.at('sph', k * (HW + .3), 7.3, -p, .5, .5, .5, '#ffc21a', { g: 1 }); } R.at('rbox', 0, 6.7, -p, HW * 2 + .8, 1.15, .4, c); });
     add(C.goal, () => { for (let i = 0; i < 12; i++) for (let j = 0; j < 2; j++) R.at('box', -HW + (i + .5) * HW / 6, .012, -C.goal - .3 + j * .6, HW / 6, .02, .6, (i + j) % 2 ? '#2a2033' : '#ffffff', N0);
     for (let i = 0; i < 3; i++) { const x = [0, -2.6, 2.6][i], y = [1.1, .75, .5][i]; R.at('rbox', x, y / 2, -C.goal - 11.4, 2.4, y, 1.6, ['#ffd23f', '#d5dbe8', '#e0a070'][i], { g: .5 }); } }); if (th.lan) for (let p = 6; p < C.L; p += 16) add(p, () => { for (const k of [-1, 1]) R.limb(k * 7, -5, -p, k * 7, 9, -p, .12, '#4b3a33', null, 'cyll'); Mo.lanternLine([-7, 8.9, -p], [7, 8.9, -p], 7, ['#ffb347', '#ff6b52', '#ffd86b'], .9, 1.4); });
     this.gs = []; G.forEach((L, k) => { if (L) this.gs.push({ k, s: R.makeStatic(() => L.forEach(f => f())) }); });
@@ -211,7 +215,7 @@ class Race extends TW.Game {
   scText(s) { const f = this.W.fn[s] || this.A[s].fn; return f ? f.toFixed(1) : Math.floor(this.prog(this.A[s]) * 100) + '%'; }
   hud() {
     const L = this.slots.slice().sort((p, q) => { const a = this.W.fn[p] || this.A[p].fn, b = this.W.fn[q] || this.A[q].fn; return a && b ? a - b : a ? -1 : b ? 1 : this.A[p].z - this.A[q].z; }); this.rk = L.concat([0, 1, 2, 3].filter(s => !L.includes(s)));
-    this.mk.forEach(e => { const s = +e.dataset.s, k = (this.prog(this.A[s]) * 100).toFixed(1); if (e._v !== k) { e._v = k; e.style.left = k + '%'; } const t = Mo.SP[this.who(s).sp].e; if (e._t !== t) { e._t = t; e.innerHTML = t; } const m = this.isMe(s); if (e._m !== m) { e._m = m; e.className = m ? 'me' : ''; } });
+    this.mk.forEach(e => { const s = +e.dataset.s, k = (this.prog(this.A[s]) * 100).toFixed(1); if (e._v !== k) { e._v = k; e.style.left = k + '%'; } const t = Mo.SP[this.who(s).sp].e; if (e._t !== t) { e._t = t; e.innerHTML = t; } const m = this.isMe(s); if (m) this.ribbon.style.setProperty('--finish', k + '%'); if (e._m !== m) { e._m = m; e.className = m ? 'me' : ''; } });
     const W = this.W; this.timerTxt = W.ov ? '' : W.ft ? 'あと' + Math.max(0, Math.ceil(W.ft + 20 - this.t)) : this.t < 0 ? '' : this.t.toFixed(0) + '秒'; if (W.ft && !this.bn) { this.bn = 1; if (!this.W.fn[this.me] && !this.slots.every(s => W.fn[s])) H.banner('あと20秒で しめきり！', 'bad sub', 1800); }
   }
 }

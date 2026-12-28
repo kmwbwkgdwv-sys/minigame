@@ -62,12 +62,24 @@ P.koban = (x, y, z, ry, o = {}) => { const t = R.t; Mo.animal(Object.assign({ x,
 P.pon = (x, y, z, ry, o = {}) => Mo.animal(Object.assign({ x, y, z, ry, sp: 2, S: PON, col: '#2f8f7f', band: '#ffc21a', seed: 5.1 }, o));
 P.oni = (x, y, z, ry, s, o = {}) => Mo.animal(Object.assign({ x, y, z, ry, sp: 9, s, col: '#3a2a6b', band: null, seed: 1.2, eye: 'w', armR: [2.4 + Math.sin(R.t * 5) * .15, .6], tool(k, hx, hy, hz) { if (k > 0) { R.save(); R.move(hx, hy - .06, hz); R.rz(-.35); R.rx(.3); at('frus', 0, 0, 0, .07, .82, .07, '#4a3f55'); at('rcyl', 0, .3, 0, .15, .58, .15, '#5d5068', { p: 11, c2: '#ffd34d', s: 7 }); R.restore(); } } }, o));
 /* 通せんぼ札 */
-P.web = (n, col) => { R.save(); R.move(n.x, n.y + .21, n.z); for (let i = 0; i < 4; i++) { R.save(); R.ry(i * Math.PI / 4); at('box', 0, 0, 0, 2.5, .03, .06, W, N0); R.restore(); } for (const q of [.45, .85, 1.2]) at('torust', 0, .01, 0, q, .35, q, W, N0); at('sphl', .62, .12, -.3, .17, .14, .17, col, GL); for (const k of [-1, 1]) at('sphl', .62 + k * .07, .2, -.18, .03, .04, .02, '#2a2033', N0); R.restore(); };
-P.toll = (n, col, e) => { R.save(); R.move(n.x + .92, n.y, n.z - .62); at('cyll', 0, 0, 0, .06, 1.15, .06, '#8a5a3c'); at('rbox', 0, 1.1, 0, .92, .56, .1, col); at('rbox', 0, 1.1, .02, .8, .44, .1, W); R.save(); R.move(0, 1.1, .08); R.decal(R.label(e, { c: '#2a2033', w: 160, h: 96, fs: 62 }), .8, .46); R.restore(); R.restore(); };
+P.web = (n, col) => { R.save(); R.move(n.x, n.y + .21, n.z); at('disc',0,-.008,0,1.13,1,1.13,'#6330a8',{ns:true,a:.7});
+  at('torul',0,.025,0,1.16,.46,1.16,col,{e:.24});
+  for (let i = 0; i < 4; i++) { R.save(); R.ry(i * Math.PI / 4); at('box', 0, 0, 0, 2.5, .03, .06, W, N0); R.restore(); } for (const q of [.45, .85, 1.2]) at('torust', 0, .01, 0, q, .35, q, W, N0); at('sphl', .62, .12, -.3, .17, .14, .17, col, GL); for (const k of [-1, 1]) at('sphl', .62 + k * .07, .2, -.18, .03, .04, .02, '#2a2033', N0); R.restore(); };
+P.toll = (n, col, e) => { R.save(); R.move(n.x + .92, n.y, n.z - .62); at('cyll', 0, 0, 0, .06, 1.15, .06, '#8a5a3c'); at('rbox', 0, 1.1, 0, .96, .62, .1, col);
+  at('sphs',0,1.44,0,.1,.1,.1,'#ffcc38',GL);
+  at('rbox',0,.54,0,.52,.32,.1,'#dc2741');
+  at('box',0,.54,.06,.37,.087,.03,W,N0); at('rbox', 0, 1.1, .02, .8, .44, .1, W); R.save(); R.move(0, 1.1, .08); R.decal(R.label(e, { c: '#2a2033', w: 160, h: 96, fs: 62 }), .8, .46); R.restore(); R.restore(); };
 /* サイコロ。sp=回っている間は1、n=出た目 */
 P.dice = (x, y, z, n, col, sp, s = 1, seed = 0) => {
-  /* sp=1:ころがる sp=2:こちらを向いたまま 目が 切りかわる(n が 今の目) */ const t = R.t; R.save(); R.move(x, y, z); if (sp === 2) { R.rx(-.42 + Math.sin(t * 5.1 + seed) * .1); R.ry(Math.sin(t * 3.7 + seed * 2) * .42); R.rz(Math.sin(t * 4.3 + seed) * .12); sp = 0; } else if (sp) { R.ry(t * 11 + seed); R.rx(t * 8.3 + seed * 2); } else { R.rx(-.62); R.rz(Math.sin(t * 2 + seed) * .04); } R.scl(s); at('rboxs', 0, 0, 0, .98, .98, .98, W, { g: .9, r: .5, e: .12 });
-  const D = [[0, 0], [Math.PI / 2, 0], [Math.PI, 0], [-Math.PI / 2, 0], [0, -Math.PI / 2], [0, Math.PI / 2]], f = sp ? Math.floor(t * 17 + seed * 7) : 0; for (let i = 0; i < 6; i++) { if (!sp && (i === 2 || i === 5)) continue; const v = sp ? (f * 7 + i * 3) % 10 + 1 : i ? (n * 3 + i * 4) % 10 + 1 : n; R.save(); R.ry(D[i][0]); R.rx(D[i][1]); R.move(0, 0, .5); R.decal(R.label(String(v), { c: col, o: '', w: 128, h: 128, fs: v > 9 ? 88 : 104 }), .84, .84); R.restore(); } R.restore();
+  /* sp=1:ころがる sp=2:こちらを向いたまま 目が 切りかわる(n が 今の目) */ const t = R.t; R.save(); R.move(x, y, z); if (sp === 2) { R.rx(-.42 + Math.sin(t * 5.1 + seed) * .1); R.ry(Math.sin(t * 3.7 + seed * 2) * .42); R.rz(Math.sin(t * 4.3 + seed) * .12); sp = 0; } else if (sp) { R.ry(t * 11 + seed); R.rx(t * 8.3 + seed * 2); } else { R.rx(-.62); R.rz(Math.sin(t * 2 + seed) * .04); } R.scl(s);
+  const gold=col==='#b87a00', curse=col==='#7b3fc0', fast=col==='#e06a00';
+  const base=gold?'#ffcc35':curse?'#5c2ba1':fast?'#ffead2':W;
+  const print=gold?'#68240a':curse?'#fff8ae':fast?'#a6380c':col;
+  at('rboxs', 0, 0, 0, .98, .98, .98, base, { g:gold?1:.78, r:.5, e:gold?.32:.12 });
+  for(const i of [-1,1]) for(const j of [-1,1]) for(const h of [-1,1])
+    at('sphs',.392*i,.392*j,.392*h,.073,.073,.073,gold?'#fff2b8':curse?'#d6adff':col,{e:.3,g:.7,ns:true});
+  if(gold) R.glowL(.36,.42,.39,.45,'#fffac7',.55+.25*Math.sin(t*7+seed));
+  const D = [[0, 0], [Math.PI / 2, 0], [Math.PI, 0], [-Math.PI / 2, 0], [0, -Math.PI / 2], [0, Math.PI / 2]], f = sp ? Math.floor(t * 17 + seed * 7) : 0; for (let i = 0; i < 6; i++) { if (!sp && (i === 2 || i === 5)) continue; const v = sp ? (f * 7 + i * 3) % 10 + 1 : i ? (n * 3 + i * 4) % 10 + 1 : n; R.save(); R.ry(D[i][0]); R.rx(D[i][1]); R.move(0, 0, .5); R.decal(R.label(String(v), { c: print, o: '', w: 128, h: 128, fs: v > 9 ? 88 : 104 }), .84, .84); R.restore(); } R.restore();
 };
 
 /* ================= マップごとの絵 =================
