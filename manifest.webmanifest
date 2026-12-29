@@ -1,0 +1,17 @@
+{
+  "name": "てんやわんやパーティー",
+  "short_name": "てんやわんや",
+  "description": "最大4人で遊ぶ、動物たちの縁日パーティーゲーム",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#2b2250",
+  "theme_color": "#2b2250",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

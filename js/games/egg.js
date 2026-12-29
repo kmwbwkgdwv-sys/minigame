@@ -1,0 +1,87 @@
+/* たまごどろぼう — 巣から巣へ、たまごを盗んで運ぶ */
+(function () {
+'use strict';
+const TW = window.TW, { U, R, Mo, FX, HUD: H, Audio: A, Kit: K } = TW;
+const BX = 10.6, BZ = 6.2, CAP = 4, MAXE = 26;
+/* 真ん中(たまごの山)と四すみ(巣)、上の鶏小屋の前はあけておく */
+const MAPS = [
+  { n: 'ニワトリ牧場', ob: [{ x: -3.6, z: -1.8, r: .7 }, { x: 3.6, z: 1.9, r: .7 }, { x: -3.2, z: 3.2, r: .5 }, { x: 3.2, z: -3.1, r: .5 }] },
+  { n: '小川と橋', th: 'sakura', fl: [{ t: 'slow', x: -4.4, z: -4.35, w: .95, d: 2.4, k: .42 }, { t: 'slow', x: -4.4, z: 1.15, w: .95, d: 1.35, k: .42 }, { t: 'slow', x: -4.4, z: 5.55, w: .95, d: 1.2, k: .42 }, { t: 'slow', x: 4.4, z: -5.55, w: .95, d: 1.2, k: .42 }, { t: 'slow', x: 4.4, z: -1.15, w: .95, d: 1.35, k: .42 }, { t: 'slow', x: 4.4, z: 4.35, w: .95, d: 2.4, k: .42 }], br: [[-4.4, -1.1], [-4.4, 3.45], [4.4, -3.45], [4.4, 1.1]], ob: [{ k: 'tree', x: -2, z: 3.9, r: .5, c: '#f8b2cb' }, { k: 'tree', x: 2.4, z: 3.9, r: .5, c: '#ffc9dc' }] },
+  { n: '生けがき迷路', th: 'meadow', ob: [{ k: 'hedge', x: -4.6, z: -1.3, w: .45, d: 1.5 }, { k: 'hedge', x: 4.6, z: 1.3, w: .45, d: 1.5 }, { k: 'hedge', x: -4, z: 2.7, w: 1.4, d: .45 }, { k: 'hedge', x: 4, z: -2.7, w: 1.4, d: .45 }, { k: 'hedge', x: 0, z: 3.7, w: .45, d: 1.1 }, { k: 'hay', x: -2.9, z: -4.3, r: .65 }, { k: 'hay', x: 2.9, z: 5, r: .65 }] },
+  { n: '雪の農場', th: 'snow', slip: 1, ob: [{ k: 'snowman', x: -3.8, z: -1.6, r: .75 }, { k: 'snowman', x: 3.8, z: 1.8, r: .75 }, { k: 'snowpine', x: -3.6, z: 3.5, r: .55 }, { k: 'snowpine', x: 3.6, z: -3.4, r: .55 }] },
+  { n: '回るお菓子の国', th: 'candy', fl: [{ t: 'rot', x: 0, z: .5, r: 3.3, w: 1.05, c1: '#fff0c4', c2: '#ffb0d0' }], ob: [{ k: 'cake', x: -5, z: 0, r: .7 }, { k: 'cake', x: 5, z: 0, r: .7 }, { k: 'cane', x: -3.6, z: 5, r: .4 }, { k: 'cane', x: 3.6, z: 5, r: .4 }] },
+  { n: '波うちぎわ', th: 'beach', fl: [{ t: 'belt', x: -4.9, z: 0, w: .8, d: 6, vx: 0, vz: 2.5 }, { t: 'belt', x: 4.9, z: 0, w: .8, d: 6, vx: 0, vz: -2.5 }], ob: [{ k: 'palm', x: -2.7, z: 3.6, r: .4 }, { k: 'palm', x: 2.7, z: 3.6, r: .4 }, { k: 'parasol', x: 0, z: 4.8, r: .15 }] }
+];
+class Egg extends TW.Game {
+  init() {
+    const M = this.map; this.env = M.th ? K.env(M.th) : { sun: [.45, .8, .4], sunC: '#fff3d6', sunK: 1.02, sky: '#a6cdf7', skyK: .55, gnd: '#9cc060', gndK: .4, fog: [42, 95], fogC: '#cfeaf8', top: '#4f9fe8', mid: '#d8f0fb', bot: '#93c77c', clouds: .8, sh: [0, 0, 0, 13] };
+    this.pitch = 53; this.mt = .15; this.bnd = { x: BX, z: BZ }; this.camPts = [[-BX - .2, 0, BZ + .3], [BX + .2, 0, BZ + .3], [-BX - .2, 1, -BZ], [BX + .2, 1, -BZ]];
+    this.nest = this.team ? [{ x: -8.3, z: 0, r: 2 }, { x: 8.3, z: 0, r: 2 }] : [{ x: -8.5, z: -3.7, r: 1.45 }, { x: 8.5, z: 3.7, r: 1.45 }, { x: -8.5, z: 3.7, r: 1.45 }, { x: 8.5, z: -3.7, r: 1.45 }];
+    this.obs = [{ x: 0, z: -5.6, w: 1.5, d: .7 }].concat(K.solid(M.ob));
+    const e = []; this.nest.forEach((n, k) => { if (!this.team && !this.cfg.pl[k]) return; for (let i = 0; i < (this.team ? 6 : 4); i++) e.push([k, 0, 0, 0]); }); for (let i = 0; i < 6; i++) { const a = i / 6 * U.TAU; e.push([-1, U.q(Math.cos(a) * 1.7), U.q(Math.sin(a) * 1.3), 0]); } e.push([-1, 0, 0, 1]);
+    Object.assign(this.W, { e, hn: [0, -4.2, 0, 0], ns: 5, dl: [0, 0, 0, 0] }); this.v = []; this.eT = []; this.tm = [{}, {}, {}, {}]; this.hv = { x: 0, z: -4.2, d: 0 }; this.hc = 3;
+    for (const s of this.slots) { const n = this.nest[this.nk(s)], a = this.A[s], k = this.team ? (this.ix[s] ? 1 : -1) : 0; Object.assign(a, { x: n.x * .8, z: n.z * .8 + k, dir: Math.atan2(-n.x, -n.z), dc: 0, dt: 0 }); a.vdir = a.dir; }
+    this.st = R.makeStatic(() => {
+      if (M.th) { K.ground({ th: M.th, bx: BX, bz: BZ, obs: M.ob }); K.floorStatic(M.fl); for (const b of M.br || []) { for (let i = 0; i < 6; i++) R.at('rbox', b[0] - 1.05 + i * .42, .08 + Math.sin((i + .5) / 6 * Math.PI) * .1, b[1], .4, .12, 1.7, '#d58a4c', { p: 5, c2: '#b8703a', s: 2 }); for (const k of [-1, 1]) R.limb(b[0] - 1.2, .5, b[1] + k * .86, b[0] + 1.2, .5, b[1] + k * .86, .07, '#e5352d', null, 'cyll'); } }
+      else { R.noShadow(1); R.at('plane', 0, 0, 0, 120, 1, 120, '#9ad85e', { p: 3, c2: '#7fc64b', s: .9 }); R.at('disc', 0, .01, -.2, 4.4, 1, 3.2, '#dcc48c', { p: 8, c2: '#cfb377' }); R.noShadow(0); }
+      this.nest.forEach((n, k) => { if (!this.team && !this.cfg.pl[k]) return; const c = this.team ? TW.TEAMC[k][0] : TW.FFA[k]; R.at('disc', n.x, .015, n.z, n.r * 1.18, 1, n.r * 1.18, c, { e: .15 }); R.at('disc', n.x, .03, n.z, n.r, 1, n.r, '#d9b25e', { p: 8, c2: '#c69a45', s: 2 }); for (let i = 0; i < 26; i++) { const a = i / 26 * U.TAU, q = .1 * Math.sin(i * 5); R.save(); R.move(n.x + Math.cos(a) * n.r, .1 + (i % 3) * .06, n.z + Math.sin(a) * n.r); R.ry(-a + Math.PI / 2 + q); R.rz(.15 * Math.sin(i * 3)); R.at('cap', 0, 0, 0, .001, .001, .001, '#fff'); R.at('rbox', 0, 0, 0, n.r * .42, .15, .15, i % 2 ? '#e3bd62' : '#c9984a'); R.restore(); } const fx = n.x + Math.sign(n.x) * n.r * .95, fz = n.z - n.r * .8; R.limb(fx, 0, fz, fx, 2.3, fz, .06, '#fffaf0', null, 'cyll'); R.at('rbox', fx - Math.sign(n.x) * .45, 1.95, fz, .9, .6, .06, c, { e: .2 }); });
+      R.save(); R.move(0, 0, -5.7); R.at('rbox', 0, .9, 0, 3, 1.8, 1.4, '#d8493c', { p: 5, c2: '#c33d33', s: 3 }); R.at('rbox', 0, .55, .7, .9, 1.1, .1, '#3a2a30'); for (const k of [-1, 1]) { R.save(); R.move(k * .82, 2.1, 0); R.rz(-k * .62); R.at('rbox', 0, 0, 0, 2.1, .16, 1.8, '#fff5e4'); R.restore(); R.at('rbox', k * 1.0, 1.05, .72, .5, .5, .06, '#fff5e4'); } R.restore();
+      if (M.th) return;
+      for (const o of this.obs.slice(1)) if (o.r > .6) { R.save(); R.move(o.x, 0, o.z); R.rx(0); R.at('rcyl', 0, 0, 0, o.r, 1.0, o.r, '#e8c25f', { p: 18, c2: '#d9ad48', s: 9 }); R.restore(); } else { R.at('cyll', o.x, 0, o.z, .42, .5, .42, '#9a6a42'); R.at('disc', o.x, .51, o.z, .4, 1, .4, '#e9c79a'); R.at('torust', o.x, .5, o.z, .24, .1, .24, '#b98a5c'); }
+      const X = BX + .6, Z = BZ + .6; for (let i = 0; i <= 15; i++) { const x = -X + i * X * 2 / 15; for (const z of [-Z, Z]) { if (z < 0 && Math.abs(x) < 1.8) continue; R.at('rbox', x, .4, z, .16, .9, .12, '#fffaf0'); } } for (let i = 1; i < 10; i++) { const z = -Z + i * Z * 2 / 10; for (const x of [-X, X]) R.at('rbox', x, .4, z, .12, .9, .16, '#fffaf0'); } for (const y of [.3, .6]) { for (const x of [-X, X]) R.limb(x, y, -Z, x, y, Z, .05, '#fffaf0', null, 'cyll'); R.limb(-X, y, Z, X, y, Z, .05, '#fffaf0', null, 'cyll'); R.limb(-X, y, -Z, -1.7, y, -Z, .05, '#fffaf0', null, 'cyll'); R.limb(1.7, y, -Z, X, y, -Z, .05, '#fffaf0', null, 'cyll'); }
+      const rr = U.rng(9); for (let i = 0; i < 46; i++) { const a = rr() * 6.28, x = Math.cos(a) * rr.range(3.6, 10), z = Math.sin(a) * rr.range(3.4, 6); if (this.nest.some(n => Math.hypot(n.x - x, n.z - z) < n.r + .4)) continue; Mo.flower(x, 0, z, ['#ffffff', '#ffd23f', '#ff9ac0'][i % 3], 1); }
+      [[-13.5, -6, 1.7], [-14.6, 0, 1.6], [-13.8, 6.4, 1.5], [13.4, -6.4, 1.7], [14.7, .4, 1.6], [13.6, 6.2, 1.6], [-5.5, -9.4, 1.8], [5.8, -9.8, 1.9]].forEach(([x, z, k], i) => Mo.tree(x, z, k, i % 2 ? '#66bf5a' : '#4fae62', 0, i)); for (const k of [-9.5, 9.5]) { R.limb(k, 0, -9.2, k, 3.4, -9.2, .12, '#fffaf0', null, 'cyll'); }
+    });
+  }
+  nk(s) { return this.team ? this.cfg.tm[s] : s; }
+  cnt(s) { let n = 0; for (const e of this.W.e) if (e[0] === 10 + s) n++; return n; }
+  val(k) { let n = 0; for (const e of this.W.e) if (e[0] === k) n += e[3] ? 3 : 1; return n; }
+  step(a, inp, h, live) {
+    a.dc -= h; a.dt -= h; const n = this.cnt(a.s), m = this.walk(a, inp, h, 5.2 * (1 - n * .105) * K.slow(this.map.fl, a), this.map.slip ? 3.2 : 14); K.floor(this.map.fl, a, h); if (inp.ap && a.dc <= 0 && a.stun <= 0 && live) { const u = m > .2 ? Math.atan2(inp.x, -inp.y) : a.dir; a.dir = u; this.knock(a, Math.sin(u), Math.cos(u), 8.6 - n * .8); a.dc = 1.5; a.dt = .3; a.hit = 0; this.emit(a.s, 'da'); }
+    this.apart(a, .5); this.collide(a, .5);
+    if (a.dt > 0 && !a.hit) for (const s of this.foes(a.s)) { const o = this.A[s], dx = o.x - a.x, dz = o.z - a.z, d = Math.hypot(dx, dz); if (d < 1.35 && dx * Math.sin(a.dir) + dz * Math.cos(a.dir) > 0) { a.hit = 1; this.emit(a.s, 'tk', s, U.q(dx / d), U.q(dz / d)); a.kx *= .2; a.kz *= .2; break; } }
+  }
+  on_da(s) { A.play('dash'); const a = this.A[s]; a.dt = .3; for (let i = 0; i < 4; i++) FX.dust(a.x, 0, a.z, '#e9dcb0'); }
+  on_tk(s, [v, dx, dz]) { const o = this.A[v]; FX.hit(o.x, .8, o.z); A.play('bonk'); R.shake(.1); if (o.mine) { o.stun = 1; this.knock(o, dx, dz, 6.5); } if (this.isMe(v)) { H.vib(80); } if (this.host) this.spill(v); }
+  spill(s) { const o = this.A[s]; let n = 0; this.W.e.forEach((e, i) => { if (e[0] !== 10 + s) return; const a = Math.random() * U.TAU, r = U.rr(1, 2.1); e[0] = -1; e[1] = U.q(U.clamp(o.x + Math.cos(a) * r, -BX + .5, BX - .5)); e[2] = U.q(U.clamp(o.z + Math.sin(a) * r, -BZ + .5, BZ - .5)); this.eT[i] = this.simT; n++; }); if (n) this.hemit('sp', s, n); }
+  hon_sp([s, n]) { const o = this.A[s]; FX.pop(o.x, 1.9, o.z, n + 'こ おとした！', '#ff8d7e', .85); A.play('drop'); }
+  hon_pk([s]) { const o = this.A[s]; FX.hit(o.x, .8, o.z, '#ffffff'); A.play('hen'); if (o.mine) { o.stun = 1; this.knock(o, o.x - this.hv.x, o.z - this.hv.z, 6); } H.log(this.nm(s) + ' がニワトリにつつかれた！', this.col(s)); }
+  hon_in([s, g]) { const o = this.A[s]; if (this.isMe(s) || g) { FX.pop(o.x, 1.9, o.z, g ? '+3' : '+1', '#ffc21a', g ? 1.3 : 1); A.play(g ? 'big' : 'coin'); } }
+  hon_up([s]) { if (this.isMe(s)) A.play('pop'); }
+  hon_eg([g]) { FX.smoke(0, .8, -4.7, 4, '#fff5e4', .5); if (g) { H.banner('金のたまごが出た！', 'good sub', 1300); A.play('big'); } }
+  hostStep(h) {
+    const W = this.W, T = this.simT, E = W.e; if (T > W.ns) { W.ns = U.q(T + 4.6); let i = E.length < MAXE ? E.length : -1; if (i >= 0) { const g = (E.length % 5 === 0) ? 1 : 0; E.push([-1, U.q(U.rr(-1.6, 1.6)), U.q(U.rr(-3.6, -2.2)), g]); this.eT[i] = T; this.hemit('eg', g); } }
+    for (const s of this.slots) {
+      const a = this.A[s], q = this.tm[s], k = this.nk(s), n = this.cnt(s); if (a.stun > 0) { q.st = 0; continue; } const my = this.nest[k];
+      if (n && Math.hypot(a.x - my.x, a.z - my.z) < my.r + .25) { q.d = (q.d || 0) - h; if (q.d <= 0) { q.d = .11; const e = E.find(x => x[0] === 10 + s); e[0] = k; W.dl[s] += e[3] ? 3 : 1; this.hemit('in', s, e[3]); } continue; }
+      if (n >= CAP) continue; let got = false; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e[0] !== -1 || T - (this.eT[i] || -9) < .5) continue; if (Math.hypot(e[1] - a.x, e[2] - a.z) < .85) { e[0] = 10 + s; got = true; this.hemit('up', s); break; } } if (got) continue;
+      let on = -1; this.nest.forEach((x, i) => { if (i !== k && (this.team || this.cfg.pl[i]) && Math.hypot(a.x - x.x, a.z - x.z) < x.r + .2) on = i; }); if (on >= 0) { q.st = (q.st || 0) + h; if (q.st > .42) { q.st = 0; let bi = -1; for (let i = 0; i < E.length; i++) if (E[i][0] === on && (bi < 0 || E[i][3])) bi = i; if (bi >= 0) { E[bi][0] = 10 + s; this.hemit('up', s); } } } else q.st = 0;
+    }
+    /* いちばん多く持っている人を追いかけるニワトリ */
+    const n = W.hn; this.hc -= h; let tg = null, bv = 1; for (const s of this.slots) { const c = this.cnt(s), a = this.A[s]; if (c > bv && a.stun <= 0 && Math.hypot(a.x - this.nest[this.nk(s)].x, a.z - this.nest[this.nk(s)].z) > this.nest[this.nk(s)].r) { bv = c; tg = a; } } let tx, tz, sp = 1.5; if (tg && this.hc <= 0) { tx = tg.x; tz = tg.z; sp = 3.7 + T * .008; n[3] = 1; } else { if (!this.hw || Math.hypot(this.hw[0] - n[0], this.hw[1] - n[1]) < .5) this.hw = [U.rr(-4.5, 4.5), U.rr(-3.2, 3.6)]; [tx, tz] = this.hw; n[3] = 0; }
+    const f = { x: n[0], z: n[1] }, g = this.go(f, tx, tz, .2, .6); n[0] = U.q(n[0] + g.x * sp * h + 0) ; n[0] = f.x + g.x * sp * h; n[1] = f.z - g.y * sp * h; const o = { x: n[0], z: n[1], kx: 0, kz: 0 }; this.collide(o, .55); n[0] = U.q3(o.x); n[1] = U.q3(o.z); if (g.x || g.y) n[2] = U.q(U.angDamp(n[2], Math.atan2(g.x, -g.y), 8, h)); if (tg && this.hc <= 0 && Math.hypot(tg.x - n[0], tg.z - n[1]) < 1.05) { this.hc = 3; this.hemit('pk', tg.s); this.spill(tg.s); }
+    for (const s of this.slots) W.sc[s] = this.team ? W.dl[s] : this.val(s);
+  }
+  teamSc() { return [this.val(0), this.val(1)]; }
+  timeUp() { this.finish(this.W.sc, '', this.team ? this.teamSc() : undefined); }
+  bot(a, b, h) {
+    if (a.stun > 0) return {}; const n = this.cnt(a.s), my = this.nest[this.nk(a.s)], lv = this.lv, left = this.dur - this.simT; b.t = (b.t || 0) - h; if (b.want === undefined) b.want = 1 + Math.floor(Math.random() * (2 + lv)); let g;
+    const hd = Math.hypot(this.hv.x - a.x, this.hv.z - a.z); if (n && (n >= Math.min(CAP, b.want) || left < 7 || (hd < 3 && n > 1))) { g = this.go(a, my.x, my.z, .2); if (Math.hypot(a.x - my.x, a.z - my.z) < my.r) b.want = undefined; }
+    else { if (b.t < 0 || !b.g) { b.t = U.rr(.25, .6); let bc = 1e9; b.g = null; this.W.e.forEach(e => { let x, z, c; if (e[0] === -1) { x = e[1]; z = e[2]; c = 0; } else if (e[0] >= 0 && e[0] < 10 && e[0] !== this.nk(a.s)) { const q = this.nest[e[0]]; x = q.x * .93; z = q.z * .93; c = 2.2 - Math.min(5, this.val(e[0])) * .4; } else return; c += Math.hypot(x - a.x, z - a.z) - (e[3] ? 4 : 0) + U.rr(0, 2.5 - lv); if (c < bc) { bc = c; b.g = [x, z]; } }); } if (!b.g) b.g = [0, 0]; g = this.go(a, b.g[0], b.g[1], .15); }
+    const f = this.near(a, this.foes(a.s), o => this.cnt(o.s) > 0 && o.stun <= 0); if (f && f.d < 2.1 && a.dc <= 0 && Math.random() < .03 + lv * .035) { a.dir = Math.atan2(f.o.x - a.x, f.o.z - a.z); return { x: (f.o.x - a.x) / f.d, y: -(f.o.z - a.z) / f.d, ap: true }; } if (lv === 0) { g.x *= .84; g.y *= .84; } return g;
+  }
+  packX(a) { return [a.stun > 0 ? 1 : 0]; } unpackX(a, r, i) { a.stun = r[i] ? .15 : 0; }
+  slot(k, j) { const n = this.nest[k]; if (!j) return [n.x, .06, n.z]; const r = j < 7 ? .4 : .78, c = j < 7 ? 6 : 12, a = (j - (j < 7 ? 1 : 7)) / c * U.TAU + (j < 7 ? 0 : .2); return [n.x + Math.cos(a) * n.r * r, .06 + (j > 18 ? .25 : 0), n.z + Math.sin(a) * n.r * r]; }
+  draw(dt) {
+    R.drawStatic(this.st); const W = this.W, t = R.t, cn = {}; K.floorDraw(this.map.fl, t, dt); if (this.map.th) K.fall(this.map.th, dt); else for (const k of [-1, 1]) Mo.pinwheel(k * 9.5, 3.4, -9.1, 1.5, t * k * 1.4, ['#ff5148', '#ffc21a', '#2f8bff', '#35c46a']);
+    W.e.forEach((e, i) => { let p, sway = 0; const c = cn[e[0]] = (cn[e[0]] || 0) + 1; if (e[0] === -1) p = [e[1], 0, e[2]]; else if (e[0] < 10) p = this.slot(e[0], c - 1); else { const a = this.A[e[0] - 10]; sway = Math.sin(t * 7 + c) * .04 * c * a.mv; p = [a.x + Math.cos(a.vdir) * sway, 1.5 + (c - 1) * .56, a.z - Math.sin(a.vdir) * sway]; } const v = this.v[i] = this.v[i] || { x: p[0], y: p[1], z: p[2], s: 0, st: e[0] }; if (v.st !== e[0]) { if (e[0] === -1) v.u = .5; v.st = e[0]; } const k = e[0] >= 10 ? 26 : 11; v.x = U.damp(v.x, p[0], k, dt); v.z = U.damp(v.z, p[2], k, dt); v.y = U.damp(v.y, p[1], k, dt); v.u = Math.max(0, (v.u || 0) - dt); v.s = U.damp(v.s, 1, 9, dt); const y = v.y + Math.sin(v.u / .5 * Math.PI) * 1.1; Mo.eggM(v.x, y, v.z, 1.95 * v.s, e[3], sway * 3 + v.u * 8, ['#ffd9a6', '#c9e8ff', '#ffd0dc'][i % 3]); if (e[3] && Math.random() < .08) FX.add({ x: v.x + U.rr(-.3, .3), y: y + U.rr(.1, .7), z: v.z, life: .4, s0: .16, s1: 0, col: '#fff3a0', k: 3, add: 1 }); });
+    const n = W.hn, q = this.hv; if (!this.host) { q.x = U.damp(q.x, n[0], 12, dt); q.z = U.damp(q.z, n[1], 12, dt); } else { q.x = n[0]; q.z = n[1]; } q.d = U.angDamp(q.d, n[2], 10, dt); const mad = n[3], fl = mad ? Math.sin(t * 26) * .6 : 0; R.save(); R.move(q.x, Math.abs(Math.sin(t * (mad ? 13 : 7))) * (mad ? .16 : .06), q.z); R.ry(q.d); R.scl(1.15); R.at('sph', 0, .62, -.08, .46, .42, .56, '#ffffff'); R.at('sph', 0, 1.05, .3, .25, .3, .25, '#ffffff'); for (const k of [-.1, .03, .16]) R.at('sphl', 0, 1.36 - Math.abs(k - .03) * .4, .26 + k, .06, .13, .08, '#e5352d'); R.save(); R.move(0, 1.05, .52); R.rx(1.57); R.at('rcone', 0, 0, 0, .09, .22, .07, '#ffa726'); R.restore(); R.at('sphl', 0, .9, .52, .06, .1, .05, '#e5352d'); for (const k of [-1, 1]) { R.at('sphl', k * .14, 1.12, .48, .045, .06, .03, '#2a2033'); if (mad) { R.save(); R.move(k * .14, 1.22, .5); R.rz(k * .5); R.at('rbox', 0, 0, 0, .16, .04, .04, '#2a2033'); R.restore(); } R.save(); R.move(k * .42, .72, -.05); R.rz(k * (.2 + fl)); R.at('sphl', 0, -.05, 0, .12, .26, .34, '#f1ece2'); R.restore(); R.at('cyll', k * .16, 0, 0, .04, .3, .04, '#ffa726'); } R.save(); R.move(0, .85, -.6); R.rx(-.7); R.at('rcone', 0, 0, 0, .2, .5, .1, '#ffffff'); R.restore(); R.restore(); if (mad) R.sprite(q.x, 2.3 + Math.sin(t * 9) * .1, q.z, .32, '#ff5148', 1, 3, t * 6);
+    for (const s of this.slots) { const a = this.A[s], c = this.cnt(s); this.ringOf(a); this.animal(a, { hold: c ? 1 : 0, push: a.dt > 0 ? 1 : 0 }); this.tag(a, 1.95 + c * .56); if (a.dt > 0) FX.dust(a.x, 0, a.z, '#e9dcb0'); }
+  }
+  scSub(s) { const c = this.cnt(s); return c ? 'はこび中 ' + c : ''; }
+  hud() { const c = this.cnt(this.me); H.mission(this.W.ov || !this.isMe(this.me) || !c ? '' : c >= CAP ? '持てるのは4個まで。巣に帰ろう！' : c > 1 ? 'ニワトリに気をつけて！' : '', c >= CAP ? 'warn' : ''); }
+}
+TW.def({ id: 'egg', n: 'たまごどろぼう', sub: '盗んで運んで、巣をいっぱいに', cols: ['#ffc21a', '#ffffff'], orient: 'land', dur: 85, bgm: 'action', mapd: MAPS, cls: Egg, score: (v, t) => t ? 'はこんだ ' + v : v + 'こ', tscore: v => v,
+  rule: t => [(t ? 'チームの巣' : '自分の巣') + 'にたまごを集める。落ちているのを拾っても、<b>相手の巣から盗んでも</b> いい', '頭に4個まで積める。多いほど足がおそくなり、体当たりされると <b>全部落とす</b>', '欲ばって持っている人をニワトリが追いかけてくる。金のたまごは3個ぶん'],
+  ctl: (t, m) => [[m ? 'スティック' : 'WASD', '走る(ふれると拾う)'], [m ? 'A' : 'スペース', '体当たり', 'A']], pad: () => ['stick', '体当たり', null] });
+})();
