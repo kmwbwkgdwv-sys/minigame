@@ -4,12 +4,12 @@
 const TW = window.TW, U = TW.U, G = TW.Tcg, SV = G.SV, App = TW.App, A = TW.Audio, esc = U.esc, $ = id => document.getElementById(id);
 /* 絵は 20枚で 1つの 画像(5列×4段) */
 const sheet = i => i >= 900 ? 'tk' : 'c' + String(Math.floor(i / 20)).padStart(2, '0'), at20 = i => (i >= 900 ? i - 900 : i) % 20;
-G.artS = i => { const k = at20(i); return 'background-image:url(img/tcg/' + sheet(i) + '.webp);background-position:' + (k % 5) * 25 + '% ' + (Math.floor(k / 5) * 33.3333).toFixed(3) + '%'; };
+G.artS = i => { const k = at20(i); return 'background-image:url(img/tcg/' + sheet(i) + '.webp?v=324);background-position:' + (k % 5) * 25 + '% ' + (Math.floor(k / 5) * 33.3333).toFixed(3) + '%'; };
 /* 先に 読みこんでおく(対戦や パックで 絵が おくれて 出ないように) */
-const got = {}; G.preload = l => Promise.all([...new Set(l.map(sheet))].map(s => got[s] || (got[s] = new Promise(r => { const m = new Image(); m.onload = m.onerror = () => { if (m.decode) m.decode().then(r, r); else r(); }; m.src = 'img/tcg/' + s + '.webp'; }))));
+const got = {}; G.preload = l => Promise.all([...new Set(l.map(sheet))].map(s => got[s] || (got[s] = new Promise(r => { const m = new Image(); m.onload = m.onerror = () => { if (m.decode) m.decode().then(r, r); else r(); }; m.src = 'img/tcg/' + s + '.webp?v=324'; }))));
 G.preAll = l => { const o = []; for (const i of l) { o.push(i); G.rel(i).forEach(q => o.push(q)); } return G.preload(o); };
 /* 通信だけ 先に すませておく(2対2の ほかの人の カード。ぜんぶ ひろげると 重いので、ひろげるのは 出た時) */
-const wm = {}; G.warm = l => { const o = []; for (const i of l) { o.push(i); G.rel(i).forEach(q => o.push(q)); } for (const s of new Set(o.map(sheet))) if (!got[s] && !wm[s]) { const m = wm[s] = new Image(); m.src = 'img/tcg/' + s + '.webp'; } };
+const wm = {}; G.warm = l => { const o = []; for (const i of l) { o.push(i); G.rel(i).forEach(q => o.push(q)); } for (const s of new Set(o.map(sheet))) if (!got[s] && !wm[s]) { const m = wm[s] = new Image(); m.src = 'img/tcg/' + s + '.webp?v=324'; } };
 /* とくちょうの しるし */
 const IC = {
   G: ['#2f86e8', '<path d="M12 2.500l7.500 2.700v6c0 4.800-3.200 8.400-7.500 10.300-4.300-1.900-7.500-5.500-7.500-10.300v-6z" fill="#fff"/><path d="M12 6v11.500" stroke="#2f86e8" stroke-width="2"/><path d="M7.500 10.500h9" stroke="#2f86e8" stroke-width="2"/>'],
@@ -26,13 +26,29 @@ const marks = G.marks = (c, kw) => { let s = [...(kw === undefined ? c.kw : kw)]
 const NMS = n => { const l = n.replace(/ /g, '').length; return l <= 4 ? 1.34 : l <= 5 ? 1.26 : l <= 6 ? 1.13 : l <= 7 ? .98 : l <= 8 ? .87 : l <= 9 ? .78 : l <= 10 ? .7 : .64; };
 G.nm = i => G.C[i].n.replace(/ /g, '');
 const vars = c => '--cc:' + G.CL[c.c].c + ';--cd:' + G.CL[c.c].d;
+/* 金属彫りの外枠。アートの上と下にだけ装飾を配置し、縮小時にも宝石の数で判別できる。 */
+const frames = [0,1,2,3].map(r => {
+  const ornament = [
+    'M13 139V65L53 14H108L88 21H60L21 70Z M13 285V327L48 377H75L47 385L19 357Z',
+    'M12 154L10 56Q28 45 34 15L119 12L75 23L50 20Q41 48 21 61Z M12 258L26 339L85 377L41 379L13 352Z',
+    'M11 178L8 82L27 34L17 13L66 19L121 9L78 29L48 25Q43 61 17 65L30 72Z M12 221Q16 305 42 330L103 383L51 376L14 349Z',
+    'M12 196L5 82L27 45L11 52L22 15L64 9L45 22L131 9L69 32L47 30Q49 54 18 70L34 63L16 107Z M13 221L31 306L37 290L55 346L122 384L45 378L13 352Z'
+  ][r];
+  let side = '<path d="'+ornament+'" fill="var(--metal)" stroke="var(--ink)" stroke-width="2"/><path d="M13 204L19 238M18 118L11 66L36 23L86 14M18 295L32 349L93 382" fill="none" stroke="var(--sun)" stroke-width="2"/>';
+  if (r>0) side+='<path d="M9 126L21 164L11 197L5 160ZM15 337L64 373L103 380L68 383L37 370Z" fill="var(--ink)" stroke="var(--sun)" stroke-width="2"/>';
+  if (r>1) side+='<path d="M13 243L25 207L20 270ZM17 112L42 70L30 106ZM36 326L32 295L67 349Z" fill="var(--metal)" stroke="var(--sun)" stroke-width="2"/>';
+  if (r===3) side+='<path d="M11 139L17 161L11 182L6 161Z M32 321L52 347L39 340Z" fill="#96ffff"/>';
+  const gems = Array.from({length:r+1},(_,k)=>'<g transform="translate('+(150+(k-r/2)*26)+' 371)"><path d="M0 -17L14 0L0 17L-14 0Z" fill="var(--ink)" stroke="var(--sun)" stroke-width="2"/><path d="M0 -12L9 0L0 12L-9 0Z" fill="'+(r===3?['#8ffaff','#a2f6ce','#f5adff','#ffde82'][k]:'var(--metal)')+'"/><path d="M0 -12V0H-9Z" fill="white"/></g>').join('');
+  return '<svg class="j-frame" viewBox="0 0 300 400" aria-hidden="true"><rect x="10" y="10" width="280" height="380" rx="19" fill="none" stroke="var(--ink)" stroke-width="6"/><rect x="14" y="14" width="272" height="372" rx="16" stroke="var(--sun)" stroke-width="2" fill="none"/>'+side+'<g transform="translate(300) scale(-1 1)">'+side+'</g><path d="M65 360Q150 392 235 360Q150 367 65 360Z" fill="var(--sun)"/>'+gems+'</svg>';
+});
+const compass = '<svg viewBox="0 0 300 400" class="j-back" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M150 12L286 200L150 388L14 200Z M150 34L273 200L150 366L27 200Z"/><g transform="translate(150 200)"><circle r="105"/><circle r="87" stroke-width="6" stroke-dasharray="2 6"/><circle r="77"/>'+Array.from({length:8},(_,i)=>'<g transform="rotate('+i*45+')"><path d="M0 -80L18 -26L0 0L-18 -26Z" fill="#17355c"/><path d="M0 -80V0L-18 -26Z" fill="currentColor"/><path d="M0 -120L7 -98L0 -91L-7 -98Z" fill="currentColor"/></g>').join('')+'<circle r="24" fill="#242143"/><path d="M0 -19L14 0L0 19L-14 0Z" fill="#65f4f5"/></g></svg>';
 /* カード 1枚。o: {co,a,h:いまの数 cls,at:つけたす属性 n:枚数 nw:はじめて tag} */
 G.card$ = (i, o = {}) => {
   const c = G.C[i], T = o.tag || 'div', co = o.co === undefined ? c.co : o.co, a = o.a === undefined ? c.a : o.a, h = o.h === undefined ? c.h : o.h, cl = (v, b) => v > b ? ' up' : v < b ? ' dw' : '';
-  return '<' + T + ' class="tc r' + c.r + ' k' + c.k + (c.tk ? ' tk' : '') + (o.cls ? ' ' + o.cls : '') + '" style="' + vars(c) + '" ' + (o.at || '') + '><i class="tc-a" style="' + G.artS(i) + '"></i><i class="tc-f"></i><b class="tc-n" style="--ns:' + NMS(c.n) + '">' + esc(G.nm(i)) + '</b><b class="tc-o' + (co < c.co ? ' up' : co > c.co ? ' dw' : '') + '">' + co + '</b>'
+  return '<' + T + ' class="tc r' + c.r + ' k' + c.k + (c.tk ? ' tk' : '') + (o.cls ? ' ' + o.cls : '') + '" style="' + vars(c) + '" ' + (o.at || '') + '><i class="tc-a" style="' + G.artS(i) + '"></i><i class="tc-f"></i>' + frames[c.r] + '<i class="j-glint"></i><b class="tc-n" style="--ns:' + NMS(c.n) + '">' + esc(G.nm(i)) + '</b><b class="tc-o' + (co < c.co ? ' up' : co > c.co ? ' dw' : '') + '">' + co + '</b>'
     + (c.k === 'f' ? '<b class="tc-at' + cl(a, c.a) + '">' + a + '</b><b class="tc-hp' + cl(h, c.h) + '">' + h + '</b>' : '<b class="tc-ty">' + (c.k === 's' ? '術' : 'お守り') + '</b>' + (c.ct ? '<b class="tc-ct">' + c.ct + '</b>' : '')) + '<i class="tc-g"></i>' + (c.k === 'f' && !o.nok ? '<span class="tc-m">' + marks(c) + '</span>' : '') + (o.n !== undefined ? '<em class="tc-x">' + o.n + '</em>' : '') + (o.nw ? '<em class="tc-w">NEW</em>' : '') + '</' + T + '>';
 };
-G.back$ = (cls = '', at = '') => '<div class="tc bk ' + cls + '" ' + at + '><i></i></div>';
+G.back$ = (cls = '', at = '') => '<div class="tc bk ' + cls + '" ' + at + '><i></i>' + compass + '</div>';
 /* 場の 仲間・お守り(絵馬の 形) */
 G.unit$ = u => { const c = G.C[u.c], f = c.k === 'f'; return '<i class="tu-b"></i><i class="tu-p"><i class="tc-a" style="' + G.artS(u.c) + '"></i></i>' + (f ? '<b class="tc-at">' + G.atk(u) + '</b><b class="tc-hp">' + u.h + '</b>' : c.ct ? '<b class="tc-ct">' + u.n + '</b>' : '') + '<span class="tc-m"></span><i class="tu-fz"></i><i class="tu-br"></i><i class="tu-tg"></i>'; };
 

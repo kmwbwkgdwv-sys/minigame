@@ -1,0 +1,176 @@
+/* パックの表紙と選択画面。5枚の原画をロビー、1パック・10連の開封で共有する。 */
+.foil-1{--cover:url(../img/tcg/packs/p1.webp);--seal:#9d1426;--tint:#ff8b66;--night:#260b1b;--foil:#ffd189}
+.foil-2{--cover:url(../img/tcg/packs/p2.webp);--seal:#106349;--tint:#b7eb85;--night:#05211e;--foil:#f0de91}
+.foil-3{--cover:url(../img/tcg/packs/p3.webp);--seal:#044987;--tint:#6eddfa;--night:#041632;--foil:#d0f9ff}
+.foil-4{--cover:url(../img/tcg/packs/p4.webp);--seal:#642080;--tint:#ea95fa;--night:#180829;--foil:#ffddcc}
+.foil-5{--cover:url(../img/tcg/packs/p5.webp);--seal:#96501f;--tint:#ffb857;--night:#211116;--foil:#ffe295}
+.tcp{
+ --letter:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;
+ position:relative;isolation:isolate;flex:none;width:10em;height:14.6em;
+ line-height:1;color:#fff;font-weight:900;font-family:var(--letter);text-align:center;
+ background:linear-gradient(90deg,var(--night),var(--foil) 3%,var(--night) 6% 95%,var(--foil) 98%,var(--night));
+ box-shadow:0 .52em .92em #03041b9e,0 0 0 .045em var(--night);
+}
+.tcp>*{position:absolute;pointer-events:none;display:block;font-style:normal}
+.tcp-a{
+ inset:.68em .12em .68em;background:linear-gradient(0deg,var(--night) 0%,transparent 35%),var(--cover) center 36% / cover no-repeat;
+ box-shadow:inset 0 .23em .44em #0006,inset 0 -.15em .22em #000a
+}
+.tcp-edge{
+ inset:.79em .28em;border:.055em solid var(--foil);border-top:0;border-bottom:0;
+ box-shadow:inset 0 0 0 .09em #170d2080;
+ background:linear-gradient(0deg,var(--seal) -14%,transparent 17%),linear-gradient(90deg,#0c04165e,transparent 11% 89%,#0c04165e);
+}
+.tcp-edge:before,.tcp-edge:after{
+ content:"";position:absolute;left:.26em;right:.26em;top:.32em;height:1.1em;
+ background:linear-gradient(125deg,var(--foil),#fff6ce 20%,var(--foil) 60%,#fffcc2);
+ clip-path:polygon(0 0,30% 0,6% 13%,2% 32%,0 100%,0 0,100% 0,100% 100%,98% 32%,94% 13%,70% 0);
+}
+.tcp-edge:after{top:auto;bottom:.29em;height:.87em;transform:scaleY(-1);clip-path:polygon(0 0,14% 0,5% 14%,2% 33%,0 100%,0 0,100% 0,100% 100%,98% 33%,95% 14%,86% 0)}
+.tcp-o{
+ top:1.01em;left:50%;transform:translateX(-50%);font:900 .92em/1.38 var(--letter);
+ letter-spacing:.12em;text-indent:.12em;min-width:4.85em;padding:.05em .52em .27em;
+ background:linear-gradient(175deg,var(--night),var(--seal));color:#fff6d3;
+ clip-path:polygon(0 0,100% 0,87% 74%,50% 100%,13% 74%);text-shadow:0 .08em .1em #000;
+}
+.tcp-o:after{content:"";position:absolute;inset:0;background:var(--foil);clip-path:polygon(0 0,13% 74%,50% 100%,87% 74%,100% 0,85% 68%,50% 88%,15% 68%)}
+.tcp-e{
+ top:8.98em;left:4.05em;width:1.9em;height:1.9em;display:grid;place-items:center;border-radius:50%;color:var(--foil);
+ background:radial-gradient(circle at 50% 25%,var(--seal),var(--night));box-shadow:0 0 0 .065em #180d1f,0 0 0 .14em var(--foil),0 .09em .31em .17em #08000c8c;
+}
+.tcp-e svg{width:90%;height:90%;color:inherit}
+.tcp-e:before,.tcp-e:after{
+ content:"";position:absolute;width:3.68em;height:.62em;right:106%;top:calc(50% - .31em);
+ background:linear-gradient(90deg,var(--foil),#fffddb,var(--foil));
+ clip-path:polygon(0 50%,69% 31%,58% 0,100% 37%,100% 63%,58% 100%,69% 69%);
+ filter:drop-shadow(0 .05em .07em #130814)
+}
+.tcp-e:after{left:106%;right:auto;transform:scaleX(-1)}
+.tcp-n{
+ inset:auto 0 11.53% 0;white-space:nowrap;letter-spacing:-.055em;
+ font-size:var(--title-size);font-family:var(--letter);font-weight:900;line-height:1.24;color:#fff6cf;
+ text-shadow:0 .02em .06em #25110b,0 .06em .11em var(--night),0 0 .22em var(--night),0 0 .2em var(--night);
+}
+.tcp .tcp-en{
+ inset:auto 0 7.05% 0;white-space:nowrap;text-transform:uppercase;
+ font:bold .478em/1.18 Georgia,"Times New Roman",serif;letter-spacing:.182em;color:var(--foil);text-shadow:0 .08em .18em #000;
+}
+.tcp-l{
+ inset:.66em 0;z-index:2;
+ background:linear-gradient(90deg,#0904169e,#fff3b9a3 1.9%,#10051659 3%,#ffffff34 5%,transparent 8% 92%,#ffffff38 95%,#14091770 97%,#ffffbba1 98.5%,#09041799),linear-gradient(112deg,transparent 2%,#fff2bf2e 17%,transparent 24% 61%,#fffacd1a 68%,transparent 71%);
+}
+.tcp-l:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,#cbfaff2b 45%,#fffbd878 49%,#ffc9ee27 52%,transparent 59%) 115% 0/320% 100% no-repeat}
+@media (prefers-reduced-motion:no-preference){
+ .tcpm-l .tcp-l:before,.op-pk .tcp-l:before,.tcpb:hover .tcp-l:before,.j-tile .tcp-l:before{animation:fp-shine 4.3s ease-in-out infinite}
+ @keyframes fp-shine{0%,12%{background-position:115% 0}47%,100%{background-position:-20% 0}}
+ .tcpm-l .tcp{animation:fp-in .36s cubic-bezier(.2,.75,.2,1) both}
+ @keyframes fp-in{from{transform:perspective(44em) rotateY(-24deg) translateY(.55em) scale(.94);opacity:.3}to{transform:none;opacity:1}}
+}
+.tcp .tcp-t,.tcp .tcp-b,.op-pk .j-peel{
+ background:repeating-linear-gradient(90deg,#07041393 0 .051em,#fff5ca55 .08em .14em,transparent .19em .242em),
+  linear-gradient(99deg,var(--night),var(--seal) 12%,var(--foil) 22%,var(--seal) 36%,var(--night) 52%,var(--seal) 70%,var(--foil) 86%,var(--night));
+ box-shadow:inset 0 -.065em var(--foil),inset 0 -.18em #13062077;z-index:3
+}
+.tcp:after{z-index:5}
+.tcp.open .tcp-t{opacity:0;transition:none}
+.tcp.open .tcp-a{box-shadow:inset 0 .4em 1em #fff7d8}
+.tcpb>em{
+ position:absolute;z-index:3;right:-.14rem;top:-.3rem;font:900 1.05rem/1.45 var(--disp);border-radius:.35rem;
+ padding:.11rem .46rem;background:linear-gradient(#fef5ca,#ffce72);color:#5c2812;
+ box-shadow:0 0 0 .1rem #6d381d,0 .16rem .46rem #130623a8
+}
+.tcpb>.fp-count{color:#ebe6ff;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+@media (hover:hover){
+ .tcpb:hover{transform:translateY(-.28em)}
+ .tcpb:hover .tcp{box-shadow:0 .48em 1.2em #0504159c,0 0 .7em var(--tint)}
+}
+
+/* パックを比較して選ぶ画面。購入ボタンの位置は弾ごとに変えない。 */
+#modal .sheet.tcpk{
+ --gold:#f4d59a;--light:#e0e4fc;
+ background:radial-gradient(ellipse at 22% 33%,var(--seal) -28%,transparent 61%),linear-gradient(115deg,#101128,#11162d 82%);
+ box-shadow:0 0 0 .13rem #e7c791,0 0 0 .42rem #181629,0 1.1rem 4rem #050419bf;
+ color:#fff7e5;max-width:62rem;border-radius:1.76rem
+}
+#modal .sheet.tcpk>.x{border-radius:50%;top:.94rem;right:1rem;background:#0a102e94;color:#f9e8cb;box-shadow:inset 0 0 0 .1rem #e2ca9d70}
+.tcpk .in.tcpm{display:flex;align-items:center;gap:2.15rem;padding:2rem 2.1rem 1.4rem 1.4rem}
+.tcpm-l{position:relative;display:flex;align-items:center;justify-content:center;gap:.93rem;flex:none;font-size:1.72rem}
+.tcpm-l:before{
+ content:"";position:absolute;left:50%;top:50%;height:14.9em;width:14.9em;transform:translate(-50%,-50%);pointer-events:none;
+ border-radius:50%;border:.07rem solid #ffeab638;box-shadow:inset 0 0 0 .43rem #16122a44,0 0 0 .35rem #fff2c513;
+ background:repeating-conic-gradient(from -10deg,#fff1 0deg 1deg,transparent 1deg 6deg);
+ -webkit-mask:radial-gradient(circle closest-side,transparent 88%,#000 89%);mask:radial-gradient(circle closest-side,transparent 88%,#000 89%)
+}
+.fp-arrow{width:3.55rem;height:4.5rem;z-index:1;flex:none;display:grid;place-items:center;color:#ffe6ba;touch-action:manipulation;border-radius:.9rem;border:.1rem solid #ecd9a947;background:#0b102b94}
+.fp-arrow svg{width:2.3rem;height:2.3rem}
+.fp-arrow[data-delta="1"] svg{transform:rotate(180deg)}
+.fp-arrow:active,.tcpm-b button:active{background:#ffffff29}
+.tcpm-r{flex:1;min-width:0;font-size:1.24rem;line-height:1.55}
+.fp-kicker{display:flex;align-items:center;gap:.84rem;color:var(--tint);font-size:1.22rem;font-weight:900;letter-spacing:.05em}
+.fp-kicker>span{color:var(--foil);border:.1rem solid #ffecb678;border-radius:.4rem;font-size:1.13rem;padding:.07rem .67rem}
+#modal .sheet.tcpk .tcpm-r h3{padding:0;font:900 2.67rem/1.42 "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;letter-spacing:.02em;color:var(--gold);margin:.22rem 0 .35rem}
+.fp-story{line-height:1.55;min-height:3.1em;font-size:1.36rem;font-weight:700}
+.fp-blend,.fp-size{color:var(--light);font-size:1.17rem}
+.fp-blend{margin-top:.79rem;padding-top:.74rem;border-top:.1rem solid #ffffff2e}
+.fp-progress{display:flex;gap:.67rem;align-items:center;font-size:1.19rem;color:var(--light);margin:.28rem 0}
+.fp-progress b{color:var(--gold);font-size:1.33rem}
+.fp-progress>span{border-radius:.6rem;overflow:hidden;flex:1;height:.55rem;background:#050716;box-shadow:0 0 0 .1rem #f1dbb339}
+.fp-progress i{display:block;border-radius:inherit;height:100%;background:linear-gradient(90deg,var(--tint),var(--foil))}
+.tcpm-b{display:flex;gap:.8rem;margin-top:1rem}
+.tcpm-b button{flex:1;text-align:center;font-size:1.26rem;font-weight:800;color:white;border-radius:.8rem;padding:.62rem .2rem;min-height:3.8rem;background:#ffffff10;border:.11rem solid #e6e3ff63}
+.sheet.tcpk>.tcpm-f{display:flex;flex-wrap:wrap;gap:.88rem;padding:1.08rem 1.7rem 1.5rem;border-top:.08rem solid #e5d2a742;border-radius:0 0 1.76rem 1.76rem;background:#090e23}
+.fp-balance{flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;color:var(--light)}
+.fp-balance .tcfr{margin-left:0;font-weight:700;font-size:1.22rem}
+.fp-balance .tcfr b,.fp-balance .tcco{color:var(--gold)}
+.fp-balance .tcco{font-size:1.49rem}
+.fp-buy{
+ display:flex;justify-content:center;align-items:center;gap:.62rem;flex:1;font:900 1.58rem/1.32 var(--disp);
+ min-height:4.7rem;padding:.4rem .3rem;border-radius:1.05rem;color:#ffeec9;background:linear-gradient(#343857,#1d223e);
+ box-shadow:inset 0 0 0 .12rem #b1a6a0,0 .24rem #050714
+}
+.fp-buy small{font-size:1.25rem;display:inline-flex;align-items:center;gap:.15rem}
+.fp-buy small tw-icon{font-size:1.72rem}
+.fp-buy#p10{background:linear-gradient(#ffebb4,#f3bb5c);box-shadow:inset 0 0 0 .13rem #fff5d4,0 .25rem #946135;color:#4d2808}
+.fp-buy#pF{background:linear-gradient(#3bdfa9,#33b999);color:#052a2b;box-shadow:inset 0 0 0 .13rem #abffec,0 .25rem #126165}
+.fp-buy.no{filter:saturate(.35);opacity:.66}
+.fp-buy:active{transform:translateY(.2rem)}
+.port .tcpk .in.tcpm{display:block;padding:1.68rem 1.65rem 1.2rem}
+.port .tcpm-l{font-size:clamp(1.15rem,2.25vh,1.8rem);gap:2rem;margin:1.15rem auto 1.72rem}
+.port .fp-arrow{width:4.3rem;height:4.8rem}
+.port #modal .sheet.tcpk .tcpm-r h3{font-size:2.48rem}
+.port .fp-story{min-height:0}
+.port .sheet.tcpk>.tcpm-f{gap:.68rem;padding:1rem 1.18rem 1.34rem}
+.port .tcpm-f .fp-buy{min-height:5rem;font-size:1.45rem;flex-direction:column;gap:.12rem}
+.port .tcpm-f .fp-buy small{font-size:1.2rem}
+.port .tcpm-f .fp-buy small tw-icon{font-size:1.4rem}
+@media(max-height:420px) and (orientation:landscape){
+ .tcpk .in.tcpm{padding-block:1.28rem .92rem;gap:1.65rem}
+ .tcpm-l{font-size:1.43rem}
+ #modal .sheet.tcpk .tcpm-r h3{font-size:2.38rem}
+ .fp-blend{margin-top:.4rem;padding-top:.42rem}
+ .fp-story{font-size:1.25rem;min-height:3em}
+ .sheet.tcpk>.tcpm-f{padding-block:.68rem .94rem;gap:.62rem}
+ .tcpm-b{margin-top:.74rem}
+ .fp-buy{min-height:4rem}
+}
+@media(max-height:690px) and (orientation:portrait){
+ .port .tcpm-l{margin-block:1rem 1.24rem;font-size:1.32rem}
+ .port .fp-story{font-size:1.27rem}
+}
+#tcop .op-bg{background:radial-gradient(ellipse at center,var(--seal) -8%,#10112a 69%,#060610)}
+#tcop .op-pk .tcp{box-shadow:0 1.1em 1.5em #06021499,0 0 2.3em var(--seal)}
+/* 縦画面では五つの表紙を3枚と2枚に分けて中央揃え。 */
+.port .tcps{grid-template-columns:repeat(6,minmax(0,1fr))}
+.port .tcps>.tcpb{grid-column:span 2}
+.port .tcps>.tcpb:nth-child(4):nth-last-child(2){grid-column:2/span 2}
+.land .tcps .fp-count{margin-top:.42rem}
+.land .tcps .tcpb{font-size:min(1.62cqw,1.5rem,1.91vh)}
+#tcop .op-pk .op-ln{top:.5em;left:.26em;width:.86em;height:.86em;background:#fffce5;box-shadow:0 0 .6em #ffeba3,0 0 1em .1em white;animation:pack-line 1.65s ease-in-out infinite}
+@keyframes pack-line{0%{transform:translateX(-.4em);opacity:0}18%,77%{opacity:1}100%{transform:translateX(9em);opacity:0}}
+#tcop .op-pk .tcp:not(.open):after{height:.13em;top:.83em;z-index:5}
+#tcop .op-pk .tcp.open:after{height:.17em;top:.8em}
+/* コレクションでも同じ表紙を選ぶ。 */
+#tcs.m-book nav button[data-p]{padding-left:.5rem;gap:.78rem;background:linear-gradient(110deg,var(--night),#ffffff10);box-shadow:inset 0 0 0 .08rem #ffedc950}
+#tcs.m-book nav button[data-p].on{background:linear-gradient(110deg,var(--night),var(--seal));box-shadow:inset 0 0 0 .18rem var(--foil)}
+#tcs.m-book .fp-thumb{display:block;width:2.8rem;height:3.55rem;border-radius:.38rem;box-shadow:0 0 0 .08rem var(--foil);background:var(--cover) center 25%/cover}
+#tcs.m-book nav button[data-p] small{margin-top:.16rem;color:var(--foil);opacity:1}
