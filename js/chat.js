@@ -36,7 +36,7 @@ const badge = C.badge = () => { const t = C.un ? (C.un > 9 ? '9+' : C.un) : ''; 
 C.add = (k, t) => {
   const m = N.mem[k]; if (!m || !t) return; if (App.scr === 'game' && M.cur && M.cur.noHear && M.cur.noHear(k)) return; /* 宇宙船の うらぎり者: ねむっている人の声 */ const q = { k, t, nm: m.nm, sp: m.sp, c: col(k), at: performance.now() }; C.hist.push(q); if (C.hist.length > 40) C.hist.shift(); if (k !== N.slot) A.play('pop'); if (!C.on && k !== N.slot) { C.un++; badge(); } hist();
   const e = document.createElement('div'); e.style.setProperty('--c', q.c); e.innerHTML = line(q); log.appendChild(e); lines.push([e, q.at]); while (lines.length > 4) lines.shift()[0].remove();
-  if (App.scr === 'lobby') App.hops[k] = .9; else if (App.scr === 'game' && M.cur) { if (M.cur.def.card || M.cur.def.flow === 1) { if (M.cur.bub) M.cur.bub(k, t, 3600); } else H.say(k, t); }
+  if (App.scr === 'lobby') App.hops[k] = .9; else if (App.scr === 'game' && M.cur) { if (M.cur.def.card || M.cur.def.flow === 1) { if (M.cur.bub) M.cur.bub(k, t, 3600); } else if (!M.cur.def.nosay) H.say(k, t); }
 };
 /* 毎フレーム(app.step から) */
 C.tick = () => {

@@ -42,7 +42,7 @@ App.slots = () => [0, 1, 2, 3].map(k => {
 App.lobby = () => {
   if (App.scr !== 'lobby') return; const h = isHost(), sl = App.slots(), alone = sl.filter(Boolean).length < 2;
   $('codeBox').innerHTML = N.online ? '<div class="cd"><small>参加コード</small><b>' + N.code + '</b></div><button class="btn sm yel" id="bInv">さそう</button>' : ''; if (N.online) $('bInv').onclick = invite;
-  const sgT = App.tab === 'sugo', dnT = App.tab === 'dan', mnT = App.tab === 'mina', otT = App.tab === 'oto', cdT = App.tab === 'card' || App.tab === 'talk', what = sgT ? 'マップ' : dnT ? 'ダンジョン' : mnT ? 'クイズ' : otT ? '曲' : cdT ? 'ゲーム' : '屋台'; $('lobbyMsg').textContent = !N.online ? $('tabs').querySelector('[data-t="'+ App.tab +'"]').textContent.trim() : h ? (alone ? '友だちを招待' : what + 'を選択') : '遊びたい種目は？'; $('bCupL').hidden = sgT || cdT || dnT || mnT || otT; $('lobby').classList.toggle('sgt1', sgT || cdT || dnT || mnT || otT); $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === App.tab); b.setAttribute('aria-pressed', String(b.dataset.t === App.tab)); b.onclick = () => { A.unlock(); A.play('ui'); App.tabGo(b.dataset.t); }; });
+  const sgT = App.tab === 'sugo', dnT = App.tab === 'dan', mnT = App.tab === 'mina', tcT = App.tab === 'tcg', otT = App.tab === 'oto', cdT = App.tab === 'card' || App.tab === 'talk', what = sgT ? 'マップ' : dnT ? 'ダンジョン' : tcT ? 'パックや デッキ' : mnT ? 'クイズ' : otT ? '曲' : cdT ? 'ゲーム' : '屋台'; $('lobbyMsg').textContent = !N.online ? $('tabs').querySelector('[data-t="'+ App.tab +'"]').textContent.trim() : h ? (alone ? '友だちを招待' : what + 'を選択') : '遊びたい種目は？'; $('bCupL').hidden = sgT || cdT || dnT || mnT || otT || tcT; $('lobby').classList.toggle('sgt1', sgT || cdT || dnT || mnT || otT || tcT); $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === App.tab); b.setAttribute('aria-pressed', String(b.dataset.t === App.tab)); b.onclick = () => { A.unlock(); A.play('ui'); App.tabGo(b.dataset.t); }; });
   $('bCupL').onclick = () => { A.unlock(); A.play('ui'); isHost() ? App.cupModal() : App.toast('大会を始められるのはリーダーだけです'); };
   $('bLeave').textContent = N.online ? 'ぬける' : 'タイトルへ'; $('bSpL').innerHTML = Mo.SP[App.prof.sp].e;
   $('stamps').innerHTML = N.online ? '<button data-chat class="cht">' + TW.Art.icon('chat') + ' チャット<i></i></button>' + STAMPS.slice(0, 4).map((s, i) => '<button data-s="' + i + '">' + s + '</button>').join('') : ''; if (TW.Chat) TW.Chat.badge(); $('stamps').querySelectorAll('[data-s]').forEach(b => b.onclick = () => { A.play('ui'); N.emote(+b.dataset.s + 1); });
@@ -50,6 +50,7 @@ App.lobby = () => {
   const box = $('stalls');
   if (dnT) { App.danTab(box, sl); return; }
   if (mnT) { App.minaTab(box, sl); return; }
+  if (tcT) { App.tcgTab(box, sl); return; }
   if (otT) { App.otoTab(box, sl); return; }
   if (sgT) {
     const key = 'sg'; if (box.dataset.k !== key) {
@@ -83,7 +84,7 @@ App.lobby = () => {
   }
   box.querySelectorAll('.stall[data-i] .vt').forEach(v => { const i = +v.parentNode.dataset.i, s = sl.map((m, k) => m && m.v === i ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; });
 };
-App.tab = U.store.get('tab', 'mini'); if (!['mini', 'hide', 'dan', 'sugo', 'card', 'talk', 'mina', 'oto'].includes(App.tab)) App.tab = 'mini'; const tabScroll = Object.create(null);
+App.tab = U.store.get('tab', 'mini'); if (!['mini', 'hide', 'dan', 'sugo', 'card', 'talk', 'mina', 'oto', 'tcg'].includes(App.tab)) App.tab = 'mini'; const tabScroll = Object.create(null);
 App.tabGo = t => {
   const b = $('stalls');
   if (t === App.tab && b.dataset.k) { b.scrollTop=0; return; }
@@ -110,7 +111,7 @@ App.mpOf = d => { const v = App.mps[d.id]; return d.maps && v >= 0 && v < d.maps
  * ロビーで屋台を押すと開く。「開始」を押すまで、プレイ映像とルールがくり返し流れる。パーティーのときは 全員が 押すと 始まる。
  * リーダーが開いているあいだは g.look を配って、全員の画面に同じ説明を出す。 */
 const HW = App.hw = { on: false, i: -1, fo: false, cup: null, t: 0, hide: '' }, OKV = 200, D = TW.Demo;
-const VCD = 120, solo1 = d => !!(d.flow || d.card), okv = i => { const k = typeof i === 'string' ? TW.GAMES.findIndex(d => d.id === i) : i; return k >= 0 ? OKV + k : i === 'sugo' ? 399 : i === 'dan' ? 398 : 400 + TW.CARDS.findIndex(d => d.id === i); }; /* 「開始」を押した しるしの番号。カードゲームの「やりたい」は 120から */
+const VCD = 120, solo1 = d => !!(d.flow || d.card), okv = i => { const k = typeof i === 'string' ? TW.GAMES.findIndex(d => d.id === i) : i; return k >= 0 ? OKV + k : i === 'sugo' ? 399 : i === 'dan' ? 398 : i === 'tcg' ? 397 : 400 + TW.CARDS.findIndex(d => d.id === i); }; /* 「開始」を押した しるしの番号。カードゲームの「やりたい」は 120から */
 /* パーティーで遊ぶときは、いる人 ぜんいんが 説明の画面で「開始」を押すまで 始まらない。画面を閉じている人は CPUが かわりに動くので 待たない */
 const party = () => N.online && N.mem.filter(Boolean).length > 1, isOk = k => !!N.mem[k] && N.mem[k].v === okv(HW.i), waits = () => [0, 1, 2, 3].filter(k => N.mem[k] && !(N.mem[k].a && k !== N.slot) && !isOk(k)), mark = v => { N.setMine({ v }); if (N.mem[N.slot]) N.mem[N.slot].v = v; }, unready = () => { if (N.online && N.mem[N.slot] && N.mem[N.slot].v >= OKV) mark(-1); };
 App.copt = U.store.get('copt', {}); /* カードゲームの設定は 種目ごとに おぼえておく */
@@ -139,7 +140,7 @@ function ruleDraw() {
     let op = ''; const cq = HW.cup || (g.look && g.look.cup ? g.cup : null); if (h && !HW.cup) op = (d.fixLv ? '' : '<div class="op1">' + (solo1(d) ? '' : seg('mode', [['ffa', '個人戦'], ['team', '2対2']], q.mode)) + '<span>CPU</span>' + seg('lv', (team || d.flow === 1 || d.all4 ? [] : [['-1', 'なし']]).concat(LV.map((t, n) => [n, t])), q.lv) + '</div>') + (d.maps && !d.flow && !(d.noMap && d.noMap(q.opt)) ? '<div class="stpr"><button data-d="-1" aria-label="前へ">‹</button><b>' + (d.mapL || 'マップ') + '：' + mpN + '<small>' + (q.mp + 2) + '/' + (d.maps.length + 1) + '</small></b><button data-d="1" aria-label="次へ">›</button></div>' : '') + (d.opts ? '<div class="opt' + (d.flow === 1 ? ' sgo' : '') + (d.optc || '') + '">' + d.opts(optOf(d), q.mp) + '</div>' : '');
     else op = '<div class="inf">' + (cq && cq.sg ? sgInf(cq) : HW.cup || (g.look && g.look.cup) ? '<em>大会 ' + (HW.cup ? HW.cup.i + 1 : g.look.cup[0] + 1) + ' / ' + (HW.cup ? HW.cup.l.length : g.look.cup[1]) + '</em>' : '') + (h || HW.fo ? (solo1(d) ? '' : '<em class="md ' + q.mode + '">' + (cq && cq.k === 'duel' ? '1対1' : MODES[q.mode]) + '</em>') + (d.fixLv ? '' : '<em>CPU ' + lvN + '</em>') + (d.maps && !(d.noMap && d.noMap(q.opt)) ? '<em>' + (d.mapL || 'マップ') + '：' + mpN + '</em>' : '') + (d.inf ? d.inf(q.opt) : '') + (d.cupNote && (HW.cup || (g.look && g.look.cup)) ? '<em>' + d.cupNote(cq) + '</em>' : '') : '') + '</div>';
     e.innerHTML = awn(d) + '<header><h3' + (d.flow || d.hd ? ' class="tw2"' : '') + '>' + (d.flow ? (d.flow === 2 ? d.n : 'すごろく') + '<small>' + mpN + '</small>' : d.hd ? d.n + '<small>' + U.esc(d.hd(q.opt)) + '</small>' : d.n) + '</h3>' + (d.help ? '<button class="btn sm" data-help>' + (d.helpL || TW.Art.icon('book') + ' マスとアイテム') + '</button>' : '') + (N.online ? '<button class="round" data-chat aria-label="チャット">' + TW.Art.icon('chat') + '<i></i></button>' : '') + (HW.cup || HW.fo ? '' : '<button class="x" aria-label="閉じる">✕</button>') + '</header><div class="vid" id="vid"></div><div class="sc"><div class="rl">' + rules + '</div><div class="hwo">' + op + '<div class="tmr" id="hwT"></div></div></div><footer id="hwF"></footer>';
-    const n0 = e.querySelector('.sc'), n1 = e.querySelector('.hwo'); if (!nv) { n0.scrollTop = t0; n1.scrollTop = t1; }
+    e.classList.toggle('opf', !!d.optf); const n0 = e.querySelector('.sc'), n1 = e.querySelector('.hwo'); if (!nv) { n0.scrollTop = t0; n1.scrollTop = t1; }
     /* 横長のときは説明と設定を個別にスクロールできる。向きが変わったら両方を確認する。 */
     const rl = e.querySelector('.rl'), more = y => y.scrollHeight - y.clientHeight - y.scrollTop > 5;
     const mo = HW.more = () => {
@@ -226,8 +227,8 @@ App.start = (id, mode, lv, opt, cup) => {
   App.hnOf(g, !!cup || g.st === 'result'); g.n = (g.n || 0) + 1; g.st = 'play'; g.id = id; g.mode = mode; g.lv = Math.max(0, lv); g.seed = Math.floor(Math.random() * 1e9); g.opt = d.pack ? d.pack(opt || {}) : {}; g.cup = cup || null;
   if (d.maps) { let v = opt && opt.mp !== undefined ? +opt.mp : cup ? -1 : App.mpOf(d); if (!(v >= 0 && v < d.maps.length)) { const n = d.maps.length, o = lastMp[id]; v = Math.floor(Math.random() * n); if (n > 1 && v === o) v = (v + 1 + Math.floor(Math.random() * (n - 1))) % n; } lastMp[id] = v; g.opt.mp = v; }
   g.res = null;
-  g.pl = sl.map((m, k) => m ? { nm: m.nm, sp: m.sp, b: 0 } : (lv >= 0 || mode === 'team') ? { nm: cs ? cup.cn[k] : cn[k], sp: cs && !used.includes(cs[k]) ? cs[k] : sps.pop(), b: 1 } : null); if (cup && cup.k === 'duel') g.pl = g.pl.map((p, k) => k === cup.a || k === cup.b ? p : null); if (!(cup && cup.sg)) g.sg = null;
-  g.t0 = Math.round(N.now() + 5800); g.look = null; App.setG(g);
+  g.pl = sl.map((m, k) => m ? { nm: m.nm, sp: m.sp, b: 0 } : (lv >= 0 || mode === 'team') ? { nm: cs ? cup.cn[k] : cn[k], sp: cs && !used.includes(cs[k]) ? cs[k] : sps.pop(), b: 1 } : null); if (cup && cup.k === 'duel') g.pl = g.pl.map((p, k) => k === cup.a || k === cup.b ? p : null); if (!(cup && cup.sg)) g.sg = null; if (d.seat) d.seat(g);
+  g.t0 = Math.round(N.now() + (d.lead || 5800)); g.look = null; App.setG(g);
 };
 App.again = () => { const g = App.g; App.start(g.id, g.mode, g.pl.some(p => p && p.b) || g.pl.every(Boolean) ? g.lv : -1, TW.GAMES[g.id].again ? TW.GAMES[g.id].again(g) : TW.GAMES[g.id].card ? Object.assign({}, g.opt, { mp: undefined }) : g.optRaw || App.opt, null); };
 App.onG = g => {
@@ -252,6 +253,7 @@ App.hideCard = () => { $('card').hidden = true; $('card').innerHTML = ''; };
 
 /* ---------- 結果 ---------- */
 App.matchEnd = m => {
+  if (m.def.out) { m.def.out(m); return; }
   if (m.def.flow) { if (m.def.flow === 2) App.danOut(m); else App.sugoOut(m); return; }
   const g = clone(App.g), r = TW.rank(m.cfg, m.W.ov.v, m.W.ov.T); if (g.st !== 'play' || g.n !== m.cfg.n) return; if (m.ptsFix) m.ptsFix(r); if (g.cup && g.cup.sg && g.sg) { App.sugoPay(g, m, r); return; }
   for (let s = 0; s < 4; s++) { if (!m.cfg.pl[s]) continue; const id = N.online ? (N.mem[s] ? N.mem[s].sid : 'cpu') : s ? 'cpu' : 'me'; if (g.ts[s] !== id) { g.ts[s] = id; g.tot[s] = 0; } g.tot[s] += r.pts[s]; if (g.cup) { g.cup.sc[s] += r.pts[s]; if (r.rank[s] === 0) g.cup.w[s]++; } const w = m.who(s); g.pl[s].nm = w.nm; g.pl[s].sp = w.sp; }
@@ -332,7 +334,7 @@ function boot() {
   App.quality(U.store.get('q', 'auto')); I.init(); if (document.fonts && document.fonts.ready) { document.fonts.ready.then(() => R.refreshText()); try { document.fonts.load('20px "Potta One"', 'てんやわ').then(() => R.refreshText()).catch(() => {}); } catch (e) { /* */ } }
   $('spL').onclick = () => pick(-1); $('spR').onclick = () => pick(1); $('spB').onclick = $('bSpL').onclick = () => { A.unlock(); A.play('ui'); App.spModal(); }; $('nm').onchange = hello; $('bMake').onclick = make; $('bJoin').onclick = () => { A.play('ui'); App.joinModal(); }; $('bSolo').onclick = solo; $('bSetT').onclick = $('bSetL').onclick = () => { A.unlock(); A.play('ui'); App.setBack = null; App.settings(); }; $('bLeave').onclick = () => { A.play('back'); quit(); }; $('menuBtn').onclick = () => { A.play('ui'); App.menu(); };
   document.addEventListener('pointerdown', A.unlock, { passive: true }); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('dblclick', e => e.preventDefault()); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!N.online && App.scr === 'game' && M.cur && !App.paused && !App.manual) App.menu(); } else if (App.scr === 'game') wake(); });
-  document.addEventListener('keydown', e => { if (e.code === 'Escape' && TW.Chat && TW.Chat.on) { TW.Chat.close(); return; } if (e.code === 'Escape') { if (!$('modal').hidden) { if (!App.sticky) App.closeModal(); } else if (HW.on) { const x = $('howto').querySelector('.x'); if (x) x.click(); } else if (App.scr === 'game') App.menu(); } if (e.code === 'Enter' && HW.on && $('modal').hidden && !(document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.id !== 'bGo')) { const b = $('bGo') || $('hO'); if (b && !b.disabled) b.click(); } });
+  document.addEventListener('keydown', e => { if (e.code === 'Escape' && TW.Chat && TW.Chat.on) { TW.Chat.close(); return; } if (e.code === 'Escape') { if (!$('modal').hidden) { if (!App.sticky) App.closeModal(); } else if (HW.on) { const x = $('howto').querySelector('.x'); if (x) x.click(); } else if (App.scr === 'game') { const g = TW.Match.cur; if (!(g && g.esc && g.esc())) App.menu(); } } if (e.code === 'Enter' && HW.on && $('modal').hidden && !(document.activeElement && document.activeElement.tagName === 'BUTTON' && document.activeElement.id !== 'bGo')) { const b = $('bGo') || $('hO'); if (b && !b.disabled) b.click(); } });
   App.show('title'); requestAnimationFrame(frame); setTimeout(() => $('boot').classList.add('off'), 250);
   const q = /[?&]r=(\d{5})/.exec(location.search), past = N.past(); if (q) { App.joinModal(q[1]); try { history.replaceState(null, '', location.pathname); } catch (e) { /* */ } } else if (past && N.configured()) App.backAsk(past);
   try { localStorage.removeItem('tw_sgs'); } catch (e) { /* むかしの「つづきから」の記録は もう 使わない */ }
