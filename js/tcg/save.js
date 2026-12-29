@@ -1,5 +1,5 @@
 /* save.js — カードバトルの 記録(この端末に 保存): 持っているカード・コイン・無料パック・デッキ と、パックの 引きかた
- *  コインの もらい方を 足すときは、どこからでも TW.Tcg.SV.addCoins(まい数) を 呼ぶ */
+ *  コインの報酬と重複チェックは rewards.js を参照 */
 (function () {
 'use strict';
 const TW = window.TW, U = TW.U, G = TW.Tcg, K = G.K, SV = G.SV = {};
@@ -12,11 +12,24 @@ let D = null;
 const okDeck = q => q && G.CL[q.c] && q.c > 0 && Array.isArray(q.l) && q.l.every(i => G.C[i] && i < G.N && (G.C[i].c === 0 || G.C[i].c === q.c));
 SV.load = () => {
   if (D) return D; const o = U.store.get('tcg', null) || {}, s = typeof o.o === 'string' ? o.o : ''; D = { v: 1, o: Array.from({ length: G.N }, (_, i) => U.clamp(+s[i] || 0, 0, 9)), c: Math.max(0, Math.round(num(o.c, G.GIFT))), fr: num(o.fr, 0), dk: [], s: num(o.s, -1), n: num(o.n, 1), op: num(o.op, 0), w: num(o.w, 0), ls: num(o.ls, 0), nw: o.nw && typeof o.nw === 'object' ? o.nw : {} };
+  const r = o.rewards || {}, d = r.daily;
+  D.rewards = {
+    daily: d && Array.isArray(d.mini) ? { day: d.day, first: !!d.first, gift: !!d.gift, plays: Math.max(0, num(d.plays, 0)), mini: d.mini.slice(0, 3) } : null,
+    schools: Array.isArray(r.schools) ? r.schools.filter(i => Number.isInteger(i) && i > 0 && G.CL[i]) : [],
+    recent: Array.isArray(r.recent) ? r.recent.filter(x => x && Array.isArray(x.items)).slice(0, 64) : []
+  };
   for (const q of Array.isArray(o.dk) ? o.dk : []) if (okDeck(q) && D.dk.length < MAXD) D.dk.push({ i: num(q.i, D.n++), n: String(q.n || '').slice(0, 12), c: q.c, l: q.l.slice(0, K.DECK) }); D.n = Math.max(D.n, ...D.dk.map(q => q.i + 1)); if (!SV.deck(D.s)) D.s = -1; return D;
 };
 let tm = 0; const put = () => { clearTimeout(tm); tm = 0; if (D) U.store.set('tcg', Object.assign({}, D, { o: D.o.join('') })); };
 SV.save = now => { if (now) put(); else { clearTimeout(tm); tm = setTimeout(put, 200); } };
 SV.flush = () => { if (tm) put(); }; window.addEventListener('pagehide', SV.flush); document.addEventListener('visibilitychange', () => { if (document.hidden) SV.flush(); });
+
+// 別タブでの受け取りやパック購入後に、古い残高を再利用しない。
+window.addEventListener('storage', e => {
+  if (e.key !== 'tw_tcg' || !e.newValue || !D || tm) return;
+  D = null;
+  if (TW.App.scr === 'lobby' && TW.App.tab === 'tcg') TW.App.lobby();
+});
 
 /* ---------- 持っているカード ---------- own=パックで 出た数 loan=はじめから デッキに 入れられる数(貸し出し) */
 const LOAN = {}; for (const d of G.ST) for (const i of d.l) LOAN[i] = (LOAN[i] || 0) + 1;

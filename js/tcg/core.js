@@ -172,9 +172,26 @@ function endTeam(S) {
 G.canEvo = (S, p) => { const P = S.P[p]; return !S.ov && S.ph === 'go' && P.t === S.at && !P.dn && P.ep > 0 && !P.eu && P.tt >= K.ET; };
 function evolve(S, id, auto, x) { const q = find(S, id); if (!q || q.u.e) return; const u = q.u, C = G.C[u.c], [a, h] = C.ev; u.e = 1; u.a += a; u.h += h; u.m += h; ev(S, 'ev', id, atk(u), u.h, u.m, auto ? 1 : 0); if (!auto) fxOf(S, q.p, u, 'E', x || {}); }
 /* ---------- 攻撃 ---------- できる相手の ならび(仲間の番号と リーダー) */
+// u.s は場に出た時に立ち、次の自分の番の開始時に消える。
+// すべての仲間が出た番から戦える。待つ必要があるのはリーダーへの通常攻撃だけ。
+G.waitLeader = u => !!u.s && !has(u, 'S');
+G.attackBlock = u => {
+  if (!isF(u)) return 'amulet';
+  if (u.z) return 'frozen';
+  if (has(u, 'X')) return 'locked';
+  if (atk(u) < 1) return 'zero';
+  if (u.w >= (has(u, 'W') ? 2 : 1)) return 'spent';
+  return '';
+};
 G.reach = (S, p, u) => {
-  const P = S.P[p]; if (S.ov || S.ph !== 'go' || P.t !== S.at || P.dn || !isF(u) || u.z || has(u, 'X') || atk(u) < 1 || u.w >= (has(u, 'W') ? 2 : 1)) return []; const face = !u.s || has(u, 'S'), rush = face || has(u, 'R') || u.e; if (!rush) return [];
-  const E = fols(S, 1 - P.t).filter(q => !has(q, 'H')), g = E.filter(q => has(q, 'G')), l = (g.length ? g : E).map(q => q.u); if (face && !g.length) l.push(-(2 - P.t)); return l;
+  const P = S.P[p];
+  if (S.ov || S.ph !== 'go' || P.t !== S.at || P.dn || G.attackBlock(u)) return [];
+  const enemies = fols(S, 1 - P.t).filter(q => !has(q, 'H'));
+  const guards = enemies.filter(q => has(q, 'G'));
+  if (guards.length) return guards.map(q => q.u);
+  const refs = enemies.map(q => q.u);
+  if (!G.waitLeader(u)) refs.push(-(2 - P.t));
+  return refs;
 };
 function attack(S, p, id, ref) {
   const P = S.P[p], u = P.bd.find(q => q.u === id); if (!u || !G.reach(S, p, u).includes(ref)) return false; u.w++; if (has(u, 'H')) { u.k = u.k.replace('H', ''); ev(S, 'kw', id, '-H', u.k); } ev(S, 'at', id, ref); fxOf(S, p, u, 'A', { at: ref }); sweep(S); if (S.ov || !find(S, id)) return true;

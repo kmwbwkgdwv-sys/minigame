@@ -6,12 +6,12 @@
 const TW = root.TW || (root.TW = {}), G = TW.Tcg || (TW.Tcg = {}), K = G.K, atk = G.atk, has = (u, k) => u.k.includes(k);
 /* ---------- 能力の 値打ち ---------- だいたい「攻撃1・体力1 = 1点ずつ」の めもり */
 const n0 = v => typeof v === 'number' ? v : v[0] === '=' ? 3 : (parseInt(v, 10) || 1) + 1;
-const tokV = i => { const c = G.C[i]; if (!c) return 1; if (c.k === 'f') { let v = c.a + c.h; for (const k of c.kw) v += { G: .6, R: .7, S: c.a, K: 1.8, D: c.a * .4, B: 1.2, H: .8, W: c.a * .6 }[k] || 0; return v * .8; } return .9 * c.fx.reduce((s, f) => s + sum(f.o), 0); };
+const tokV = i => { const c = G.C[i]; if (!c) return 1; if (c.k === 'f') { let v = c.a + c.h; for (const k of c.kw) v += { G: .6, S: c.a, K: 1.8, D: c.a * .4, B: 1.2, H: .8, W: c.a * .6 }[k] || 0; return v * .8; } return .9 * c.fx.reduce((s, f) => s + sum(f.o), 0); };
 const opV = o => {
   const k = o[0], w = o[1], t = typeof w === 'string' ? w[0] : ''; switch (k) {
     case '?': return Math.max(sum(o[1]), sum(o[2])) + .3; case 'd': { const n = n0(o[2]), r = o[3] ? n0(o[3]) : 1; return { e: n * 1.05, x: n * 1.25, E: n * 2.1, F: n * 1.1, r: n * .95 * r, R: n * .95 * r, L: n, M: -n * .6, h: n, s: -n }[t] || n; }
     case 'h': return n0(o[2]) * ({ M: .5, A: .9 }[t] || .5); case 'k': return { e: 5.5, h: 6, E: 11, F: 6, r: 5, a: -2.5, s: 0 }[t] || 5; case 'v': return t === 'E' ? 12 : 6; case 'b': return { e: 3, E: 8, a: -.5 }[t] || 3; case 'z': return t === 'E' ? 3.2 : 1.3; case 't': return 4.5; case 'x': return 9;
-    case 'p': case 'P': { const v = n0(o[2]) + (o[3] ? n0(o[3]) : 0), m = { A: 2.1, a: .95, q: .9, s: 1, E: -2.1, e: -1 }[t] || 1; return v * m * (k === 'P' ? .5 : 1); } case 'g': return { A: 2.4, s: .8, a: 1.1, M: 1.5, q: 1 }[t] || 1; case 'w': return 4;
+    case 'p': case 'P': { const v = n0(o[2]) + (o[3] ? n0(o[3]) : 0), m = { A: 2.1, a: .95, q: .9, s: 1, E: -2.1, e: -1 }[t] || 1; return v * m * (k === 'P' ? .5 : 1); } case 'g': return o[2] === 'R' ? 0 : { A: 2.4, s: .8, a: 1.1, M: 1.5, q: 1 }[t] || 1; case 'w': return 4;
     case 'u': return n0(o[2] || 1) * (w === '@' ? 3 : tokV(G.T[w])); case 'c': return 2 * n0(w); case 'cf': case 'cs': case 'ca': return 2.1 * w; case 'i': return (o[2] || 1) * Math.min(1.2, Math.max(.7, tokV(w === '@' ? 0 : G.T[w]))); case 'm': return w; case 'M': return 2.4; case 'o': return .3 * w; case 'y': return .8 * w; case 'j': return w === 'r' ? .9 * o[2] : 2.6 * o[2]; case 'n': return -1.6 * w; case 're': return w * 1.25;
   } return 0;
 };

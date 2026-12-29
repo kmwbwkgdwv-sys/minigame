@@ -85,3 +85,5 @@
 /* ---------- ほかの 画面の 部品を よける ---------- */
 .tcgp.port #menuBtn{top:calc(var(--st) + .7rem)}.tcgp.rport #chBtn.at-g{left:calc(var(--sl) + 5rem);right:auto;top:calc(var(--st) + .7rem)}.tcgp #chLog.at-g{bottom:auto;top:calc(var(--st) + 8.4rem);max-width:min(26rem,44%)}.tcgp .tag{font-size:1.15rem;padding:.12rem .8rem}.tcgp.tcg2 .tag{font-size:1.02rem;max-width:5.6rem;padding:.1rem .5rem;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.tu .tu-o,.tb-end.no,.tb-ep.ok{animation:none!important}}
+
+.tb-i .ti-attack{color:#154e61;background:#dfefed;border-left:.25rem solid #308482;border-radius:.35rem;padding:.24rem .62rem;margin-bottom:.33rem;line-height:1.4;font-size:1.14rem;font-weight:800}

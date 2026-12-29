@@ -25,24 +25,25 @@ G.pack$ = (p, cls = '', at = '', T = 'div') => {
     + '<small class="tcp-en" lang="en" aria-hidden="true">'+q.en+'</small>'
     + '<i class="tcp-l"></i><i class="tcp-t"></i><i class="tcp-b"></i></'+T+'>';
 };
-const nf = v => String(v).replace(/\B(?=(\d{3})+$)/g, ','), hm = ms => { const m = Math.ceil(ms / 6e4), h = Math.floor(m / 60); return h ? h + '時間' + (m % 60 ? m % 60 + '分' : '') : m + '分'; };
+const hm = ms => { const m = Math.ceil(ms / 6e4), h = Math.floor(m / 60); return h ? h + '時間' + (m % 60 ? m % 60 + '分' : '') : m + '分'; };
 const freeT = () => SV.free() ? '<b>無料で 1パック 引けます！</b>' : 'つぎの 無料パックまで <b>' + hm(SV.wait()) + '</b>';
 
 /* ---------- ロビーの欄 ---------- */
 let fk = '';
 App.tcgTab = (box, sl) => {
-  const d = SV.load(), cur = SV.cur(), bad = SV.bad(cur), nw = Object.keys(d.nw).length, key = ['tcg', d.c, d.op, d.w, d.ls, SV.free() ? 1 : 0, SV.kinds(), nw, cur.i, cur.n, bad, d.dk.length].join('|');
+  const d = SV.load(), cur = SV.cur(), bad = SV.bad(cur), nw = Object.keys(d.nw).length, key = ['tcg', G.Rewards.day(), d.c, d.op, d.w, d.ls, SV.free() ? 1 : 0, SV.kinds(), nw, cur.i, cur.n, bad, d.dk.length].join('|');
   if (box.dataset.k !== key) {
     const top = box.scrollTop; box.dataset.k = key; const fan = cur.l.filter((c, i, a) => a.indexOf(c) === i).sort((a, b) => G.C[b].r - G.C[a].r || G.C[b].co - G.C[a].co).slice(0, 3);
     box.innerHTML = '<button class="stall wide tcgo" id="tcGo"><span class="tcgo-f">' + fan.map(i => G.card$(i, { nok: 1 })).join('') + '</span><span class="tcgo-t">対戦する<small>' + (d.w + d.ls ? d.w + '勝 ' + d.ls + '敗' : '1対1・2対2') + '</small></span><span class="vt"></span></button>'
       + '<div class="dntop"><button class="stall wide dg" id="tcDk">' + em(cur.c) + '<span>デッキ<small>' + (bad ? '<b class="ng">' + bad + '</b>' : esc(cur.n)) + '</small></span></button><button class="stall wide db" id="tcBk"><span class="em">' + ic('book') + '</span><span>コレクション<small><b>' + SV.kinds() + '／' + G.N + '</b> 種類</small></span>' + (nw ? '<em class="nb">' + nw + '</em>' : '') + '</button></div>'
-      + '<div class="tcsh"><h3>カードパック</h3><p class="tcco">' + ic('coin') + '<b>' + nf(d.c) + '</b></p><p class="tcfr' + (SV.free() ? ' on' : '') + '" id="tcFr"></p></div><div class="tcps">' + G.PK.map((q, k) => '<button class="tcpb foil-' + (k+1) + '" aria-label="第' + (k+1) + '弾 '+q.n+' の詳細" data-p="' + (k + 1) + '">' + G.pack$(k + 1) + (SV.free() && SV.left(k + 1) ? '<em>無料</em>' : '') + '<small class="fp-count">' + SV.kinds(k + 1) + ' / 60</small></button>').join('') + '</div>'; box.scrollTop = top; fk = '';
+      + '<div class="tcsh"><h3>カードパック</h3>' + G.Rewards.button() + '<p class="tcfr' + (SV.free() ? ' on' : '') + '" id="tcFr"></p></div><div class="tcps">' + G.PK.map((q, k) => '<button class="tcpb foil-' + (k+1) + '" aria-label="第' + (k+1) + '弾 '+q.n+' の詳細" data-p="' + (k + 1) + '">' + G.pack$(k + 1) + (SV.free() && SV.left(k + 1) ? '<em>無料</em>' : '') + '<small class="fp-count">' + SV.kinds(k + 1) + ' / 60</small></button>').join('') + '</div>'; box.scrollTop = top; fk = '';
+    $('tcWallet').onclick = () => { A.unlock(); A.play('ui'); G.Rewards.open(); };
     $('tcGo').onclick = () => { A.unlock(); A.play('ui'); App.openRule('tcg'); }; $('tcDk').onclick = () => { A.unlock(); A.play('ui'); S.open('decks'); }; $('tcBk').onclick = () => { A.unlock(); A.play('ui'); S.open('book'); }; box.querySelectorAll('.tcpb').forEach(b => { b.onclick = () => { A.unlock(); A.play('ui'); packM(+b.dataset.p); }; });
   }
   const v = box.querySelector('.vt'), s = sl.map((m, k) => m && m.v === 180 ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; tick(1);
 };
 /* 残り時間を ときどき 書きかえる。0時・12時に なったら 棚を 作りなおす */
-let tt = 0; const tick = now => { if (!now && performance.now() - tt < 1000) return; tt = performance.now(); const e = $('tcFr'); if (!e || App.tab !== 'tcg') return; const t = freeT(); if (fk !== t) { fk = t; e.innerHTML = t; if (SV.free() !== e.classList.contains('on')) App.lobby(); } const m = $('tcPf'); if (m && m.dataset.t !== t) { m.dataset.t = t; m.innerHTML = t; } }; const t0 = App.otoTick; App.otoTick = (dt, draw) => { t0(dt, draw); tick(); hide(); };
+let tt = 0; const tick = now => { if (!now && performance.now() - tt < 1000) return; tt = performance.now(); const e = $('tcFr'); if (!e || App.tab !== 'tcg' || App.scr !== 'lobby') return; G.Rewards.refresh(); const t = freeT(); if (fk !== t) { fk = t; e.innerHTML = t; if (SV.free() !== e.classList.contains('on')) App.lobby(); } const m = $('tcPf'); if (m && m.dataset.t !== t) { m.dataset.t = t; m.innerHTML = t; } }; const t0 = App.otoTick; App.otoTick = (dt, draw) => { t0(dt, draw); tick(); hide(); };
 
 /* ---------- パックの まど ---------- */
 const packM = G.packM = p => {
@@ -58,16 +59,17 @@ const packM = G.packM = p => {
     +'<p class="fp-progress">収集状況 <b>'+kinds+' / 60</b><span><i style="width:'+kinds/60*100+'%"></i></span></p>'
     +'<p class="fp-size">1パック '+G.PER+'枚 ・ 8枚目はシルバー以上</p>'
     +'<div class="tcpm-b"><button id="pL">収録カード</button><button id="pR">提供割合</button></div></div></div>'
-    +'<div class="foot tcpm-f"><div class="fp-balance"><p class="tcfr" id="tcPf">'+freeT()+'</p><span class="tcco">'+coins+'<b>'+nf(d.c)+'</b></span></div>'
+    +'<div class="foot tcpm-f"><div class="fp-balance"><p class="tcfr" id="tcPf">'+freeT()+'</p>'+G.Rewards.button(true)+'</div>'
     + (left ? (fr ? '<button class="fp-buy" id="pF">無料で引く</button>' : '')+cost(1,'1パック')+cost(10,'10連') : '<p>すべてのカードが3枚ずつそろいました！</p>')+'</div>',
     'tcpk foil-'+p);
   tick(1);
+  m.querySelector('#pWallet').onclick = () => { A.play('ui'); G.Rewards.open(p); };
   m.querySelectorAll('[data-delta]').forEach(b=>{b.onclick=()=>{
     A.play('ui');
     const count=G.PK.length;
     packM((p-1+Number(b.dataset.delta)+count)%count+1);
   };});
-  const go = how => { const r = SV.open(p, how); if (typeof r === 'string') { A.play('ng'); App.toast(r === 'coin' ? 'コインが たりません' : r === 'full' ? 'このパックは もう ぜんぶ そろっています' : 'つぎの 無料パックは ' + hm(SV.wait()) + '後です'); return; } A.unlock(); A.play('ok'); App.closeModal(); G.opening(p, how, r); };
+  const go = how => { const r = SV.open(p, how); if (typeof r === 'string') { A.play('ng'); if (r === 'coin') { G.Rewards.open(p, G.PRICE[how]); return; } App.toast(r === 'full' ? 'このパックは もう ぜんぶ そろっています' : 'つぎの 無料パックは ' + hm(SV.wait()) + '後です'); return; } A.unlock(); A.play('ok'); App.closeModal(); G.opening(p, how, r); };
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; }; on('pF', () => go('free')); on('p1', () => go(1)); on('p10', () => go(10)); on('pL', () => { A.play('ui'); App.closeModal(); S.open('book', p); }); on('pR', () => { A.play('ui'); rateM(p); });
 };
 const rateM = p => { App.modal(awn(G.PK[p - 1].c) + X + '<div class="in"><h3>提供割合<small>第' + p + '弾　' + G.PK[p-1].n + '</small></h3><table class="tcrt"><tr><th></th><th>1〜7枚め</th><th>8枚め</th><th>種類</th></tr>' + [3, 2, 1, 0].map(r => '<tr><td><i class="ti-r r' + r + '">' + G.RN[r] + '</i></td><td>' + (G.RATE[0][r] ? G.RATE[0][r] + '%' : 'なし') + '</td><td>' + (G.RATE[1][r] ? G.RATE[1][r] + '%' : 'なし') + '</td><td>' + [24, 18, 12, 6][r] + '</td></tr>').join('') + '</table><p class="tcrn">同じレア度の中では、どのカードも 同じだけ 出ます。3枚 そろったカードは もう 出ないで、ほかのカードに かわります。<br>10連は、レジェンドが かならず 1枚以上 出ます。</p></div><div class="foot"><button class="btn sm red" id="rO">もどる</button></div>'); $('rO').onclick = () => { A.play('back'); packM(p); }; };

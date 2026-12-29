@@ -22,7 +22,7 @@ P.bind = function () {
   r.addEventListener('pointerdown', e => {
     if (e.button || (pid !== null && e.pointerId !== pid)) return; if (e.target.closest && e.target.closest(UIQ)) return; if (this.vsBusy()) return; const [x, y] = at(e); v.mouse = e.pointerType === 'mouse'; if (this.busy() && this.canAct()) v.ff = 1; A.unlock();
     if (v.ask) { const ref = refOf(this.hit(x, y, 1)); if (v.ask.l && v.ask.l.includes(ref)) this.askPick(ref); else if (v.ask.l) { A.play('ng'); this.say('光っている 仲間を えらんでください'); } return; }
-    const h = this.hit(x, y), s = v.sel; if (s && s.k === 'u' && !s.hv && h && h.k !== 'h') { const ref = refOf(h), e0 = v.U.get(s.id); if (e0 && ref !== s.id && e0.p === v.me && e0.reach && e0.reach.length && (ref < 0 ? -ref - 1 !== v.bt : h.e.p !== v.me && !this.v.B0.side(h.e.p))) { if (e0.reach.includes(ref)) { this.run(() => this.doAtk(s.id, ref)); return; } this.whyAtk(e0, ref); return; } }
+    const h = this.hit(x, y), s = v.sel; if (s && s.k === 'u' && !s.hv && h && h.k !== 'h') { const ref = refOf(h), e0 = v.U.get(s.id); if (e0 && ref !== s.id && e0.p === v.me && e0.reach && (e0.reach.length || (ref < 0 && this.canAct())) && (ref < 0 ? -ref - 1 !== v.bt : h.e.p !== v.me && !this.v.B0.side(h.e.p))) { if (e0.reach.includes(ref)) { this.run(() => this.doAtk(s.id, ref)); return; } this.whyAtk(e0, ref); return; } }
     if (!h || h.k === 'l') { if (s) A.play('back'); this.unsel(); return; } was = !!s && !s.hv && (h.k === 'h' ? s.H === h.H : s.id === h.id); this.pick(h.k === 'h' ? { k: 'h', H: h.H } : { k: 'u', id: h.id }); if (!was) A.play('cflip'); tg = h; pid = e.pointerId; sx = x; sy = y; mv = false; try { r.setPointerCapture(pid); } catch (x) { /* */ }
   });
   r.addEventListener('pointermove', e => {
@@ -30,7 +30,7 @@ P.bind = function () {
     if (tg.k === 'h') {
       if (!v.drag) { if (sy - y > B.u * 2.4 && (y < B.yH || -dy > Math.abs(dx) * 1.1)) { const i = v.Hd.indexOf(tg.H), S = this.tbl.s, w = !this.canAct() ? 'turn' : i < 0 ? 'no' : G.why(S, v.me, i); if (w && !this.busy()) { if (!tg.no) { tg.no = 1; A.play('ng'); this.say(WHY[w]); } return; } v.drag = { k: 'h', H: tg.H, on: 1, x, y }; this.infOff(); this.marks1(); } else if (Math.abs(dx) > B.cw * .3 && Math.abs(dy) < B.ch * .5) { const h = this.hit(x, y); if (h && h.k === 'h' && h.H !== tg.H) { tg = h; was = false; sx = x; this.pick({ k: 'h', H: h.H }); A.play('cflip'); } } }
       if (v.drag) { v.drag.x = x; v.drag.y = y; v.drag.up = y < B.yH - B.u * .5; this.layH(); this.aimAt(refOf(this.hit(x, y, 1))); }
-    } else if (tg.k === 'u') { const e0 = v.U.get(tg.id); if (!e0 || e0.p !== v.me) return; if (!v.drag && mv) { if (!this.canAct()) { if (!tg.no && v.me >= 0) { tg.no = 1; this.say(WHY.turn); } return; } if (!e0.reach || !e0.reach.length) { if (!tg.no && !this.busy()) { tg.no = 1; A.play('ng'); this.whyAtk(e0, 0); } return; } v.drag = { k: 'a', id: tg.id, on: 1, x, y }; this.infOff(); this.marks1(); } if (v.drag) { v.drag.x = x; v.drag.y = y; this.aimAt(refOf(this.hit(x, y, 1))); } }
+    } else if (tg.k === 'u') { const e0 = v.U.get(tg.id); if (!e0 || e0.p !== v.me) return; if (!v.drag && mv) { if (!this.canAct()) { if (!tg.no && v.me >= 0) { tg.no = 1; this.say(WHY.turn); } return; } if (!e0.reach || !e0.reach.length) { if (!tg.no && !this.busy()) { tg.no = 1; this.whyAtk(e0, 0); } return; } v.drag = { k: 'a', id: tg.id, on: 1, x, y }; this.infOff(); this.marks1(); } if (v.drag) { v.drag.x = x; v.drag.y = y; this.aimAt(refOf(this.hit(x, y, 1))); } }
   });
   r.addEventListener('pointerup', e => {
     if (e.pointerId !== pid) return; const [x, y] = at(e), d = v.drag, B = v.B0, t = tg, w = was, m = mv; if (d && d.k === 'h') { const ref = refOf(this.hit(x, y, 1)), up = y < B.yH - B.u * .5; end(); if (up) this.run(() => this.doPlay(d.H, ref)); else this.unsel(); return; }
@@ -70,7 +70,36 @@ P.doEvo = function (id) { const S = this.tbl.s, v = this.v, Q = S.P[v.me]; if (!
 P.askEvo = function () { const v = this.v, S = this.tbl.s, Q = S.P[v.me]; if (!this.canAct() || !G.canEvo(S, v.me)) { this.doEvo(0); return; } const get = () => this.tbl.s.P[v.me].bd.filter(u => !u.e && G.C[u.c].k === 'f').map(u => u.u); if (!get().length) { A.play('ng'); this.say('進化させる 仲間が いません'); return; } A.play('ui'); this.unsel(); v.ask = { l: get(), get, f: id => { v.ask = null; this.askUI(); this.doEvo(id); }, tx: '進化させる 仲間を えらんでください' }; this.askUI(); this.marks1(); };
 P.doAtk = function (id, ref) { const v = this.v, S = this.tbl.s, u = v.me >= 0 && S.P[v.me].bd.find(q => q.u === id); if (!u || !this.canAct()) return; if (!G.reach(S, v.me, u).includes(ref)) { this.whyAtk(v.U.get(id), ref); return; } this.send(['a', id, ref]); };
 /* 攻撃できない わけ */
-P.whyAtk = function (e, ref) { const S = this.tbl.s, v = this.v, u = e && S.P[v.me] && S.P[v.me].bd.find(q => q.u === e.id); A.play('ng'); if (!u || !this.canAct()) { this.say(WHY.turn); return; } const has = k => u.k.includes(k), foes = G.fols(S, 1 - v.bt), g = foes.some(q => q.k.includes('G') && !q.k.includes('H')); let t = ''; if (G.C[u.c].k !== 'f') t = 'お守りは 攻撃できません'; else if (u.z) t = 'こおっていて 攻撃できません'; else if (has('X')) t = 'この仲間は 攻撃できません'; else if (G.atk(u) < 1) t = '攻撃が 0なので 攻撃できません'; else if (u.w >= (has('W') ? 2 : 1)) t = 'この番は もう 攻撃しました'; else if (u.s && !has('R') && !has('S') && !u.e) t = '出したばかりの 仲間は 次の番から 攻撃できます'; else if (ref && g) t = '「まもり」を 持つ仲間を さきに 攻撃してください'; else if (ref < 0 && u.s && !has('S')) t = '出した番は リーダーを 攻撃できません'; else if (ref > 0) t = 'かくれている 仲間は 攻撃できません'; else t = '攻撃できる 相手が いません'; this.say(t, 1900); };
+const atkReason = {
+  amulet: 'お守りは攻撃できません', frozen: 'こおっていて攻撃できません',
+  locked: 'この仲間は攻撃できません', zero: '攻撃が0なので攻撃できません',
+  spent: 'この番はもう攻撃しました'
+};
+const guarded = (S, t) => G.fols(S, 1 - t).some(q => q.k.includes('G') && !q.k.includes('H'));
+const nextLeader = 'リーダーを狙えるのは次の自分の番からです';
+P.whyAtk = function (e, ref) {
+  const S = this.tbl.s, v = this.v, u = e && S.P[v.me] && S.P[v.me].bd.find(q => q.u === e.id);
+  A.play('ng');
+  if (!u || !this.canAct()) { this.say(WHY.turn); return; }
+  let t = atkReason[G.attackBlock(u)];
+  if (!t) {
+    if (ref && guarded(S, v.bt)) t = '「まもり」を持つ仲間を先に攻撃してください';
+    else if (ref <= 0 && G.waitLeader(u)) t = nextLeader;
+    else if (ref > 0) t = 'かくれている仲間は攻撃できません';
+    else t = '攻撃できる相手がいません';
+  }
+  this.say(t, 1900);
+};
+// 場の仲間を選んだとき、光る枠と同じ攻撃先を文字でも表示する。
+function attackNote(S, p, u) {
+  const blocked = G.attackBlock(u);
+  if (blocked) return blocked === 'frozen' ? '' : atkReason[blocked];
+  const targets = G.reach(S, p, u);
+  if (targets.some(id => id < 0)) return targets.length > 1 ? '相手の仲間とリーダーを攻撃できます' : '相手のリーダーを攻撃できます';
+  if (guarded(S, S.P[p].t)) return '今は「まもり」の仲間だけを攻撃できます';
+  return targets.length ? '今は仲間のみ。次の自分の番からリーダーも狙えます' : nextLeader;
+}
+
 
 /* ---------- 相手・どちらか を えらぶ ---------- */
 P.askOn = function (a) { this.unsel(); this.v.ask = a; this.askStep(); };
@@ -95,6 +124,11 @@ P.info = function () {
   if (hand) { const i = v.Hd.indexOf(s.H), H1 = S.P[v.pv].hd[i], w = !my ? 'x' : this.busy() ? '' : !this.canAct() ? 'turn' : i < 0 ? 'no' : G.why(S, v.me, i), co = H1 && H1.c === c ? G.cost(S, v.pv, H1)[0] : C.co; st = 'コスト<b' + (co < C.co ? ' class="up"' : '') + '>' + co + '</b>' + (C.k === 'f' ? '攻撃<b>' + C.a + '</b>体力<b>' + C.h + '</b>' : C.k === 's' ? '術' : 'お守り'); if (H1 && H1.b && C.bo && C.bo !== 'c') nt = '<p class="ti-w">しお: いま +' + H1.b + '</p>'; if (my) bt = w ? '<em>' + (WHY[w] || '') + '</em>' : '<button class="btn red" data-go>使う</button>'; }
   else if (E) { const u = E.u, own = E.p === v.me && my, C1 = C.k === 'f'; st = C1 ? '攻撃<b' + (G.atk(u) > C.a ? ' class="up"' : G.atk(u) < C.a ? ' class="dw"' : '') + '>' + G.atk(u) + '</b>体力<b' + (u.h < u.m ? ' class="dw"' : u.m > C.h ? ' class="up"' : '') + '>' + u.h + '<small>/' + u.m + '</small></b>' : 'お守り' + (C.ct ? 'のこり<b>' + u.n + '</b>' : ''); const add = [...(u.k || '')].filter(k => !C.kw.includes(k)), lost = [...C.kw].filter(k => !(u.k || '').includes(k)); if (add.length) nt += '<p class="ti-w">もらった力: ' + add.map(k => G.KW[k][0]).join('・') + '</p>'; if (lost.length) nt += '<p class="ti-w">なくなった力: ' + lost.map(k => G.KW[k][0]).join('・') + '</p>'; if (u.z) nt += '<p class="ti-w">こおっています</p>'; if (own && C1 && !u.e && G.canEvo(S, v.me) && this.canAct()) bt = '<button class="btn red" data-ev>進化する <small>+' + C.ev[0] + '/+' + C.ev[1] + '</small></button>'; if (u.e) st += '<i>進化ずみ</i>'; if (this.md === 2 || !my) st += '<i style="background:' + this.col(this.slotOf(E.p)) + '">' + esc(this.nm(this.slotOf(E.p))) + '</i>'; }
   else st = 'コスト<b>' + C.co + '</b>' + (C.k === 'f' ? '攻撃<b>' + C.a + '</b>体力<b>' + C.h + '</b>' : C.k === 's' ? '術' : 'お守り');
+  if (E && my && E.p === v.me && C.k === 'f' && this.canAct()) {
+    const live = S.P[v.me].bd.find(q => q.u === E.id);
+    const note = live && attackNote(S, v.me, live);
+    if (note) nt = '<p class="ti-attack">' + note + '</p>' + nt;
+  }
   const gl = G.gloss(c), rel = G.rel(c), html = '<header style="--cc:' + G.CL[C.c].c + ';--cd:' + G.CL[C.c].d + '"><b>' + esc(G.nm(c)) + '<small>' + (C.tk?'追加カード':G.RN[C.r]) + '</small></b><span>' + st + '</span><button class="x" aria-label="閉じる">✕</button></header><div class="ti-x">' + nt + '<div class="ti-y">' + G.html(c) + (C.k === 'f' && !(E && E.u.e) ? '<p class="ti-v"><b class="tc-w">進化</b>+' + C.ev[0] + '/+' + C.ev[1] + '</p>' : '') + '</div>' + (gl.length ? '<dl>' + gl.map(q => '<dt>' + q[0] + '</dt><dd>' + q[1] + '</dd>').join('') + '</dl>' : '') + (rel.length ? '<div class="ti-z">' + rel.map(q => '<p><u style="' + G.artS(q) + '"></u><b>' + esc(G.nm(q)) + '</b>' + (G.C[q].k === 'f' ? 'コスト' + G.C[q].co + ' ' + G.C[q].a + '/' + G.C[q].h : 'コスト' + G.C[q].co) + '<br><small>' + esc(G.plain(q)) + '</small></p>').join('') + '</div>' : '') + '</div>' + (bt ? '<footer>' + bt + '</footer>' : ''), key = html + '|' + (hand ? s.H.id : s.id || s.c); /* 中身が 同じなら 作りなおさない(おしている ボタンが きえないように) */ const nw = v.infK !== key || !v.infO; if (nw) { v.infK = key; e.innerHTML = html; }
   /* 手札: 横長は 左、縦長は カードの 上。場の仲間: 手札の 上に かさねる(攻撃する 相手を かくさない) */
   const q = e.style; q.top = q.bottom = q.height = q.maxHeight = ''; const cls = hand || s.k === 'c' ? 'h' : 'u'; if (cls === 'h') { if (B.po) { q.left = px(B.X0); q.width = px(B.W); const y = hand ? B.yH - 3.2 * B.u : B.yH; q.bottom = px(B.h - y); q.maxHeight = px(Math.min(30 * B.u, y - B.it - B.TH)); } else { q.left = px(hand && s.H.x < B.w * .42 ? B.X1 - 23 * B.u : B.X0); q.width = px(23 * B.u); q.top = px(B.it + 5.1 * B.u); q.maxHeight = px(B.yH - B.it - 5.4 * B.u); } } else { const x0 = B.po ? B.X0 : B.hand[0], w = B.po ? B.W : B.hand[1] - B.hand[0]; q.left = px(x0); q.width = px(w); q.bottom = px(B.ib + .2 * B.u); q.maxHeight = px(B.HH + (B.po ? 1.2 : .6) * B.u); q.height = B.po ? px(B.HH) : px(B.HH - .3 * B.u); }
@@ -142,5 +176,11 @@ P.demo1 = function () {
   else if (Q[0] === 'a') { const u = v.U.get(Q[1]); if (!u) return; const [x1, y1] = this.pos(Q[2]), x = U.lerp(u.x, x1, e), y = U.lerp(u.y, y1, e); v.drag = { k: 'a', id: Q[1], on: 1, x, y }; if (q > .1) this.arrow(); D.tap(x, y, .12); } else if (Q[0] === 'e') { const u = v.U.get(Q[1]), f = q < .5; if (u) D.tap(f ? B.ep[0] + B.ep[2] / 2 : u.x, f ? B.ep[1] + B.ep[3] / 2 : u.y, .12); } else if (Q[0] === 'x' && q > .4) D.tap(B.end[0] + B.end[2] / 2, B.end[1] + B.end[3] / 2, .12);
 };
 /* 毎フレーム */
-P.play1 = function (dt) { const v = this.v; if (this.demo || v.k < 0) return; if (v.hvU && !v.sel && (v.hvT -= dt) < 0) { const e = v.U.get(v.hvU); if (e) this.pick({ k: 'u', id: v.hvU, hv: 1 }); v.hvU = 0; } if (v.pend !== undefined && v.pend === this.tbl.n && this.simT - v.pendT > 2.5) { v.pend = undefined; v.Hd.forEach(q => q.el.classList.remove('pd')); this.state(); } const t = this.tbl, S = t.s; /* 勝ち負けを 記録する(1試合に 1回) */ if (S.ov && v.me >= 0 && !this.rec1) { this.rec1 = 1; if (S.ov.w >= 0) { G.SV.load()[S.ov.w === S.P[v.me].t ? 'w' : 'ls']++; G.SV.save(); } } if (v.at0 !== t.n + '|' + v.n) { v.at0 = t.n + '|' + v.n; if (v.sel && v.sel.k === 'u' && !v.U.has(v.sel.id)) this.unsel(); } };
+P.play1 = function (dt) { const v = this.v; if (this.demo || v.k < 0) return; if (v.hvU && !v.sel && (v.hvT -= dt) < 0) { const e = v.U.get(v.hvU); if (e) this.pick({ k: 'u', id: v.hvU, hv: 1 }); v.hvU = 0; } if (v.pend !== undefined && v.pend === this.tbl.n && this.simT - v.pendT > 2.5) { v.pend = undefined; v.Hd.forEach(q => q.el.classList.remove('pd')); this.state(); } const t = this.tbl, S = t.s; 
+  if (S.ov && v.me >= 0 && !this.rec1 && this.cfg.pl[this.me] && !this.cfg.pl[this.me].b) {
+    this.rec1 = 1;
+    const player = S.P[v.me];
+    G.Rewards.battle(this.cfg, { w: S.ov.w, team: player.t, school: player.c, round: Math.ceil(S.tn / 2), reason: S.ov.r });
+  }
+  if (v.at0 !== t.n + '|' + v.n) { v.at0 = t.n + '|' + v.n; if (v.sel && v.sel.k === 'u' && !v.U.has(v.sel.id)) this.unsel(); } };
 })();
