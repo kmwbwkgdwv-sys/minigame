@@ -4,6 +4,14 @@
 const TW = window.TW, U = TW.U, R = TW.R, L = TW.Layout, N = TW.Net, H = TW.HUD, A = TW.Audio, M = TW.Match, Mo = TW.Mo, FX = TW.FX, I = TW.Input;
 const $ = id => document.getElementById(id), clone = o => JSON.parse(JSON.stringify(o));
 const App = TW.App = { scr: '', g: null, hop: 0, bubs: [null, null, null, null], hops: [0, 0, 0, 0], manual: false, paused: 0 };
+/* カードバトルの公開切替は index.html のボタンの hidden だけで行う。
+   検索・履歴を組み立てる前に非表示タブを外す。セーブやゲーム本体には触れない。 */
+const battleTab = $('tabs').querySelector('[data-t="tcg"]');
+App.tcgVisible = !!battleTab && !battleTab.hidden;
+if (!App.tcgVisible) battleTab?.remove();
+$('tabs').classList.toggle('has-tcg', App.tcgVisible);
+const hiddenGame = id => id === 'tcg' && !App.tcgVisible;
+const validTabs = new Set(Array.from($('tabs').children, b => b.dataset.t));
 App.prof = { nm: U.store.get('nm', ''), sp: U.store.get('sp', U.pick(Mo.all())) }; if (!Mo.SP[App.prof.sp]) App.prof.sp = 0;
 App.sel = Object.assign({ mode: 'ffa', lv: 1 }, U.store.get('sel', {}));
 App.mps = U.store.get('mps', {}); const lastMp = {}; /* 種目ごとにえらんだマップ(-1 か無し = おまかせ) */
@@ -40,7 +48,9 @@ App.slots = () => [0, 1, 2, 3].map(k => {
   return { nm: m.nm, sp: m.sp, me: k === N.slot, host: N.online && k === N.hostSlot(), away: !!m.a, v: m.v === undefined ? -1 : m.v, hop: App.hops[k], bub: App.bubs[k] };
 });
 App.lobby = () => {
-  if (App.scr !== 'lobby') return; const h = isHost(), sl = App.slots(), alone = sl.filter(Boolean).length < 2;
+  if (App.scr !== 'lobby') return;
+  if (!validTabs.has(App.tab)) App.tab = 'mini';
+  const h = isHost(), sl = App.slots(), alone = sl.filter(Boolean).length < 2;
   $('codeBox').innerHTML = N.online ? '<div class="cd"><small>参加コード</small><b>' + N.code + '</b></div><button class="btn sm yel" id="bInv">さそう</button>' : ''; if (N.online) $('bInv').onclick = invite;
   const sgT = App.tab === 'sugo', dnT = App.tab === 'dan', mnT = App.tab === 'mina', tcT = App.tab === 'tcg', otT = App.tab === 'oto', cdT = App.tab === 'card' || App.tab === 'talk', what = sgT ? 'マップ' : dnT ? 'ダンジョン' : tcT ? 'パックや デッキ' : mnT ? 'クイズ' : otT ? '曲' : cdT ? 'ゲーム' : '屋台'; $('lobbyMsg').textContent = !N.online ? $('tabs').querySelector('[data-t="'+ App.tab +'"]').textContent.trim() : h ? (alone ? '友だちを招待' : what + 'を選択') : '遊びたい種目は？'; $('bCupL').hidden = sgT || cdT || dnT || mnT || otT || tcT; $('lobby').classList.toggle('sgt1', sgT || cdT || dnT || mnT || otT || tcT); $('tabs').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.t === App.tab); b.setAttribute('aria-pressed', String(b.dataset.t === App.tab)); b.onclick = () => { A.unlock(); A.play('ui'); App.tabGo(b.dataset.t); }; });
   $('bCupL').onclick = () => { A.unlock(); A.play('ui'); isHost() ? App.cupModal() : App.toast('大会を始められるのはリーダーだけです'); };
@@ -84,8 +94,9 @@ App.lobby = () => {
   }
   box.querySelectorAll('.stall[data-i] .vt').forEach(v => { const i = +v.parentNode.dataset.i, s = sl.map((m, k) => m && m.v === i ? '<i style="--vc:' + TW.FFA[k] + '">' + Mo.SP[m.sp].e + '</i>' : '').join(''); if (v.innerHTML !== s) v.innerHTML = s; });
 };
-App.tab = U.store.get('tab', 'mini'); if (!['mini', 'hide', 'dan', 'sugo', 'card', 'talk', 'mina', 'oto', 'tcg'].includes(App.tab)) App.tab = 'mini'; const tabScroll = Object.create(null);
+App.tab = U.store.get('tab', 'mini'); if (!validTabs.has(App.tab)) App.tab = 'mini'; const tabScroll = Object.create(null);
 App.tabGo = t => {
+  if (!validTabs.has(t)) return;
   const b = $('stalls');
   if (t === App.tab && b.dataset.k) { b.scrollTop=0; return; }
   tabScroll[App.tab]=b.scrollTop; App.tab=t; U.store.set('tab', t);
@@ -121,7 +132,9 @@ const howOf = App.howOf = (d, o) => { const t = TW.HOW[d.id], q = t.by && t.by(o
 /* いま画面に出ている設定(リーダーは自分の、ほかの人はリーダーの) */
 const lookNow = () => { const g = App.g || App.newG(), l = g.look, S = App.sel; if (HW.fo && l) return { mode: l.m, lv: l.lv, mp: l.mp, opt: l.o || {} }; if (HW.cup) return { mode: cupMode(HW.cup), lv: HW.cup.lv, mp: -1, opt: TW.GAMES[HW.i].cupOpt ? TW.GAMES[HW.i].cupOpt(HW.cup) : {} }; const d = TW.GAMES[HW.i], team = S.mode === 'team' && !solo1(d); return { mode: solo1(d) ? 'ffa' : S.mode, lv: d.fixLv ? d.fixLv() : (team || d.flow === 1 || d.all4) && S.lv < 0 ? 1 : S.lv, mp: App.mpOf(d), opt: optOf(d) }; };
 App.stall = i => App.openRule(i);
-App.openRule = (i, o = {}) => { HW.on = true; HW.i = i; HW.fo = !!o.fo; HW.cup = o.cup || null; HW.t = 0; HW.key = ''; App.open = i; App.closeModal(); App.open = i; ruleDraw(); share(); };
+App.openRule = (i, o = {}) => {
+  if (hiddenGame(i)) return;
+  HW.on = true; HW.i = i; HW.fo = !!o.fo; HW.cup = o.cup || null; HW.t = 0; HW.key = ''; App.open = i; App.closeModal(); App.open = i; ruleDraw(); share(); };
 App.closeRule = keep => { if (!HW.on) return; HW.on = false; HW.more = null; HW.fo = false; HW.cup = null; App.open = null; D.close(); $('howto').hidden = true; $('howto').innerHTML = ''; if (A.cur !== 'matsuri' && App.scr === 'lobby') A.music('matsuri'); if (!keep) { unready(); share(); } };
 function share() { if (!N.online || !isHost() || !App.g || App.g.st !== 'lobby') return; let l = null; if (HW.on) { const q = lookNow(); l = { i: HW.i, m: q.mode, lv: q.lv, mp: q.mp, o: q.opt }; if (HW.cup) l.cup = [HW.cup.i, HW.cup.l.length]; } if (JSON.stringify(App.g.look || null) === JSON.stringify(l)) return; const g = clone(App.g); g.look = l; App.g = g; N.setG(g); }
 /* リーダーの画面についていく */
@@ -221,6 +234,7 @@ App.cupMenu = () => {
 
 /* ---------- 種目をはじめる(リーダーの端末だけが呼ぶ) ---------- */
 App.start = (id, mode, lv, opt, cup) => {
+  if (hiddenGame(id)) return;
   if (id === 'dan') { App.danStart({ f: opt && opt.f, mp: opt && opt.mp !== undefined ? +opt.mp : Math.max(0, App.mpOf(TW.GAMES.dan)) }, lv); return; }
   if (id === 'sugo') { App.sugoStart(opt || {}, lv, opt && opt.mp !== undefined ? +opt.mp : App.mpOf(TW.GAMES.sugo)); return; }
   const g = clone(App.g || App.newG()), d = TW.GAMES[id], sl = App.slots(), cn = U.rng(Math.random() * 1e9).shuffle(TW.CPUN.slice()), used = sl.filter(Boolean).map(m => m.sp), cs = cup && cup.cs, sps = U.rng(Math.random() * 1e9).shuffle(Mo.all().filter(k => !used.includes(k) && !(cs && cs.includes(k))));
@@ -232,12 +246,20 @@ App.start = (id, mode, lv, opt, cup) => {
 };
 App.again = () => { const g = App.g; App.start(g.id, g.mode, g.pl.some(p => p && p.b) || g.pl.every(Boolean) ? g.lv : -1, TW.GAMES[g.id].again ? TW.GAMES[g.id].again(g) : TW.GAMES[g.id].card ? Object.assign({}, g.opt, { mp: undefined }) : g.optRaw || App.opt, null); };
 App.onG = g => {
+  // 旧版のパーティーから届いた非表示の対戦・説明は、この端末だけロビーで待つ。
+  if (hiddenGame(g.id) && (g.st === 'play' || g.st === 'result')) {
+    g = { ...g, st: 'lobby', id: null, res: null, look: null };
+  } else if (hiddenGame(g.look?.i)) {
+    g = { ...g, look: null };
+  }
   const o = App.g; App.g = g; if (g.ver && g.ver !== TW.VERSION && !App.warned) { App.warned = 1; App.toast('アプリの版が友だちとちがいます。ページを読みこみ直してください', 6000); }
   if (g.st === 'lobby') { M.stop(); if (!HW.on && !(g.cup && g.cup.sg)) TW.SG.free(); /* すごろくの盤を かたづける */ App.show('lobby'); follow(g); if (HW.on) ruleDraw(); }
   else if (g.st === 'play') { if (!M.cur || M.cur.cfg.n !== g.n) { App.closeModal(); begin(g); if (M.cur && TW.Festival) TW.Festival.played(g); } else M.cur.cfg.t0 = g.t0; }
   else if (g.st === 'result') {
     M.stop();
-    App.roundReward = TW.Tcg?.Rewards?.finish(g) || null;
+    // ロビーで非表示の間も、ミニゲームで獲得したパック用コインは記録する。
+    const reward = TW.Tcg?.Rewards?.finish(g);
+    App.roundReward = App.tcgVisible ? reward : null;
     App.show('result'); result(g);
   }
 };
@@ -299,6 +321,7 @@ async function joinGo(c, ng) { const my = ++joinT; try { await N.join(c, prof())
 /* さっきまで いたパーティーが まだ あれば、1回 押すだけで もどれる(ページが 閉じてしまった・電池が切れた など) */
 App.backAsk = async q => {
   let r = null; try { r = await N.peek(q.c); } catch (e) { return; } const on = r ? r.m.filter(Boolean) : []; if (!on.length) { N.forget(); return; } if (App.scr !== 'title' || N.online || !$('modal').hidden) return;
+  if (hiddenGame(r.g?.id) && r.g.st !== 'lobby') return;
   const g = r.g || {}, sg = g.id === 'sugo' || (g.cup && g.cup.sg), d = g.st !== 'lobby' && TW.GAMES[g.id], now = sg ? 'いま <b>すごろく</b>で 遊んでいます。コインも アイテムも そのままで、つづきに 入れます' : g.cup ? 'いま <b>大会</b>の とちゅうです。点も そのままで、つづきに 入れます' : g.st === 'play' && d ? 'いま <b>' + d.n + '</b>で 遊んでいます。とちゅうから 参加できます' : 'いま みんな ロビーに います';
   App.modal(awn({ cols: ['#2672ff', '#ffffff'] }) + '<div class="in"><h3 class="ka">さっきの パーティーに もどる？</h3><p class="rjn"><b>' + q.c + '</b><span>' + on.map(m => '<i>' + (Mo.SP[m.sp] || Mo.SP[0]).e + '</i>' + U.esc(m.nm)).join('　') + '</span></p><p style="margin:.6rem 0 1rem">' + now + '</p><p class="err" id="cE"></p></div><div class="foot"><button class="btn sm" id="cN">もどらない</button><button class="btn red" id="cG">もどる</button></div>');
   $('cN').onclick = () => { A.play('back'); joinT++; N.forget(); App.closeModal(); }; $('cG').onclick = () => { hello(); A.unlock(); A.play('ok'); $('cG').disabled = true; $('cE').textContent = 'つないでいます…'; joinGo(q.c, t => { if ($('cG')) { $('cG').disabled = false; $('cE').textContent = t; } }); };

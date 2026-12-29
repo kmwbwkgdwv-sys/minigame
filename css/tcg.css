@@ -46,8 +46,8 @@
 .tcp.open .tcp-t{transition:transform .5s cubic-bezier(.2,.7,.4,1),opacity .5s;transform:translate(3.4em,-6em) rotate(38deg);opacity:0}
 
 /* ---------- ロビーの欄 ---------- */
-.port #lobby #tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.port #lobby #tabs button{font-size:.98rem;letter-spacing:-.08em;gap:.08rem;padding:.1rem .05rem}.port #lobby #tabs button i{font-size:1.5rem}.port #lobby #tabs button[data-t=tcg]{font-size:.89rem}.port #lobby #tabs button[data-t=tcg] i{font-size:1.32rem}
-.land #lobby #tabs{gap:.32rem;--tf:min(1.36rem,calc((var(--aw,80rem) - 39.9rem - var(--sl) - var(--sr))*.0252))}.land #lobby #tabs button{font-size:var(--tf);letter-spacing:-.05em;padding:.2rem .12rem .28rem}
+.port #lobby #tabs.has-tcg{grid-template-columns:repeat(5,minmax(0,1fr))}.port #lobby #tabs.has-tcg button{font-size:.98rem;letter-spacing:-.08em;gap:.08rem;padding:.1rem .05rem}.port #lobby #tabs.has-tcg button i{font-size:1.5rem}.port #lobby #tabs.has-tcg button[data-t=tcg]{font-size:.89rem}.port #lobby #tabs.has-tcg button[data-t=tcg] i{font-size:1.32rem}
+.land #lobby #tabs.has-tcg{gap:.32rem;--tf:min(1.36rem,calc((var(--aw,80rem) - 39.9rem - var(--sl) - var(--sr))*.0252))}.land #lobby #tabs.has-tcg button{font-size:var(--tf);letter-spacing:-.05em;padding:.2rem .12rem .28rem}
 #lobby .stall.tcgo{background:linear-gradient(115deg,#ff6a4a,#d4213a 55%,#8c1450);color:#fff;min-height:8.4rem;padding:.7rem 1.4rem;gap:1.2rem;border-radius:1.34rem;overflow:hidden;box-shadow:inset 0 0 0 .2rem #ffd98a,0 .35rem .8rem #14083a66;font-size:2.3rem}.stall.tcgo small{color:#ffe6d4;font-size:1.25rem;margin-top:.2rem}
 .tcgo-f{position:relative;flex:none;width:12.6rem;height:7rem;font-size:.62rem}.tcgo-f .tc{position:absolute;left:50%;top:50%;margin:-6.4em 0 0 -5em}.tcgo-f .tc:nth-child(1){transform:rotate(3deg) scale(1.12);z-index:3}.tcgo-f .tc:nth-child(2){transform:translate(-5.6em,.5em) rotate(-13deg)}.tcgo-f .tc:nth-child(3){transform:translate(5.8em,.7em) rotate(15deg)}
 .tcgo .vt{top:.6rem!important}

@@ -100,7 +100,7 @@ TW.HOW.tcg = {
   by: o => o.md === 2 ? { s: [['1', '2人で <b>1つの体力</b>を 守る。番は なかまと 2人 いっしょ'], ['2', '自分の番に <b>気力</b>を 使って カードを 出す。気力は 毎番 1ずつ ふえる'], ['3', '出した番から <b>相手の仲間</b>を攻撃。次の自分の番まで残ると <b>リーダー</b>も狙える'], ['4', '「味方の仲間」と 書いてある 能力は、<b>なかまの場</b>にも とどく']] } : null
 };
 
-/* 「さがす」からも 開ける */ if (TW.Festival && TW.Festival.add) TW.Festival.add('tcg', 'tcg', null, 'カードバトル', 'img/tcg.jpg', D.sub + ' シャドバ TCG パック デッキ', () => App.openRule('tcg'));
+/* 「さがす」からも 開ける */ if (App.tcgVisible && TW.Festival && TW.Festival.add) TW.Festival.add('tcg', 'tcg', null, 'カードバトル', 'img/tcg.jpg', D.sub + ' シャドバ TCG パック デッキ', () => App.openRule('tcg'));
 /* ---------- メニュー ---------- */
 function menu() {
   const g = M.cur, h = N.isHost(), k = g.myT(), p = k >= 0 ? g.seatOf(k, g.me) : -1, t = g.W.T[k], live = t && !t.s.ov && p >= 0;
