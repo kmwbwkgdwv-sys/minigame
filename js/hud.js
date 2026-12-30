@@ -25,10 +25,18 @@ H.big = (t, cls = '') => { const e = $('bigcount'); if (cache.bg === t + cls) re
 /* チャットの ふきだし。名札の上に 出す(名札が 見えないときは 出ない) */
 H.say = (i, t) => { const q = says[i]; if (q) q.el.remove(); const el = document.createElement('div'); el.className = 'chb1'; el.textContent = t; el.style.display = 'none'; $('labels').appendChild(el); says[i] = { el, t: performance.now() + 5200 }; };
 /* 名札 */
-H.tag = (i, x, y, z, nm, col, me) => {
+H.tag = (i, x, y, z, nm, col, me, seat = null) => {
   let t = tags[i]; if (!t) { const el = document.createElement('div'); el.className = 'tag'; $('labels').appendChild(el); t = tags[i] = { el, nm: '', on: true }; }
-  if (t.nm !== nm + col) { t.nm = nm + col; t.el.textContent = nm; t.el.style.setProperty('--c', col); t.el.classList.toggle('me', !!me); }
-  const s = R.project(x, y, z), on = s.ok && s.x > -80 && s.x < R.w + 80; if (on !== t.on) { t.on = on; t.el.style.display = on ? '' : 'none'; } if (on) t.el.style.transform = 'translate(' + s.x.toFixed(1) + 'px,' + s.y.toFixed(1) + 'px) translate(-50%,-100%)'; t.live = true;
+  const key = nm + col + (me ? 'me' : '') + (seat ? '|' + seat.width + '|' + seat.points : '');
+  if (t.nm !== key) {
+    t.nm = key; t.el.textContent = nm; t.el.style.setProperty('--c', col); t.el.classList.toggle('me', !!me);
+    t.el.classList.toggle('lobby-seat', !!seat);
+    t.el.style.maxWidth = seat ? seat.width + 'px' : '';
+    if (seat && seat.points != null) {
+      const score = document.createElement('small'); score.textContent = seat.points + 'pt'; t.el.appendChild(score);
+    }
+  }
+  const s = seat || R.project(x, y, z), on = s.ok && s.x > -80 && s.x < R.w + 80; if (on !== t.on) { t.on = on; t.el.style.display = on ? '' : 'none'; } if (on) t.el.style.transform = 'translate(' + s.x.toFixed(1) + 'px,' + s.y.toFixed(1) + 'px) translate(-50%,-100%)'; t.live = true;
   const q = says[i]; if (q) { if (performance.now() > q.t) { q.el.remove(); says[i] = null; } else { q.el.style.setProperty('--c', col); q.el.style.display = on ? '' : 'none'; if (on) { /* 画面の はしで 切れないように する */ const hw = q.w || (q.w = q.el.offsetWidth / 2 + 7), hh = q.h || (q.h = q.el.offsetHeight + 7); q.el.style.transform = 'translate(' + U.clamp(s.x, Math.min(hw, R.w / 2), Math.max(R.w - hw, R.w / 2)).toFixed(1) + 'px,' + Math.max(hh + H.sayT, s.y - TW.Layout.rem * 2.6).toFixed(1) + 'px) translate(-50%,-100%)'; } } }
 };
 H.tagsEnd = () => { tags.forEach((t, i) => { if (!t) return; if (!t.live) { if (t.on) { t.on = false; t.el.style.display = 'none'; } if (says[i]) says[i].el.style.display = 'none'; } t.live = false; }); };

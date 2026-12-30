@@ -12,7 +12,9 @@ let tab = 's';
 App.settings = t => {
   if (t) tab = t; const fp = !L.touch, c = I.cfg;
   const s1 = '<div class="sl2"><div class="fld"><label for="sB">音楽</label><input type="range" id="sB" min="0" max="1" step=".05" value="' + A.bgm + '"></div><div class="fld"><label for="sS">効果音</label><input type="range" id="sS" min="0" max="1" step=".05" value="' + A.se + '"></div></div><div class="opt"><span>よみあげ</span>' + seg('sV', [[1, 'あり'], ['', 'なし']], A.voice ? 1 : '') + '<span>画質</span>' + seg('sQ', [['auto', 'じどう'], ['hi', 'きれい'], ['lo', 'かるい']], R.quality) + '</div><p class="same">飛びやすさや速さなど、勝負の条件は 全員同じです</p>' + (N.online ? '<p class="same">通信: ' + (N.link().a ? '直接 ' + N.link().d + '人 / 中継 ' + (N.link().a - N.link().d) + '人' : 'ひとりです') + '</p>' : '');
-  const s2 = '<div class="cbars">' + (fp ? bar('m', 'マウスの感度', c.m) : bar('s', '視点の感度', c.s)) + bar('z', 'のぞいたときの感度', c.z) + (fp ? '' : bar('k', 'スティックの感度', c.k)) + '</div>'
+  const view = L.kb() ? '<div class="opt"><span>マウス視点</span>' + seg('cView', [[1, 'カーソル追従'], [0, 'クリック固定']], c.follow) + '</div><p class="same">'
+    + (c.follow ? 'FPSとかくれんぼでは、左右の端に置くと回り続けます。' : 'FPSとかくれんぼでマウスを固定します。Escで解除できます。') + '</p>' : '';
+  const s2 = view + '<div class="cbars">' + (fp ? bar('m', 'マウスの感度', c.m) : bar('s', '視点の感度', c.s)) + bar('z', 'のぞいたときの感度', c.z) + (fp ? '' : bar('k', 'スティックの感度', c.k)) + '</div>'
     + (fp ? '<div class="keys"><p class="same">キーを変えるときは、右のボタンを押してから 使いたいキーを押してください</p>' + KN.map(q => '<span>' + q[1] + '</span><button data-k="' + q[0] + '">' + (MOUSE[q[0]] ? MOUSE[q[0]] + '・' : '') + I.codes(q[0]).slice(0, 1).map(I.keyName).join('') + '</button>').join('') + '</div>'
       : '<div class="opt"><span>のぞくボタン</span>' + seg('cZ', [[1, '1回おす'], [0, 'おしている間']], c.zt) + '<span>スティック</span>' + seg('cF', [[0, 'さわった所に出る'], [1, '場所を固定']], c.fx) + '</div>')
     + '<p class="same">感度と ' + (fp ? 'キー' : '配置') + 'は この端末だけの設定です。ほかの人には 影響しません</p>';
@@ -24,8 +26,8 @@ App.settings = t => {
   }
   const put = (k, v) => { v = U.clamp(Math.round(v), 1, 20); I.setCfg({ [k]: v }); $('c_' + k).value = v; $('n_' + k).textContent = v; };
   m.querySelectorAll('.cbar input').forEach(e => { e.oninput = () => put(e.id.slice(2), +e.value); }); m.querySelectorAll('.cbar button').forEach(b => { b.onclick = () => { A.play('tick'); put(b.dataset.s, I.cfg[b.dataset.s] + (+b.dataset.d)); }; });
-  for (const [id, k] of [['cZ', 'zt'], ['cF', 'fx']]) m.querySelectorAll('#' + id + ' button').forEach(b => { b.onclick = () => { A.play('ui'); I.setCfg({ [k]: +b.dataset.v }); App.settings(); }; });
-  $('cR').onclick = () => { A.play('ui'); I.setCfg({ s: 10, z: 10, m: 10, k: 10, zt: 1, fx: 0 }); I.setKey(null); App.settings(); App.toast('感度と操作を もとにもどしました'); };
+  for (const [id, k] of [['cZ', 'zt'], ['cF', 'fx'], ['cView', 'follow']]) m.querySelectorAll('#' + id + ' button').forEach(b => { b.onclick = () => { A.play('ui'); I.setCfg({ [k]: +b.dataset.v }); App.settings(); }; });
+  $('cR').onclick = () => { A.play('ui'); I.setCfg({ s: 10, z: 10, m: 10, k: 10, zt: 1, fx: 0, follow: 1 }); I.setKey(null); App.settings(); App.toast('感度と操作を もとにもどしました'); };
   if ($('cE')) $('cE').onclick = () => { A.play('ok'); Ed.open(); };
   m.querySelectorAll('.keys button').forEach(b => { b.onclick = () => { A.play('ui'); m.querySelectorAll('.keys button').forEach(q => q.classList.remove('on')); b.classList.add('on'); b.textContent = 'キーを押してください'; const f = e => { e.preventDefault(); e.stopPropagation(); window.removeEventListener('keydown', f, true); if (e.code !== 'Escape') { if (/^(Key[WASD]|Arrow)/.test(e.code)) { A.play('ng'); App.toast('移動のキーは 変えられません'); } else { I.setKey(b.dataset.k, e.code); A.play('coin'); } } if ($('sT')) App.settings(); }; window.addEventListener('keydown', f, true); }; });
 };

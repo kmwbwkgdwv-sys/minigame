@@ -124,16 +124,27 @@ button:focus-visible,input:focus-visible{outline:.28rem solid #28bafe;outline-of
 .land #lobby.is-party #bLeave:before{display:none}
 #stamps button{font-size:1.22rem;min-height:3.22rem}
 #lobby .lside{z-index:1}
-.land #lobby.is-party .lside{width:calc(24.4rem - var(--sl)*.72);left:calc(var(--sl) + 1rem)}
-#lobby #tabs{display:flex;gap:.42rem;margin-bottom:.75rem;align-items:stretch}
-#lobby #tabs button{color:#f5f2ff;background:#41416e;padding:.22rem .26rem .3rem;flex:1 1 auto;margin:0;height:5.55rem;
- font:900 min(1.32rem,2.26cqw)/1.2 var(--body);letter-spacing:-.035em;white-space:nowrap;gap:.13rem;border-radius:1.24rem;
- box-shadow:inset 0 .12rem 0 #ffffff24,0 .19rem 0 #101233;transition:background-color .15s,transform .15s}
-#lobby #tabs button i{font-size:2.27rem;margin:0}
+.land #lobby.is-party .lside{width:calc(24.4rem - var(--sl)*.72);left:calc(var(--sl) + 1rem);container-type:inline-size}
+/* 切り欠きが広い画面でもスタンプが3段になって手前の顔に重ならないようにする。 */
+.land #lobby.is-party #stamps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.48rem .38rem}
+.land #lobby.is-party #stamps button{grid-column:span 2;padding:.38rem .08rem;min-width:0;white-space:nowrap;font-size:min(1.22rem,5.65cqw);letter-spacing:-.045em}
+.land #lobby.is-party #stamps button:nth-child(-n+2){grid-column:span 3}
+#labels .tag.lobby-seat{font-size:1.04rem;line-height:1.2;letter-spacing:-.045em;padding:.15rem .35rem .18rem;text-align:center;overflow:hidden;text-overflow:ellipsis}
+#labels .tag.lobby-seat small{display:block;font-size:1rem;line-height:1.08;letter-spacing:0;font-variant-numeric:tabular-nums}
+.port #labels .tag.lobby-seat{font-size:1rem}
+/* 遊び方のタブ。横向きは表示中のボタン数で等分し、縦向きは4列。
+   ラベルの長さや、選択時の装飾でタップ範囲が変わらないようにする。 */
+#lobby #tabs{display:grid;gap:.42rem;margin-bottom:.75rem;align-items:center}
+.land #lobby #tabs{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#lobby #tabs button{color:#f5f2ff;background:#41416e;padding:.22rem .1rem .3rem;width:100%;min-width:0;margin:0;
+ font:900 1.05rem/1.2 var(--body);font-size:min(1.32rem,2.1cqw);letter-spacing:-.045em;white-space:nowrap;gap:.13rem;border-radius:1.24rem;
+ box-shadow:inset 0 .12rem 0 #ffffff24,0 .19rem 0 #101233;transition:background-color .15s,filter .1s}
+.land #lobby #tabs button{height:auto;aspect-ratio:1;min-height:max(4.8rem,40px);max-height:5.65rem}
+#lobby #tabs button i{font-size:2.27rem;margin:0;flex:none}
 #lobby #tabs button.on{background:linear-gradient(165deg,#f45344,#bd233e);color:#fff;box-shadow:inset 0 0 0 .19rem #ffdc83,0 .22rem #9d283b}
-#lobby #tabs button:active{transform:scale(.96)}
-.port #lobby #tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.58rem .4rem}
-.port #lobby #tabs button{height:4.1rem;font-size:1.16rem;gap:.18rem;padding:.15rem;letter-spacing:-.055em}
+#lobby #tabs button:active{filter:brightness(1.18)}
+.port #lobby #tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:.58rem .4rem}
+.port #lobby #tabs button{height:max(4.1rem,40px);font-size:1.16rem;gap:.18rem;padding:.15rem;letter-spacing:-.055em}
 .port #lobby #tabs button i{font-size:1.8rem}
 .port #lobby .ltop{gap:.58rem}
 .port #lobby .ltop .cupl,.port #findGames{padding:0 .86rem;gap:.34rem}

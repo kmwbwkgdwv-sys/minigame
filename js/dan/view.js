@@ -80,7 +80,12 @@ Object.assign(DN.G.prototype, {
   free() { if (this.stc) this.stc.forEach(c => R.freeStatic(c.st)); this.stc = null; if (this.st) R.freeStatic(this.st); this.st = null; },
   dispose() { this.free(); R.tr = null; this.dr.length = 0; if (this.hudOut) this.hudOut(); },
   camera(dt) {
-    const as = R.w / R.h, F = this.foc(), W = this.W, b = W.b, m = b ? this.D.rm[this.D.exit] : null; let d = as > 1.9 ? 16.6 : as > 1.6 ? 17.6 : as > 1.2 ? 19.5 : 23, p = .96, x = F.x + cl(F.vx || 0, -6, 6) * .16, z = F.z + cl(F.vz || 0, -6, 6) * .16; if (b && m && Math.hypot(F.x - m.x, F.z - m.z) < 16) { const q = this.bp(); if (b.h > 0) { /* ボスの頭が 上の表示に かくれないように、すこし 上を うつす */ const l = Math.hypot(q[0] - x, q[1] - z); x = U.lerp(x, q[0], .45); z = U.lerp(z, q[1], .54) - 1.2; d += 4.6 + cl(l - 5, 0, 7) * .5; } } if (W.ov) { d = 10; p = .62; } if (this.t < 0 && this.t > -90) d += 5 * (1 - U.smooth(-1, 0, this.t));
+    const as = R.w / R.h, F = this.foc(), W = this.W, b = W.b, m = b ? this.D.rm[this.D.exit] : null; let d = as > 1.9 ? 16.6 : as > 1.6 ? 17.6 : as > 1.2 ? 19.5 : 23, p = .96, x = F.x + cl(F.vx || 0, -6, 6) * .16, z = F.z + cl(F.vz || 0, -6, 6) * .16; const bossView = b && b.h > 0 && m && Math.hypot(F.x - m.x, F.z - m.z) < 16; if (bossView) { const q = this.bp(); /* ボスの頭が 上の表示に かくれないように、すこし 上を うつす */ const l = Math.hypot(q[0] - x, q[1] - z); x = U.lerp(x, q[0], .45); z = U.lerp(z, q[1], .54) - 1.2; d += 4.6 + cl(l - 5, 0, 7) * .5; } if (W.ov) { d = 10; p = .62; } if (this.t < 0 && this.t > -90) d += 5 * (1 - U.smooth(-1, 0, this.t));
+    // マウスの先を少し広く見せる。ボス戦では自分とボスが両方見える構図を優先。
+    const cursor = this.t >= 0 && this.mineOK() && this.up(F) && TW.Input.cursor();
+    if (cursor && !bossView) {
+      x += cursor.x * Math.min(2.35, d * as * .08); z += cursor.y * 1.55;
+    }
     const c = this.cc || (this.cc = [x, z, d, p]), k0 = [x, z, d, p], v = [6, 6, 2.4, 2.4]; if (Math.hypot(c[0] - x, c[1] - z) > 14) { c[0] = x; c[1] = z; } for (let i = 0; i < 4; i++) c[i] = U.damp(c[i], k0[i], v[i], dt); this.env.sh = [c[0], 0, c[1] - 1.5, 13.5]; if (R.env) R.env.sh = this.env.sh; const oy = .4; return { eye: [c[0], oy + S(c[3]) * c[2], c[1] + C(c[3]) * c[2]], at: [c[0], oy, c[1]], fov: 36, near: 1, far: 90 };
   },
   draw(dt) {

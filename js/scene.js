@@ -39,14 +39,30 @@ S.draw = (kind, dt, o) => {
       cam.eye[2] /= scale;
       R.shift = [0,1+.105*scale-(top+bottom)/L.h];
     } }
-  else if (kind === 'lobby') { const hr = L.h / L.rem, D = P ? Math.max(fit(2.75, 1, 9), .214 * hr) : fit(1.66, 28.6 / wr, 9.3), y = P ? 1.12 : 1.95; cam = P ? { eye: [0, 1.2 + D * .1, D], at: [0, y, 0], fov: 38 } : { eye: [0, y + D * .114, D + .6], at: [0, y, 0], fov: 38 }; R.shift = P ? [0, 1 - (26.2 + 2*L.ins[0]/L.rem) / hr] : [(26.6+1.12*L.ins[3]/L.rem) / wr - 1, .05]; }
+  else if (kind === 'lobby') { const hr = L.h / L.rem, D = P ? Math.max(fit(2.75, 1, 9), .235 * hr) : fit(1.66, 28.6 / wr, 9.3), y = P ? 1.12 : 1.95; cam = P ? { eye: [0, 1.2 + D * .1, D], at: [0, y, 0], fov: 38 } : { eye: [0, y + D * .114, D + .6], at: [0, y, 0], fov: 38 }; R.shift = P ? [0, 1 - ((TW.Net.online ? 30.0 : 27.1) + 2*L.ins[0]/L.rem) / hr] : [(26.6+1.12*L.ins[3]/L.rem) / wr - 1, .05]; }
   else { const pf = 38.4 / wr, D = P ? fit(3.2, 1, 9) : fit(3.15, 1 - pf, 8.6); cam = P ? { eye: [0, 1.6 + D * .1, D], at: [0, 1.25, 0], fov: 38 } : { eye: [0, 1.45 + D * .122, D], at: [0, 1.45, 0], fov: 38 }; R.shift = P ? [0, .42] : [-pf, -.04]; }
   R.camera(cam); R.shift = [0, 0]; back(dt);
   if (kind === 'title') { const j = o.hop > 0 ? Math.sin(o.hop * Math.PI) * .5 : 0; Mo.animal({ x: 0, y: .16 + j, z: 0, ry: Math.sin(R.t * .7) * .22 + (o.hop > 0 ? o.hop * 6.28 : 0), sp: o.sp, col: TW.FFA[0], s: 1.18, eye: Math.sin(R.t * .5) > .8 ? 'h' : 'n', armR: [1.9 + Math.sin(R.t * 6) * .35, .3] }); }
   if (kind === 'lobby') {
     const pos = P ? [[-1.98, 0, .3], [-.66, 0, .6], [.66, 0, .6], [1.98, 0, .3]] : [[-.84, 0, 1.2], [.84, 0, 1.2], [-.92, 1.62, -.6], [.92, 1.62, -.6]];
     if (!P) { R.at('rbox', 0, .85, -.7, 3.9, 1.5, 1.2, '#a96e42', { p: 5, c2: '#8a5634', s: 2.4 }); R.at('rbox', 0, 1.69, -.68, 4.2, .18, 1.5, '#d9a066', { p: 5, c2: '#c08a52', s: 2.4 }); for (let i = 0; i < 9; i++) R.at('rbox', -1.76 + i * .44, 1.0, -.06, .45, 1.16, .05, i % 2 ? '#ffffff' : '#e5352d', { r: 0 }); R.at('rbox', 0, 1.6, -.03, 4.04, .1, .09, '#3a2a6b'); }
-    o.slots.forEach((m, k) => { const [x, y, z] = pos[k], yy = y + .16; if (m) { const c = TW.FFA[k]; Mo.animal({ x, y: yy, z, ry: -x * .1, sp: m.sp, col: c, seed: k * 1.9, crown: o.crown === k, cheer: m.hop > 0, eye: m.hop > 0 ? 'h' : 'n', stun: m.away }); Mo.ring(x, yy, z, c, .55); H.tag(k, x, yy + (m.sp === 1 ? 2.05 : 1.78) + (o.crown === k ? .2 : 0), z, (m.host ? '★' : '') + m.nm + (o.tot ? ' ' + o.tot[k] + 'pt' : ''), c, m.me); if (m.bub) { const s = R.project(x, yy + 2.35, z), b = m.bub, hw = b._w || (b._w = b.offsetWidth / 2 + 6); b.style.transform = 'translate(' + TW.U.clamp(s.x, hw, Math.max(hw, R.w - hw)).toFixed(0) + 'px,' + Math.max(b.offsetHeight + 6, s.y).toFixed(0) + 'px) translate(-50%,-100%)'; } } else { Mo.ring(x, yy, z, '#ffffff', .5, .4); H.tag(k, x, yy + .55, z, TW.Net.online ? 'あいてる' : 'CPU', '#8b7fa6', false); } }); H.tagsEnd();
+    // 名札は席ごとの幅に収める。縦画面では参加コードの下、横画面では前列・後列に分ける。
+    const unit = L.rem, left = L.ins[3], top = L.ins[0];
+    const cell = P ? Math.min(L.w / 4, 12.3 * unit) : (25.4 * unit - .7 * left) / 2;
+    const label = (k, x, y, z, m, text, col) => {
+      const points = m && o.tot ? o.tot[k] : null;
+      const pos = R.project(x, y, z);
+      if (P) {
+        pos.x = L.w / 2 + cell * (k - 1.5);
+        if (m) pos.y = top + (points == null ? 7.55 : 8.65) * unit;
+      } else {
+        pos.x = left + .6 * unit + cell * ((k % 2) + .5);
+        pos.y = Math.max(pos.y, top + (points == null ? 7.35 : 8.5) * unit);
+      }
+      pos.width = cell - .36 * unit; pos.points = points;
+      H.tag(k, x, y, z, text, col, m && m.me, pos);
+    };
+    o.slots.forEach((m, k) => { const [x, y, z] = pos[k], yy = y + .16; if (m) { const c = TW.FFA[k]; Mo.animal({ x, y: yy, z, ry: -x * .1, sp: m.sp, col: c, seed: k * 1.9, crown: o.crown === k, cheer: m.hop > 0, eye: m.hop > 0 ? 'h' : 'n', stun: m.away }); Mo.ring(x, yy, z, c, .55); label(k, x, yy + (m.sp === 1 ? 2.05 : 1.78) + (o.crown === k ? .2 : 0), z, m, (m.host ? '★' : '') + m.nm, c); if (m.bub) { const s = R.project(x, yy + 2.35, z), b = m.bub, hw = b._w || (b._w = b.offsetWidth / 2 + 6); b.style.transform = 'translate(' + TW.U.clamp(s.x, hw, Math.max(hw, R.w - hw)).toFixed(0) + 'px,' + Math.max(b.offsetHeight + 6, s.y).toFixed(0) + 'px) translate(-50%,-100%)'; } } else { Mo.ring(x, yy, z, '#ffffff', .5, .4); label(k, x, yy + (!P && k >= 2 ? 1.45 : .55), z, null, TW.Net.online ? 'あいてる' : 'CPU', '#8b7fa6'); } }); H.tagsEnd();
   }
   if (kind === 'result') {
     const g = o.g, r = g.res, sl = [0, 1, 2, 3].filter(k => g.pl[k]); const ord = sl.slice().sort((a, b) => r.rank[a] - r.rank[b] || a - b), xs = ord.length === 4 ? [-.75, .75, -2.15, 2.15] : [0, -1.6, 1.6]; const xo = g.mode === 'team' ? [-.72, .72, -2.15, 2.15] : ord.length === 4 ? [0, -1.45, 1.45, 2.8] : xs;

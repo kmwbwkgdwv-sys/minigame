@@ -77,9 +77,11 @@ class Game extends TW.Game {
 
   /* ---------- 見まわす ---------- 右を なぞる・マウス・矢印キー でだけ 回る。歩く向きに つられて 勝手に回ることは ない */
   look(dt, F) {
-    if (this.demo) { this.lookD(dt, F); return; } let [dx, dy] = I.look(false); if (I.ax || I.ay) { dx += I.ax * 2.7 * dt; dy -= I.ay * 1.6 * dt; } if (this.t < -.6) return;
+    if (this.demo) { this.lookD(dt, F); return; }
+    if (this.t < -.6 || this.W.ov) { I.look(false, 0); return; }
+    let [dx, dy] = I.look(false, dt, fovA(this.fovv || 58), this.cp, -.3, 1.25); if (I.ax || I.ay) { dx += I.ax * 2.7 * dt; dy -= I.ay * 1.6 * dt; }
     if (dx || dy) { this.lkT = this.t; this.lkN = (this.lkN || 0) + Math.abs(dx) + Math.abs(dy); this.cy = U.wrap(this.cy - dx); this.cp = cl(this.cp + dy, -.3, 1.25); }
-    /* まだ 見まわしていない人に 1回だけ 教える(3試合まで) */ if (!this.lkH && this.isMe(F.s)) { if ((this.lkN || 0) > .3) this.lkH = 1; else if (this.simT > 5) { this.lkH = 1; const n = U.store.get('lkh', 0); if (n < 3) { U.store.set('lkh', n + 1); TW.HUD.banner(L.touch ? '右がわを なぞると 見まわせるよ' : '画面を クリックすると、マウスで 見まわせるよ', 'sub', 2800); } } }
+    /* まだ 見まわしていない人に 1回だけ 教える(3試合まで) */ if (!this.lkH && this.isMe(F.s)) { if ((this.lkN || 0) > .3) this.lkH = 1; else if (this.simT > 5) { this.lkH = 1; const n = U.store.get('lkh', 0); if (n < 3) { U.store.set('lkh', n + 1); TW.HUD.banner(L.touch ? '右がわを なぞると 見まわせるよ' : I.follow() ? 'マウスで 見まわす　左右の端で 方向転換' : 'クリックで マウスを固定（Escで 解除）', 'sub', 2800); } } }
   }
   /* 説明の映像: さわる人が いないので、かべで 見えなくなったときだけ あいている向きへ ゆっくり 回す */
   lookD(dt, F) {

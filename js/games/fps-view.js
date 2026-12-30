@@ -82,7 +82,10 @@ Object.assign(G.prototype, {
 
   /* ================= 視点の操作(毎フレーム) ================= */
   look(dt) {
-    const me = this.me, a = this.A[me]; if (this.demo || !a || !this.isMe(me)) { I.look(false); return; } const w = this.wt[a.wp], z = a.zo || a.zk > .5; let [dx, dy] = I.look(z); if (this.W.ov || this.W.dt[me]) return; const f = z && w.sc ? .5 : 1; dx *= f; dy *= f;
+    const me = this.me, a = this.A[me];
+    if (this.demo || !a || !this.isMe(me) || this.W.ov || this.W.dt[me] || a.fd || this.t < -.6) { I.look(false, 0); return; }
+    const w = this.wt[a.wp], z = a.zo || a.zk > .5, f = z && w.sc ? .5 : 1;
+    let [dx, dy] = I.look(z, dt, fovA(58), -a.pi, -1.1, 1.15, f);
     if (I.ax || I.ay) { const v = dt * (z ? 1.1 : 2.7) * f; dx += I.ax * v; dy -= I.ay * v * .62; } const as = this.assist(a, dt, dx, dy); if (as) { dx *= as; dy *= as; }
     a.yw = U.wrap(a.yw - dx); a.pi = cl(a.pi - dy, -1.15, 1.1);
   },
@@ -148,7 +151,8 @@ Object.assign(G.prototype, {
     /* しょうじゅん */ const mv = Math.min(1, Math.hypot(F.wx, F.wz) / SPD), sp = U.lerp(w.sp, w.sz, F.zk || 0) + w.mv * mv * (1 - (F.zk || 0) * .5) + (F.gr ? 0 : .03) + (F.bl || 0), fv = (this.fvv || 58) * Math.PI / 180, px = Math.round(sp / Math.tan(fv / 2) * L.h / 2 / L.rem * 10) / 10, on = !dead && !W0.ov && this.t > -.6, sc = !!w.sc && F.zk > .6 && on; set('sp', px, v => { h.xh.style.setProperty('--g', Math.min(9, v + .45) + 'rem'); }); set('xo', (on ? 1 : 0) + (sc ? 2 : 0) + (this.aS >= 0 && this.help(F) ? 4 : 0), v => { h.xh.className = 'xh' + (v & 1 && !(v & 2) ? ' on' : '') + (v & 4 ? ' tg' : ''); h.sc.className = 'scp' + (v & 2 ? ' on' : ''); });
     /* 撃たれた向き */ this.arcs = this.arcs.filter(a => T - a.t < 1.5); const f = this.arcs.map(a => { const q = this.P(a.s), an = U.wrap(Math.atan2(q.x - F.x, q.z - F.z) - (F.mine ? F.yw : F.dir)); return [Math.round(-an * 57.3 / 4) * 4, Math.round((1 - (T - a.t) / 1.5) * 10) / 10]; }), fk = f.join(); set('arc', fk, () => { h.arc.innerHTML = f.map(q => '<i style="transform:rotate(' + q[0] + 'deg);opacity:' + q[1] + '"></i>').join(''); }); set('vg', dead ? 0 : hp < 35 ? 2 : this.arcs.length ? 1 : 0, v => { h.vg.className = 'vg v' + v; });
     /* 復活まで */ const left = W0.dt[s] ? Math.max(0, Math.ceil(W0.dt[s] + DEAD - T)) : 0, by = this.kby; set('rs', dead && !W0.ov ? 'd' + left + ':' + by : '', v => { h.rs.className = 'rsp' + (v ? ' on' : ''); if (v) h.rs.innerHTML = '<b>やられた！</b><span>' + (by >= 0 && by !== s ? U.esc(this.nm(by)) + 'に たおされた' : this.rsBy ? this.rsBy(by) : 'おちてしまった') + '</span><em>' + (this.rsEm ? this.rsEm() : left ? 'あと ' + left : 'ふっかつ！') + '</em>'; }); this.ui.classList.toggle('out', !!W0.ov || this.t < -1);
-    /* PC: マウスで見まわすには 1回クリックがいる */ const ms = !L.touch && !this.demo && !I.locked && !I.nolock && I.by !== 'pad' && this.t > -2.5 && !W0.ov && !dead ? '画面を クリックすると マウスで 見まわせます（Escで もどる）' : ''; if (this.miss) H.mission(this.miss(ms)); else if (!L.touch && !this.demo) H.mission(ms);
+    /* PC の視点操作 */ const ms = !L.touch && !this.demo && !I.locked && I.by !== 'pad' && this.t > -2.5 && !W0.ov && !dead
+      ? (I.follow() ? (this.t < 1 && !this.miss ? 'マウスで 見まわす　左右の端で 方向転換' : '') : 'クリックで マウスを固定（Escで 解除）') : ''; if (this.miss) H.mission(this.miss(ms)); else if (!L.touch && !this.demo) H.mission(ms);
   }
 });
 })();

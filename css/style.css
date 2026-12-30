@@ -19,6 +19,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:.3rem so
 #touch,#labels,#gameui{position:absolute;inset:0}
 #labels{pointer-events:none;overflow:hidden}
 #touch{touch-action:none}
+/* 端に置いて回っている間だけ、向きを示す。カーソルやクリックは遮らない。 */
+#touch[data-turn]::after{content:"";position:absolute;top:50%;right:1rem;width:1.15rem;height:1.15rem;border:solid #ffda65;border-width:.34rem .34rem 0 0;border-radius:.15rem;transform:translateY(-50%) rotate(45deg);filter:drop-shadow(0 0 .12rem #151137) drop-shadow(0 .15rem .1rem #151137);pointer-events:none}
+#touch[data-turn=left]::after{left:1rem;right:auto;transform:translateY(-50%) rotate(-135deg)}
 #gameui{pointer-events:none}
 #gameui>*{pointer-events:auto}
 

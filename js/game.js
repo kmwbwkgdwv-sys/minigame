@@ -137,9 +137,20 @@ class Game {
     const c = this.cam, t = this.t; if (t < 0 && t > -90) { const f = 1 - U.smooth(-4.5, -.4, t), q = f * .55, dx = c.eye[0] - c.at[0], dy = c.eye[1] - c.at[1], dz = c.eye[2] - c.at[2], z = 1 + f * .25; return Object.assign({}, c, { eye: [c.at[0] + (dx * Math.cos(q) - dz * Math.sin(q)) * z, c.at[1] + dy * (1 - f * .35) * z, c.at[2] + (dx * Math.sin(q) + dz * Math.cos(q)) * z] }); }
     return c;
   }
+  // レース中は進行方向を保ったまま、カーソル側のコースを少し広く見せる。
+  courseView(cam, dt) {
+    const a = this.A[this.me], p = a && this.isMe(this.me) && this.t >= 0 && !a.fn && I.cursor();
+    const x = this.peekX = U.damp(this.peekX || 0, p ? p.x : 0, 8, dt);
+    const y = this.peekY = U.damp(this.peekY || 0, p ? p.y : 0, 8, dt);
+    if (Math.abs(x) + Math.abs(y) < .0001) return cam;
+    const [tx, ty, tz] = cam.at, dx = tx - cam.eye[0], dz = tz - cam.eye[2];
+    // 横は画面の約7%、縦は約4%まで。カーブでも画面の右が右になる。
+    const h = Math.tan(cam.fov * Math.PI / 360), side = x * h * Math.min(.24, .14 * R.w / R.h);
+    return { ...cam, at: [tx - dz * side, ty - Math.hypot(dx, dz) * h * .08 * y, tz + dx * side] };
+  }
   view(dt) {
     for (const a of this.A) { if (!a) continue; const sp = Math.hypot(a.vx, a.vz); a.mv = U.damp(a.mv, U.clamp(sp / 3.2, 0, 1), 12, dt); a.run += U.clamp(sp, 0, 9) * dt * 2.5; a.vdir = U.angDamp(a.vdir, a.dir, 18, dt); if (a.pt > 0) a.pt -= dt; }
-    R.setEnv(this.env); R.camera(this.camera(dt)); this.draw(dt); FX.update(dt); FX.draw();
+    R.setEnv(this.env); const cam = this.camera(dt); R.camera(I.isCourse(this.def.id) ? this.courseView(cam, dt) : cam); this.draw(dt); FX.update(dt); FX.draw();
     H.chips(this.slots.slice().sort((p, q) => this.team ? this.cfg.tm[p] - this.cfg.tm[q] : 0).map(s => ({ slot: s, nm: this.nm(s), e: Mo.SP[this.who(s).sp].e, col: this.col(s), sc: this.scText(s), me: this.isMe(s), sub: this.scSub ? this.scSub(s) : '' })), this.team, this.def && this.def.chipc);
     if (this.timerTxt !== undefined) H.timerText(this.timerTxt); else if (!this.noTimer) H.timer(this.t < 0 ? this.dur : this.W.ov ? this.dur - this.W.ov.t : Math.max(0, this.dur - this.t)); if (this.team) { const T = this.W.ov && this.W.ov.T && !this.keepT ? this.W.ov.T : this.teamSc(); H.team(T[0], T[1]); } this.hud(dt); H.tagsEnd();
   }

@@ -79,10 +79,24 @@ class Table extends TW.Game {
     const q = c => this.ui.querySelector(c); this.uR = q('.c-round'); this.uM = q('.c-msg'); this.uI = q('.c-info'); this.uH = q('.c-hand'); this.uA = q('.c-act'); this.uQ = q('.c-ask'); this.uL = q('.c-lim'); this.uS = q('.c-stp'); this.uP = q('.c-spl'); this.uMe = q('.c-me'); this.uG = q('.c-gz'); this.tg = [];
     this.hd = { ids: [], el: new Map(), hov: -1, id: null, cur: -1 }; this.I0 = I.block; I.onKey = c => this.key(c); I.onPtr = (k, p, e) => this.ptr(k, p, e); this.handEv();
     q('.c-emo').onclick = () => { if (this.onl && TW.Chat) { TW.Chat.open(); return; } A.play('ui'); this.stamps(); }; this.thrEv(q('.c-thr'));
-    /* マウスは 動かすだけで そこを見る */ this.mmv = e => { if (e.pointerType !== 'mouse' || this.demo) return; this.eyeTo(L.pt(e), 5); }; window.addEventListener('pointermove', this.mmv); const soc = this.ui.querySelector('.c-soc'); if (this.demo) soc.remove(); else this.refInit(); this.setup();
+    /* カーソルを止めてもその場所を見る。メニュー操作中は追わない。 */
+    this.endGaze = () => { if (this.vw.gh === Infinity) this.vw.gh = 0; };
+    this.mmv = e => {
+      if (e.pointerType !== 'mouse') return;
+      if (this.demo || this.rfO || !I.canView() || !(e.target === $('touch') || this.uH.contains(e.target) || (this.ui.contains(e.target) && e.target.closest('.c-tap')))) { this.endGaze(); return; }
+      this.eyeTo(L.pt(e), Infinity);
+    };
+    window.addEventListener('pointermove', this.mmv);
+    window.addEventListener('blur', this.endGaze);
+    document.documentElement.addEventListener('pointerleave', this.endGaze);
+    const soc = this.ui.querySelector('.c-soc'); if (this.demo) soc.remove(); else this.refInit(); this.setup();
   }
   setup() {}
-  dispose() { window.removeEventListener('pointermove', this.mmv); }
+  dispose() {
+    window.removeEventListener('pointermove', this.mmv);
+    window.removeEventListener('blur', this.endGaze);
+    document.documentElement.removeEventListener('pointerleave', this.endGaze);
+  }
   onOver() { this.btns([]); this.ask(null); this.info(''); this.sel.clear(); }
 
   /* ---------- 毎フレームの絵 ---------- */
@@ -104,6 +118,7 @@ class Table extends TW.Game {
   aim(s, p) { const q = this.seat(s), dx = p[0] - q.x, dz = p[2] - q.z, d = Math.hypot(dx, dz) || .01; return [cl(U.wrap(Math.atan2(dx, dz) - q.ry), -1.5, 1.5), cl(Math.atan2(HY - p[1], d), -.55, .95)]; }
   look(dt) {
     const me = this.A[this.me], v = this.vw; if (I.ax || I.ay) { v.ty += I.ax * dt * 1.7; v.tp += I.ay * dt * 1.1; v.idle = 0; } const k = this.kon ? {} : I.keys; if (!this.demo && (k.KeyA || k.KeyD || k.KeyW || k.KeyS)) { v.ty += ((k.KeyD ? 1 : 0) - (k.KeyA ? 1 : 0)) * dt * 1.7; v.tp += ((k.KeyW ? 1 : 0) - (k.KeyS ? 1 : 0)) * dt * 1.1; v.idle = 0; }
+    if (v.gh === Infinity && (!I.canView() || this.rfO)) this.endGaze();
     /* 手をはなして しばらくたつと、ゆっくり正面にもどる */
     v.idle += dt; if (v.idle > 2.4) { const e = Math.exp(-dt * 2.6); v.ty *= e; v.tp *= e; } /* 指を はなしたあとも 少しのあいだは そこを見ている */ if (v.g && v.id === null && !this.thD) { v.gi += dt; if (v.gi > v.gh) { v.g = null; v.lk = -1; } } this.seen(dt); v.ty = cl(v.ty, -1.45, 1.45); v.tp = cl(v.tp, -.55, .62); v.yaw = U.damp(v.yaw, v.ty, 13, dt); v.pit = U.damp(v.pit, v.tp, 13, dt);
     if (me && this.in) { const g = this.myGaze(); me.gy = U.damp(me.gy, g[0], 14, dt); me.gp = U.damp(me.gp, g[1], 14, dt); }
@@ -226,7 +241,7 @@ class Table extends TW.Game {
 
   /* ---------- さわる所 ---------- */
   ptr(k, p, e) {
-    if (this.demo) return false; const v = this.vw; if (k === 'down') { if (v.id !== null) return true; v.id = e.pointerId; v.tc = e.pointerType !== 'mouse'; v.px = p.x; v.py = p.y; v.t0 = performance.now(); v.mv = 0; this.eyeTo(p, 1.6); return true; }
+    if (this.demo) return false; const v = this.vw; if (k === 'down') { if (v.id !== null) return true; v.id = e.pointerId; v.tc = e.pointerType !== 'mouse'; v.px = p.x; v.py = p.y; v.t0 = performance.now(); v.mv = 0; this.eyeTo(p, v.tc ? 1.6 : Infinity); return true; }
     if (k === 'move') { if (v.id !== e.pointerId) { this.hover(p, e); return true; } const dx = p.x - v.px, dy = p.y - v.py; v.px = p.x; v.py = p.y; v.mv += Math.abs(dx) + Math.abs(dy); this.eyeTo(p, 1.6); return true; }
     if (k === 'up' && v.id === e.pointerId) { v.id = null; v.gi = 0; if (v.mv <= L.rem * .8 && performance.now() - v.t0 < 700 && e.type !== 'pointercancel') this.tapAt(p); } return true;
   }
